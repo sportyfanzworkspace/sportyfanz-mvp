@@ -1,5 +1,9 @@
 
 import { NextResponse } from "next/server";
+import {
+  requestInteractiveProvider,
+} from "@/lib/discovery/sync/interactive-provider";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -180,37 +184,15 @@ export async function GET(
       url.searchParams.set("timezone", "Africa/Lagos");
     }
 
-    const response = await fetch(url, {
-      headers: {
-        "x-apisports-key": key,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-    });
+    const result = await requestInteractiveProvider(
+      sport,
+      url.pathname,
+      Object.fromEntries(url.searchParams.entries())
+    );
 
-    if (!response.ok) {
-      throw new Error(`Provider returned HTTP ${response.status}.`);
-    }
-
-    const payload = await response.json();
-    const errors = payload.errors;
-
-    if (
-      (Array.isArray(errors) && errors.length > 0) ||
-      (errors && !Array.isArray(errors) && Object.keys(errors).length > 0) ||
-      !Array.isArray(payload.response)
-    ) {
-      console.error(`API-Sports ${sport} error:`, errors);
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: `${sport} fixtures are temporarily unavailable from the provider.`,
-        },
-        { status: 502 }
-      );
-    }
+    const payload = {
+      response: result.data,
+    };
 
     const fixtures = (payload.response as ProviderFixture[])
       .map(mapFixture)

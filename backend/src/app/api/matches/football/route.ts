@@ -1,5 +1,9 @@
 
 import { NextResponse } from "next/server";
+import {
+  requestInteractiveProvider,
+} from "@/lib/discovery/sync/interactive-provider";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -109,56 +113,16 @@ async function getCachedFixtures(
 
   const request = (async (): Promise<ApiFixture[]> => {
     try {
-      const url = new URL(
-        "https://v3.football.api-sports.io/fixtures"
+      const result = await requestInteractiveProvider(
+        "football",
+        "/fixtures",
+        {
+          date,
+          timezone: "Africa/Lagos",
+        }
       );
 
-      url.searchParams.set("date", date);
-      url.searchParams.set("timezone", "Africa/Lagos");
-
-      const response = await fetch(url.toString(), {
-        headers: {
-          "x-apisports-key": apiKey,
-          Accept: "application/json",
-        },
-        cache: "no-store",
-        signal: AbortSignal.timeout(12000),
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          `API-Football returned HTTP ${response.status}.`
-        );
-      }
-
-      const payload = await response.json();
-
-      if (
-        (Array.isArray(payload.errors) &&
-          payload.errors.length > 0) ||
-        (payload.errors &&
-          typeof payload.errors === "object" &&
-          !Array.isArray(payload.errors) &&
-          Object.keys(payload.errors).length > 0) ||
-        !Array.isArray(payload.response)
-      ) {
-        console.error(
-          "API-Football fixture feed error:",
-          payload.errors
-        );
-
-        throw new Error(
-          "Football data is temporarily unavailable from the provider."
-        );
-      }
-
-      const data = payload.response as ApiFixture[];
-
-      console.info("API-FOOTBALL FIXTURE CHECK", {
-        date,
-        results: payload.results,
-        responseCount: data.length,
-      });
+      const data = result.data as ApiFixture[];
 
       // Store even an empty successful response.
       fixtureCache.set(date, {
@@ -252,7 +216,11 @@ function mapFixture(fixture: ApiFixture) {
     homeTeamLogo: home.logo ?? null,
     awayTeamLogo: away.logo ?? null,
     leagueLogo: fixture.league?.logo ?? null,
-    competition: fixture.league?.name ?? "Football",
+    competition: getLeagueDisplayName(
+      fixture.league?.id,
+      fixture.league?.name ?? "Football",
+      fixture.league?.country
+    ),
     country: fixture.league?.country ?? null,
     venue: fixture.fixture?.venue?.name ?? null,
     scheduledAt: new Date(scheduledAt).toISOString(),
@@ -264,19 +232,56 @@ function mapFixture(fixture: ApiFixture) {
   };
 }
 
-const leaguePriority = [
-  "epl",
-  "premier league",
-  "nigeria premier football league",
-  "npfl",
-  "laliga",
-  "la liga",
-  "bundesliga",
-  "uefa champions league",
-  "champions league",
-  "ligue 1",
-  "serie a",
+const priorityFootballLeagues = [
+  { id: 39, country: "England", names: ["Premier League", "EPL"], label: "EPL" },
+  { id: 140, country: "Spain", names: ["La Liga", "LaLiga"], label: "LaLiga" },
+  { id: 78, country: "Germany", names: ["Bundesliga"], label: "Bundesliga" },
+  { id: 135, country: "Italy", names: ["Serie A"], label: "Serie A" },
+  { id: 61, country: "France", names: ["Ligue 1"], label: "Ligue 1" },
+  {
+    id: 332,
+    country: "Nigeria",
+    names: [
+      "NPFL",
+      "Nigeria Premier Football League",
+      "Nigeria Professional Football League",
+      "Premier League",
+    ],
+    label: "NPFL",
+  },
 ];
+
+function normalizeLeagueText(value: string | null | undefined) {
+  return (value ?? "").trim().toLowerCase();
+}
+
+function findPriorityLeague(
+  leagueId: number | null | undefined,
+  name: string,
+  country: string | null | undefined
+) {
+  if (leagueId != null) {
+    return priorityFootballLeagues.find(
+      (league) => league.id === leagueId
+    );
+  }
+
+  return priorityFootballLeagues.find(
+    (league) =>
+      normalizeLeagueText(league.country) === normalizeLeagueText(country) &&
+      league.names.some(
+        (alias) => normalizeLeagueText(alias) === normalizeLeagueText(name)
+      )
+  );
+}
+
+function getLeagueDisplayName(
+  leagueId: number | null | undefined,
+  name: string,
+  country: string | null | undefined
+) {
+  return findPriorityLeague(leagueId, name, country)?.label ?? name;
+}
 
 const keyTeams = [
   "liverpool",
@@ -316,12 +321,22 @@ const keyTeams = [
   "kun khalifat fc",
 ];
 
-function getLeaguePriority(name: string) {
-  const index = leaguePriority.findIndex((league) =>
-    name.toLowerCase().includes(league)
-  );
+function getLeaguePriority(
+  leagueId: number | null | undefined,
+  name: string,
+  country: string | null | undefined
+) {
+  const league = findPriorityLeague(leagueId, name, country);
 
-  return index === -1 ? leaguePriority.length : index;
+  if (league) {
+    return priorityFootballLeagues.indexOf(league);
+  }
+
+  if (normalizeLeagueText(name).includes("premier league")) {
+    return priorityFootballLeagues.length;
+  }
+
+  return priorityFootballLeagues.length + 1;
 }
 
 function getKeyTeamPriority(home: string, away: string) {
@@ -377,17 +392,17 @@ export async function GET(request: Request) {
       .map(mapFixture)
       .filter((fixture) => fixture !== null)
       .sort((a, b) => {
+        const leagueDifference =
+          getLeaguePriority(a.leagueId, a.competition, a.country) -
+          getLeaguePriority(b.leagueId, b.competition, b.country);
+
+        if (leagueDifference !== 0) return leagueDifference;
+
         const keyDifference =
           getKeyTeamPriority(a.homeTeam, a.awayTeam) -
           getKeyTeamPriority(b.homeTeam, b.awayTeam);
 
         if (keyDifference !== 0) return keyDifference;
-
-        const leagueDifference =
-          getLeaguePriority(a.competition) -
-          getLeaguePriority(b.competition);
-
-        if (leagueDifference !== 0) return leagueDifference;
 
         return (
           new Date(a.scheduledAt).getTime() -

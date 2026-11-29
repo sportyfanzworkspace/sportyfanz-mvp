@@ -425,18 +425,7 @@ async function postComment() {
           <div className="news-hero-shade" />
 
           <div className="news-hero-content">
-            <span className="news-hero-brand">
-              <span className="news-brand-mark">S</span>
-              {categoryFor(featured).toUpperCase()}
-            </span>
-
             <h2>{displayHeadline(featured)}</h2>
-
-            <p>
-              {featured.feedSummary?.trim() ||
-                featured.summary?.trim() ||
-                "Read the latest update from the publisher."}
-            </p>
 
             <Link
               href={articleHref(featured)}
@@ -461,10 +450,6 @@ async function postComment() {
                 ))}
               </div>
 
-              <span className="news-slide-count">
-                {(activeSlide % featuredStories.length) + 1}/
-                {featuredStories.length}
-              </span>
 
               <button
                 type="button"

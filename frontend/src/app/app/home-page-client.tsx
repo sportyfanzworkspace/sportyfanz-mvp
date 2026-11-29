@@ -575,7 +575,9 @@ useEffect(() => {
 
                 <div className="hero-content">
                    <h1>{activeHero.title}</h1>
-                   <p>{activeHero.description}</p>
+                   {activeHeroSlide !== 0 && (
+                     <p>{activeHero.description}</p>
+                   )}
 
                   <Link
                     href={activeHero.href}
@@ -600,9 +602,6 @@ useEffect(() => {
                  ))}
                </div>
 
-                 <span className="home-hero-count">
-                   {activeHeroSlide + 1}/{homeHeroSlides.length}
-                 </span>
 
                 <button
                   type="button"

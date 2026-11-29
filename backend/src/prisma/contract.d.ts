@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'fb7aabe97435b6bbf2c27da15dc4bfb749eca68da8a15b9631c8af028a1684fc'>;
+  StorageHashBase<'4036fe3831005c3d0198dbba9046e72b3c908802cd93d154b192c709cb3608e9'>;
 export type ExecutionHash =
-  ExecutionHashBase<'7fdd871792dface1cfa8fcae0b5910db1324374c4e9ad4313e070eb6dfd2d73f'>;
+  ExecutionHashBase<'ab3640c4993f252a65e8ccd2bcc1d7ea047d7bfaca6f3a875d0bf73025621b88'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -566,6 +566,9 @@ export type FieldOutputTypes = {
       readonly matchDataSource: CodecTypes['pg/text@1']['output'] | null;
       readonly predictionClosesAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly predictionsClosedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly providerFixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly providerName: CodecTypes['pg/text@1']['output'] | null;
+      readonly providerObservedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly sportId: CodecTypes['pg/int4@1']['output'];
       readonly startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -765,6 +768,14 @@ export type FieldOutputTypes = {
       readonly resolvedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly status: 'OPEN' | 'WON' | 'LOST' | 'CANCELLED';
       readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
+    readonly PredictionAutomationLease: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly leaseKey: CodecTypes['pg/text@1']['output'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['output'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly ProgressionAward: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -1264,6 +1275,9 @@ export type FieldInputTypes = {
       readonly matchDataSource: CodecTypes['pg/text@1']['input'] | null;
       readonly predictionClosesAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly predictionsClosedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly providerFixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly providerName: CodecTypes['pg/text@1']['input'] | null;
+      readonly providerObservedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly sportId: CodecTypes['pg/int4@1']['input'];
       readonly startedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -1463,6 +1477,14 @@ export type FieldInputTypes = {
       readonly resolvedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly status: 'OPEN' | 'WON' | 'LOST' | 'CANCELLED';
       readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly PredictionAutomationLease: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly leaseKey: CodecTypes['pg/text@1']['input'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['input'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly ProgressionAward: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -1981,6 +2003,9 @@ export type StorageColumnTypes = {
       readonly matchDataSource: CodecTypes['pg/text@1']['output'] | null;
       readonly predictionClosesAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly predictionsClosedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly providerFixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly providerName: CodecTypes['pg/text@1']['output'] | null;
+      readonly providerObservedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly sportId: CodecTypes['pg/int4@1']['output'];
       readonly startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -2149,6 +2174,14 @@ export type StorageColumnTypes = {
       readonly question: CodecTypes['pg/text@1']['output'];
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly prediction_automation_leases: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly leaseKey: CodecTypes['pg/text@1']['output'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly predictions: {
@@ -2679,6 +2712,9 @@ export type StorageColumnInputTypes = {
       readonly matchDataSource: CodecTypes['pg/text@1']['input'] | null;
       readonly predictionClosesAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly predictionsClosedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly providerFixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly providerName: CodecTypes['pg/text@1']['input'] | null;
+      readonly providerObservedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly sportId: CodecTypes['pg/int4@1']['input'];
       readonly startedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -2847,6 +2883,14 @@ export type StorageColumnInputTypes = {
       readonly question: CodecTypes['pg/text@1']['input'];
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly prediction_automation_leases: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly leaseKey: CodecTypes['pg/text@1']['input'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly predictions: {
@@ -3410,6 +3454,9 @@ export namespace Models {
     matchDataSource: CodecTypes['pg/text@1']['output'] | null;
     predictionClosesAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     predictionsClosedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    providerFixtureId: CodecTypes['pg/text@1']['output'] | null;
+    providerName: CodecTypes['pg/text@1']['output'] | null;
+    providerObservedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
     sportId: CodecTypes['pg/int4@1']['output'];
     startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -3686,6 +3733,15 @@ export namespace Models {
     match: public_Match;
     user: public_User;
     readonly [RelationKeys]?: 'match' | 'user';
+  };
+  export type public_PredictionAutomationLease = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    leaseKey: CodecTypes['pg/text@1']['output'];
+    lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    lockToken: CodecTypes['pg/text@1']['output'] | null;
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    readonly [RelationKeys]?: never;
   };
   export type public_ProgressionAward = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -4018,6 +4074,7 @@ export declare const models: {
     PollOption: Models.public_PollOption;
     PollVote: Models.public_PollVote;
     Prediction: Models.public_Prediction;
+    PredictionAutomationLease: Models.public_PredictionAutomationLease;
     ProgressionAward: Models.public_ProgressionAward;
     Reward: Models.public_Reward;
     RewardRedemption: Models.public_RewardRedemption;
@@ -6584,6 +6641,21 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: true;
                 };
+                readonly providerFixtureId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly providerName: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly providerObservedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
                 readonly scheduledAt: {
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
@@ -6620,7 +6692,10 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['apiFootballFixtureId'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['apiFootballFixtureId'] },
+                { readonly columns: readonly ['providerName', 'providerFixtureId'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'matches_awayTeamId_idx_17f82264';
@@ -8086,6 +8161,45 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
               ];
+              foreignKeys: readonly [];
+            };
+            readonly prediction_automation_leases: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly heartbeatAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly leaseKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly lockExpiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly lockToken: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['leaseKey'] };
+              uniques: readonly [];
+              indexes: readonly [];
               foreignKeys: readonly [];
             };
             readonly predictions: {
@@ -9988,6 +10102,10 @@ type ContractBase = Omit<
     };
     readonly poll_votes: { readonly namespace: 'public' & NamespaceId; readonly model: 'PollVote' };
     readonly polls: { readonly namespace: 'public' & NamespaceId; readonly model: 'Poll' };
+    readonly prediction_automation_leases: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PredictionAutomationLease';
+    };
     readonly predictions: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Prediction';
@@ -12151,6 +12269,21 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
+              readonly providerFixtureId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly providerName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly providerObservedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly scheduledAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -12298,6 +12431,9 @@ type ContractBase = Omit<
                 readonly matchDataSource: { readonly column: 'matchDataSource' };
                 readonly predictionClosesAt: { readonly column: 'predictionClosesAt' };
                 readonly predictionsClosedAt: { readonly column: 'predictionsClosedAt' };
+                readonly providerFixtureId: { readonly column: 'providerFixtureId' };
+                readonly providerName: { readonly column: 'providerName' };
+                readonly providerObservedAt: { readonly column: 'providerObservedAt' };
                 readonly scheduledAt: { readonly column: 'scheduledAt' };
                 readonly sportId: { readonly column: 'sportId' };
                 readonly startedAt: { readonly column: 'startedAt' };
@@ -13719,6 +13855,59 @@ type ContractBase = Omit<
                 readonly resolvedAt: { readonly column: 'resolvedAt' };
                 readonly status: { readonly column: 'status' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly PredictionAutomationLease: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly heartbeatAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly leaseKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lockExpiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly lockToken: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'prediction_automation_leases';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly heartbeatAt: { readonly column: 'heartbeatAt' };
+                readonly leaseKey: { readonly column: 'leaseKey' };
+                readonly lockExpiresAt: { readonly column: 'lockExpiresAt' };
+                readonly lockToken: { readonly column: 'lockToken' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -15849,6 +16038,15 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'polls';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'prediction_automation_leases';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

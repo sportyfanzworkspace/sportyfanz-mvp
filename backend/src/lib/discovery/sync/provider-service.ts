@@ -21,6 +21,10 @@ import {
 } from "../providers/cache";
 
 import {
+  PREDICTION_AUTOMATION_POLICY,
+} from "../../predictions/config";
+
+import {
   DiscoveryQuotaError,
   type DiscoveryProviderResult,
 } from "../providers/service";
@@ -28,6 +32,7 @@ import {
 import {
   acquirePersistentQuota,
   finishPersistentQuota,
+  type ProviderRequestPriority,
 } from "./quota";
 
 import {
@@ -54,7 +59,12 @@ export async function requestPersistentProvider<T>(
   sport: string,
   endpoint: string,
   parameters: ProviderParameters,
-  validateData: (value: unknown) => value is T
+  validateData: (value: unknown) => value is T,
+  requestBudget?: {
+    readonly exhausted: boolean;
+    consume(): void;
+  },
+  priority: ProviderRequestPriority = "BACKGROUND"
 ): Promise<DiscoveryProviderResult<T>> {
   const config = getApiSportsProvider(sport);
 
@@ -65,10 +75,60 @@ export async function requestPersistentProvider<T>(
     );
   }
 
-  if (!APPROVED_ENDPOINTS.has(endpoint)) {
+  const approvedFootballFixture =
+    config.sportSlug === "football" &&
+    endpoint === "/fixtures";
+
+  const approvedFootballInsights =
+    config.sportSlug === "football" &&
+    endpoint === "/fixtures/headtohead";
+
+  const recentFootballFixtures =
+    approvedFootballFixture &&
+    parameters.team != null &&
+    parameters.last === 5 &&
+    parameters.status === "FT" &&
+    parameters.id == null &&
+    parameters.ids == null &&
+    parameters.live == null;
+
+  const approvedFootballMatchDetails =
+    config.sportSlug === "football" &&
+    [
+      "/fixtures/events",
+      "/fixtures/statistics",
+      "/fixtures/lineups",
+      "/fixtures/players",
+    ].includes(endpoint);
+
+  const approvedMultisportGames =
+    [
+      "basketball",
+      "baseball",
+      "rugby",
+      "volleyball",
+    ].includes(config.sportSlug) &&
+    [
+      "/games",
+      "/games/statistics/teams",
+    ].includes(endpoint);
+
+  const approvedInteractiveMatchEndpoint =
+    priority === "INTERACTIVE" &&
+    (
+      approvedFootballMatchDetails ||
+      approvedMultisportGames
+    );
+
+  if (
+    !APPROVED_ENDPOINTS.has(endpoint) &&
+    !approvedFootballFixture &&
+    !approvedFootballInsights &&
+    !approvedInteractiveMatchEndpoint
+  ) {
     throw new SportsProviderError(
       "INVALID_ENDPOINT",
-      "Endpoint is not approved for Discovery."
+      "Endpoint is not approved for this provider request."
     );
   }
 
@@ -93,12 +153,18 @@ export async function requestPersistentProvider<T>(
     };
   }
 
+  // Cached responses do not consume request capacity.
+  // Check the budget before acquiring a provider lease.
+  if (requestBudget?.exhausted) {
+    requestBudget.consume();
+  }
+
   const quotaKey = resolveQuotaKey(
     config.sportSlug
   );
 
   let decision =
-    await acquirePersistentQuota(quotaKey);
+    await acquirePersistentQuota(quotaKey, priority);
 
   if (
     decision.allowed === false &&
@@ -110,11 +176,19 @@ export async function requestPersistentProvider<T>(
     ].includes(decision.reason)
   ) {
     const renewed =
-      await renewProviderQuota(config.sportSlug);
+      await renewProviderQuota(
+        config.sportSlug,
+        requestBudget
+      );
 
     if (renewed) {
+      // Renewal may have consumed the final request.
+      if (requestBudget?.exhausted) {
+        requestBudget.consume();
+      }
+
       decision =
-        await acquirePersistentQuota(quotaKey);
+        await acquirePersistentQuota(quotaKey, priority);
     }
   }
 
@@ -128,6 +202,8 @@ export async function requestPersistentProvider<T>(
   let response;
 
   try {
+    requestBudget?.consume();
+
     response = await requestSportsProvider(
       config.sportSlug,
       endpoint,
@@ -170,11 +246,30 @@ export async function requestPersistentProvider<T>(
 
   // Player responses containing season statistics
   // must use a shorter cache lifetime.
+  const upcomingFootballFixtures =
+    approvedFootballFixture &&
+    parameters.league != null &&
+    parameters.season != null &&
+    typeof parameters.from === "string" &&
+    typeof parameters.to === "string" &&
+    parameters.id == null &&
+    parameters.ids == null &&
+    parameters.live == null;
+
   const ttl =
-    endpoint === "/players" &&
-    parameters.season != null
-      ? 24 * 60 * 60 * 1000
-      : getDiscoveryCacheTtl(endpoint);
+    approvedFootballInsights ||
+    recentFootballFixtures
+      ? PREDICTION_AUTOMATION_POLICY.statisticalInsightsCacheMs
+      : upcomingFootballFixtures
+      ? PREDICTION_AUTOMATION_POLICY.upcomingFixtureCacheMs
+      : approvedFootballFixture ||
+          approvedFootballMatchDetails ||
+          approvedMultisportGames
+        ? PREDICTION_AUTOMATION_POLICY.liveResultCacheMs
+        : endpoint === "/players" &&
+            parameters.season != null
+          ? 24 * 60 * 60 * 1000
+          : getDiscoveryCacheTtl(endpoint);
 
   await writePersistentCache(
     key,

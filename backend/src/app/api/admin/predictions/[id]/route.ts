@@ -2,6 +2,16 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/admin/require-admin";
 import { db } from "@/lib/prisma";
+import {
+  isProviderManagedMatch,
+} from "@/lib/predictions/match-ownership";
+
+import {
+  settleMatchPredictions,
+} from "@/lib/predictions/settlement";
+import {
+  isValidPredictionScore,
+} from "@/lib/predictions/score-rules";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -18,14 +28,7 @@ const MATCH_STATUSES = [
 
 type MatchStatus = (typeof MATCH_STATUSES)[number];
 
-function isValidScore(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= 20
-  );
-}
+
 
 export async function PATCH(
   request: Request,
@@ -59,6 +62,17 @@ export async function PATCH(
       );
     }
 
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid match update data." },
+        { status: 400 }
+      );
+    }
+
     const result = await db.transaction(async (tx) => {
       // Lock the match row before checking status or settling
       // predictions. Fan submissions use the same row lock.
@@ -68,6 +82,27 @@ export async function PATCH(
 
       if (!match) {
         throw new Error("MATCH_NOT_FOUND");
+      }
+
+      const providerManaged =
+        isProviderManagedMatch(match);
+
+      const providerControlledFields = [
+        "competition",
+        "venue",
+        "scheduledAt",
+        "status",
+        "homeScore",
+        "awayScore",
+      ];
+
+      if (
+        providerManaged &&
+        providerControlledFields.some(
+          (field) => field in body
+        )
+      ) {
+        throw new Error("PROVIDER_MANAGED_MATCH");
       }
 
       // A finished match is locked to prevent accidental
@@ -84,9 +119,12 @@ export async function PATCH(
       // are open. Status and score operations remain separate
       // so administrators can settle completed matches.
       const now = Date.now();
-      const deadline = new Date(
-        match.predictionClosesAt ?? match.scheduledAt
-      ).getTime();
+      const deadline = Math.min(
+        Date.parse(match.scheduledAt),
+        Date.parse(
+          match.predictionClosesAt ?? match.scheduledAt
+        )
+      );
 
       const predictionsEditable =
         match.status === "SCHEDULED" &&
@@ -181,7 +219,9 @@ export async function PATCH(
           "predictionClosesAt" in body) &&
         (!Number.isFinite(effectiveKickoff) ||
           !Number.isFinite(effectiveDeadline) ||
-          effectiveDeadline <= Date.now())
+          effectiveKickoff <= Date.now() ||
+          effectiveDeadline <= Date.now() ||
+          effectiveDeadline > effectiveKickoff)
       ) {
         throw new Error("INVALID_PREDICTION_DEADLINE");
       }
@@ -225,6 +265,15 @@ export async function PATCH(
         throw new Error("MATCH_EDIT_STATUS_CONFLICT");
       }
 
+      const sport = await tx.orm.public.Sport
+        .where({ id: match.sportId })
+        .first();
+
+      const isValidScore = (
+        value: unknown
+      ): value is number =>
+        isValidPredictionScore(value, sport?.slug);
+
       let homeScore: number | null =
         match.homeScore ?? null;
       let awayScore: number | null =
@@ -232,7 +281,6 @@ export async function PATCH(
 
       if ("homeScore" in body) {
       if (
-        body.homeScore !== null &&
         !isValidScore(body.homeScore)
       ) {
        throw new Error("INVALID_HOME_SCORE");
@@ -251,7 +299,6 @@ export async function PATCH(
 
       if ("awayScore" in body) {
       if (
-        body.awayScore !== null &&
         !isValidScore(body.awayScore)
       ) {
        throw new Error("INVALID_AWAY_SCORE");
@@ -278,6 +325,8 @@ export async function PATCH(
 
       if (nextStatus === "FINISHED") {
         if (
+          !("homeScore" in body) ||
+          !("awayScore" in body) ||
           !isValidScore(homeScore) ||
           !isValidScore(awayScore)
         ) {
@@ -291,6 +340,20 @@ export async function PATCH(
         updates.endedAt = new Date().toISOString();
       }
 
+      // Permanently close predictions once the match
+      // leaves its scheduled state or its deadline expires.
+      if (
+        !match.predictionsClosedAt &&
+        (
+          nextStatus !== "SCHEDULED" ||
+          !Number.isFinite(deadline) ||
+          deadline <= Date.now()
+        )
+      ) {
+        updates.predictionsClosedAt =
+          new Date().toISOString();
+      }
+
       const updatedMatch = await tx.orm.public.Match
         .where({ id })
         .update(updates);
@@ -298,60 +361,36 @@ export async function PATCH(
       let settledCount = 0;
       let cancelledCount = 0;
 
-      // Settle only OPEN predictions. No points are added,
-      // removed, or refunded during settlement.
       if (nextStatus === "FINISHED") {
-        const openPredictions =
-          await tx.orm.public.Prediction
-            .where({
-              matchId: id,
-              status: "OPEN",
-            })
-            .all();
-
-        for (const prediction of openPredictions) {
-          const isExactScore =
-            prediction.homeScore === homeScore &&
-            prediction.awayScore === awayScore;
-
-          await tx.orm.public.Prediction
-            .where({
-              id: prediction.id,
-              status: "OPEN",
-            })
-            .update({
-              status: isExactScore ? "WON" : "LOST",
-              resolvedAt: new Date().toISOString(),
-            });
-
-          settledCount += 1;
+        if (
+          !sport ||
+          !isValidScore(homeScore) ||
+          !isValidScore(awayScore)
+        ) {
+          throw new Error("FINAL_SCORE_REQUIRED");
         }
+
+        const settlement =
+          await settleMatchPredictions(tx, {
+            matchId: id,
+            sportSlug: sport.slug,
+            status: "FINISHED",
+            homeScore,
+            awayScore,
+          });
+
+        settledCount = settlement.settled;
       }
 
-      // Cancel outstanding predictions if the match itself
-      // is cancelled. Do not alter the original submission points.
       if (nextStatus === "CANCELLED") {
-        const openPredictions =
-          await tx.orm.public.Prediction
-            .where({
-              matchId: id,
-              status: "OPEN",
-            })
-            .all();
+        const settlement =
+          await settleMatchPredictions(tx, {
+            matchId: id,
+            sportSlug: sport?.slug ?? "",
+            status: "CANCELLED",
+          });
 
-        for (const prediction of openPredictions) {
-          await tx.orm.public.Prediction
-            .where({
-              id: prediction.id,
-              status: "OPEN",
-            })
-            .update({
-              status: "CANCELLED",
-              resolvedAt: new Date().toISOString(),
-            });
-
-          cancelledCount += 1;
-        }
+        cancelledCount = settlement.cancelled;
       }
 
       return {
@@ -380,6 +419,11 @@ export async function PATCH(
       string,
       { status: number; message: string }
     > = {
+      PROVIDER_MANAGED_MATCH: {
+        status: 409,
+        message:
+          "This match is managed by a sports data provider. Provider-controlled details and results cannot be edited manually.",
+      },
       MATCH_NOT_FOUND: {
         status: 404,
         message: "Match not found.",
@@ -429,7 +473,7 @@ export async function PATCH(
       INVALID_PREDICTION_DEADLINE: {
         status: 400,
         message:
-          "Prediction closing time must be in the future and earlier than kickoff.",
+          "Prediction closing time must be in the future and must not exceed kickoff.",
       },
       INVALID_STATUS: {
         status: 400,
@@ -438,12 +482,12 @@ export async function PATCH(
       INVALID_HOME_SCORE: {
         status: 400,
         message:
-          "Home score must be a whole number from 0 to 20, or null.",
+          "Home score must be a whole number within the permitted range for this sport.",
       },
       INVALID_AWAY_SCORE: {
         status: 400,
         message:
-          "Away score must be a whole number from 0 to 20, or null.",
+          "Away score must be a whole number within the permitted range for this sport.",
       },
       FINAL_SCORE_REQUIRED: {
         status: 400,

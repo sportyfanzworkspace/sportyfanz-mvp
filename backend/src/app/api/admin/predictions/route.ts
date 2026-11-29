@@ -1,7 +1,13 @@
+import {
+  lockPredictionSport,
+} from "@/lib/predictions/fixture-lock";
 
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/admin/require-admin";
 import { db } from "@/lib/prisma";
+import {
+  getAdminMatchCapabilities,
+} from "@/lib/predictions/match-ownership";
 
 export async function GET() {
   try {
@@ -61,6 +67,8 @@ export async function GET() {
         return {
           id: match.id,
           sportId: match.sportId,
+          capabilities:
+            getAdminMatchCapabilities(match),
           competition: match.competition,
           venue: match.venue,
           imageUrl: match.imageUrl,
@@ -77,6 +85,7 @@ export async function GET() {
             ? {
                 id: sport.id,
                 name: sport.name,
+                slug: sport.slug,
               }
             : null,
 
@@ -381,101 +390,132 @@ export async function POST(request: Request) {
       );
     }
 
-    const [sport, homeTeam, awayTeam, matches] =
-      await Promise.all([
-        db.orm.public.Sport
-          .where({ id: sportId })
-          .first(),
-
-        db.orm.public.Team
-          .where({ id: homeTeamId })
-          .first(),
-
-        db.orm.public.Team
-          .where({ id: awayTeamId })
-          .first(),
-
-        db.orm.public.Match.all(),
-      ]);
-
-    if (!sport || !sport.isActive) {
-      return NextResponse.json(
-        { error: "The selected sport is unavailable." },
-        { status: 400 }
-      );
-    }
-
     if (
-      !homeTeam ||
-      !homeTeam.isActive ||
-      !awayTeam ||
-      !awayTeam.isActive ||
-      homeTeam.sportId !== sportId ||
-      awayTeam.sportId !== sportId
+      predictionClosingTime.getTime() >
+        kickoff.getTime()
     ) {
       return NextResponse.json(
         {
           error:
-            "Choose two active teams belonging to the selected sport.",
+            "Prediction closing time cannot be after kickoff.",
         },
         { status: 400 }
       );
     }
 
-    // Prevent likely duplicate fixtures involving the same teams
-    // within six hours of the proposed kickoff.
-    const duplicate = matches.some((match) => {
-      const sameTeams =
-        (match.homeTeamId === homeTeamId &&
-          match.awayTeamId === awayTeamId) ||
-        (match.homeTeamId === awayTeamId &&
-          match.awayTeamId === homeTeamId);
-
-      const existingKickoff = Date.parse(match.scheduledAt);
-
-      return (
-        sameTeams &&
-        Number.isFinite(existingKickoff) &&
-        Math.abs(existingKickoff - kickoff.getTime()) <
-          6 * 60 * 60 * 1000
+    return await db.transaction(async (tx) => {
+      const sport = await lockPredictionSport(
+        tx,
+        sportId
       );
-    });
 
-    if (duplicate) {
+      const [homeTeam, awayTeam, matches] =
+        await Promise.all([
+          tx.orm.public.Team
+            .where({ id: homeTeamId })
+            .first(),
+
+          tx.orm.public.Team
+            .where({ id: awayTeamId })
+            .first(),
+
+          tx.orm.public.Match
+            .where({ sportId })
+            .all(),
+        ]);
+
+      if (!sport || !sport.isActive) {
+        return NextResponse.json(
+          { error: "The selected sport is unavailable." },
+          { status: 400 }
+        );
+      }
+
+      if (
+        !homeTeam ||
+        !homeTeam.isActive ||
+        !awayTeam ||
+        !awayTeam.isActive ||
+        homeTeam.sportId !== sportId ||
+        awayTeam.sportId !== sportId
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Choose two active teams belonging to the selected sport.",
+          },
+          { status: 400 }
+        );
+      }
+
+      // Prevent likely duplicate fixtures involving the same teams
+      // within six hours of the proposed kickoff.
+      const duplicate = matches.some((match) => {
+        const sameTeams =
+          (match.homeTeamId === homeTeamId &&
+            match.awayTeamId === awayTeamId) ||
+          (match.homeTeamId === awayTeamId &&
+            match.awayTeamId === homeTeamId);
+
+        const existingKickoff = Date.parse(match.scheduledAt);
+
+        return (
+          sameTeams &&
+          Number.isFinite(existingKickoff) &&
+          Math.abs(existingKickoff - kickoff.getTime()) <
+            6 * 60 * 60 * 1000
+        );
+      });
+
+      if (duplicate) {
+        return NextResponse.json(
+          {
+            error:
+              "A fixture with these teams and a similar kickoff time already exists. Review the existing fixture before creating another.",
+          },
+          { status: 409 }
+        );
+      }
+
+      // Create a local/community fixture for the prediction workflow.
+      // No venue is required for this form.
+      if (
+        kickoff.getTime() <= Date.now() ||
+        predictionClosingTime.getTime() <= Date.now()
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Kickoff and prediction closing time must still be in the future.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const created = await tx.orm.public.Match.create({
+        sportId,
+        homeTeamId,
+        awayTeamId,
+        competition,
+        venue: null,
+        imageUrl,
+        matchDataSource: "MANUAL",
+        status: "SCHEDULED",
+        scheduledAt: kickoff.toISOString(),
+        predictionClosesAt: predictionClosingTime.toISOString(),
+        homeScore: 0,
+        awayScore: 0,
+      });
+
       return NextResponse.json(
         {
-          error:
-            "A fixture with these teams and a similar kickoff time already exists. Review the existing fixture before creating another.",
+          success: true,
+          message: "Community fixture created successfully.",
+          matchId: created.id,
         },
-        { status: 409 }
+        { status: 201 }
       );
-    }
-
-    // Create a local/community fixture for the prediction workflow.
-    // No venue is required for this form.
-    const created = await db.orm.public.Match.create({
-      sportId,
-      homeTeamId,
-      awayTeamId,
-      competition,
-      venue: null,
-      imageUrl,
-      matchDataSource: "MANUAL",
-      status: "SCHEDULED",
-      scheduledAt: kickoff.toISOString(),
-      predictionClosesAt: predictionClosingTime.toISOString(),
-      homeScore: 0,
-      awayScore: 0,
     });
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Community fixture created successfully.",
-        matchId: created.id,
-      },
-      { status: 201 }
-    );
   } catch (error) {
     console.error("Manual match creation failed:", error);
 

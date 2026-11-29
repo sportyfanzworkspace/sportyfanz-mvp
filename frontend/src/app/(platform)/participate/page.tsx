@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
+import PredictionInsights from "@/components/predictions/PredictionInsights";
 import TriviaCountdown from "@/components/trivia/TriviaCountdown";
 import { formatTriviaDuration } from "@/lib/trivia-duration";
 import {
@@ -37,6 +38,7 @@ type PredictionMatch = {
   imageUrl: string | null;
   scheduledAt: string;
   status: string;
+  maxScore?: number;
   sport: {
     id: number;
     name: string;
@@ -2028,6 +2030,12 @@ async function handleTriviaAnswer(questionId: number) {
       return;
     }
 
+    const match = predictionsData?.matches.find(
+      (item) => item.id === matchId
+    );
+
+    const maxScore = match?.maxScore ?? 20;
+
     const scores = predictionScores[matchId];
 
     if (!scores) {
@@ -2039,17 +2047,17 @@ async function handleTriviaAnswer(questionId: number) {
     const awayScore = Number(scores.awayScore);
 
     if (
-      scores.homeScore === "" ||
-      scores.awayScore === "" ||
+      scores.homeScore.trim() === "" ||
+      scores.awayScore.trim() === "" ||
       !Number.isInteger(homeScore) ||
       !Number.isInteger(awayScore) ||
       homeScore < 0 ||
       awayScore < 0 ||
-      homeScore > 20 ||
-      awayScore > 20
+      homeScore > maxScore ||
+      awayScore > maxScore
     ) {
       setError(
-        "Please enter valid scores between 0 and 20."
+        `Please enter valid scores between 0 and ${maxScore}.`
       );
       return;
     }
@@ -2156,10 +2164,7 @@ async function handleTriviaAnswer(questionId: number) {
 
         <h1>Your Game. Your Glory.</h1>
 
-        <p>
-          Predict matches, vote on the biggest debates and prove your
-          sports knowledge. Every correct play brings you closer to rewards.
-        </p>
+        <p>Predict. Vote. Play.</p>
 
         <div className="sf-arena-actions" role="group" aria-label="Participation activities">
           {([
@@ -2236,21 +2241,12 @@ async function handleTriviaAnswer(questionId: number) {
 
           {activeTab === "predictions" && (
             <>
-              <div className="question-block">
+              <div className="question-block sf-participation-intro">
                 <span className="question-label">
                   MATCH PREDICTIONS
                 </span>
 
-                <h2>
-                  Predict the final score.
-                </h2>
-
-                <p>
-                  Put your football knowledge to work.
-                  Submit your score prediction before
-                  the prediction closing deadline and earn
-                  Fan Points.
-                </p>
+                <h2>Predict the score and earn 5 Fan Points.</h2>
               </div>
 
               {predictionsLoading ? (
@@ -2311,7 +2307,7 @@ async function handleTriviaAnswer(questionId: number) {
 
                     return (
                       <div
-                        className="question-block"
+                        className="question-block sf-hybrid-prediction-card"
                         key={match.id}
                       >
                         <span className="question-label">
@@ -2320,11 +2316,7 @@ async function handleTriviaAnswer(questionId: number) {
                             "MATCH"}
                         </span>
 
-                        <h2>
-                          {match.homeTeam.name}{" "}
-                          vs{" "}
-                          {match.awayTeam.name}
-                        </h2>
+
 
                         {match.imageUrl && (
                           <img
@@ -2334,11 +2326,11 @@ async function handleTriviaAnswer(questionId: number) {
                             style={{
                               display: "block",
                               width: "100%",
-                              maxHeight: 320,
+                              maxHeight: 120,
                               objectFit: "contain",
                               borderRadius: 12,
-                              marginTop: 14,
-                              marginBottom: 16,
+                              marginTop: 8,
+                              marginBottom: 8,
                             }}
                           />
                         )}
@@ -2366,8 +2358,8 @@ async function handleTriviaAnswer(questionId: number) {
                             gridTemplateColumns:
                               "1fr auto 1fr",
                             alignItems: "center",
-                            gap: "16px",
-                            marginTop: "24px",
+                            gap: "8px",
+                            marginTop: "12px",
                           }}
                         >
                           <div
@@ -2378,16 +2370,24 @@ async function handleTriviaAnswer(questionId: number) {
                             <strong
                               style={{
                                 display: "block",
-                                marginBottom: "10px",
+                                marginBottom: "6px",
                               }}
                             >
+                              {match.homeTeam.logoUrl && (
+                                <img
+                                  className="sf-prediction-team-logo"
+                                  src={match.homeTeam.logoUrl}
+                                  alt=""
+                                  loading="lazy"
+                                />
+                              )}
                               {match.homeTeam.name}
                             </strong>
 
                             <input
                               type="number"
                               min="0"
-                              max="20"
+                              max={match.maxScore ?? 20}
                               value={
                                 scores.homeScore
                               }
@@ -2416,10 +2416,13 @@ async function handleTriviaAnswer(questionId: number) {
                               }}
                               aria-label={`${match.homeTeam.name} predicted score`}
                               style={{
-                                width: "72px",
-                                height: "56px",
+                                width:
+                                  (match.maxScore ?? 20) >= 100
+                                    ? "54px"
+                                    : "44px",
+                                height: "38px",
                                 textAlign: "center",
-                                fontSize: "24px",
+                                fontSize: "16px",
                                 fontWeight: 700,
                                 borderRadius: "10px",
                                 border:
@@ -2444,16 +2447,24 @@ async function handleTriviaAnswer(questionId: number) {
                             <strong
                               style={{
                                 display: "block",
-                                marginBottom: "10px",
+                                marginBottom: "6px",
                               }}
                             >
+                              {match.awayTeam.logoUrl && (
+                                <img
+                                  className="sf-prediction-team-logo"
+                                  src={match.awayTeam.logoUrl}
+                                  alt=""
+                                  loading="lazy"
+                                />
+                              )}
                               {match.awayTeam.name}
                             </strong>
 
                             <input
                               type="number"
                               min="0"
-                              max="20"
+                              max={match.maxScore ?? 20}
                               value={
                                 scores.awayScore
                               }
@@ -2482,10 +2493,13 @@ async function handleTriviaAnswer(questionId: number) {
                               }}
                               aria-label={`${match.awayTeam.name} predicted score`}
                               style={{
-                                width: "72px",
-                                height: "56px",
+                                width:
+                                  (match.maxScore ?? 20) >= 100
+                                    ? "54px"
+                                    : "44px",
+                                height: "38px",
                                 textAlign: "center",
-                                fontSize: "24px",
+                                fontSize: "16px",
                                 fontWeight: 700,
                                 borderRadius: "10px",
                                 border:
@@ -2495,6 +2509,15 @@ async function handleTriviaAnswer(questionId: number) {
                           </div>
                         </div>
 
+                        {match.sport?.name.toLowerCase() === "football" && (
+                          <PredictionInsights
+                            key={match.id}
+                            matchId={match.id}
+                            homeName={match.homeTeam.shortName || match.homeTeam.name}
+                            awayName={match.awayTeam.shortName || match.awayTeam.name}
+                          />
+                        )}
+
                         {/* ===============================
                             SUBMITTED PREDICTION
                         ================================ */}
@@ -2502,7 +2525,7 @@ async function handleTriviaAnswer(questionId: number) {
                         {submitted && (
                           <div
                             style={{
-                              marginTop: "18px",
+                              marginTop: "10px",
                               display: "flex",
                               alignItems:
                                 "center",
@@ -2543,7 +2566,7 @@ async function handleTriviaAnswer(questionId: number) {
                             void handleSubmitPrediction(match.id);
                           }}
                           style={{
-                            marginTop: "22px",
+                            marginTop: "12px",
                           }}
                         >
                           {submitting ? (
@@ -2569,7 +2592,7 @@ async function handleTriviaAnswer(questionId: number) {
 
                               {participationAuth === "authenticated" && (
                                 <span>
-                                  +50 Fan Points
+                                  +5 Fan Points
                                 </span>
                               )}
                             </>
@@ -2590,18 +2613,12 @@ async function handleTriviaAnswer(questionId: number) {
 
             {activeTab === "polls" && (
               <>
-             <div className="question-block">
+             <div className="question-block sf-participation-intro">
                <span className="question-label">
                  FAN POLLS
                </span>
 
-               <h2>Make your voice count.</h2>
-
-              <p>
-                Share your opinion on the biggest moments in
-                sports. Everyone can vote, and registered fans
-                earn Fan Points for participating.
-              </p>
+               <h2>Cast your vote and make it count.</h2>
             </div>
 
             {pollsLoading ? (
@@ -2625,12 +2642,7 @@ async function handleTriviaAnswer(questionId: number) {
           <div className="question-block">
             <Target size={28} />
 
-           <h2>No active polls yet</h2>
-
-          <p>
-            New fan polls will appear here when they
-            are published. Check back soon.
-          </p>
+           <p>No active polls. Check back soon.</p>
         </div>
         ) : (
            pollsData.polls.map((poll) => {
@@ -2830,17 +2842,12 @@ async function handleTriviaAnswer(questionId: number) {
 
           {activeTab === "trivia" && (
   <>
-    <section className="question-block">
+    <section className="question-block sf-participation-intro">
       <span className="question-label">
         TRIVIA ARENA
       </span>
 
-      <h2>Trivia Arena</h2>
-
-      <p>
-        Choose a quiz, test your sports knowledge and
-        earn Fan Points.
-      </p>
+      <h2>Choose a quiz and test your knowledge.</h2>
 
       {triviaQuizzesLoading ? (
         <p>Loading available quizzes...</p>
@@ -2945,10 +2952,7 @@ async function handleTriviaAnswer(questionId: number) {
           ))}
         </div>
       ) : (
-        <p>
-          No continuous quizzes are available yet.
-          Check back for new sports quizzes.
-        </p>
+        <p>No active quizzes. Check back soon.</p>
       )}
 
     </section>
@@ -3188,20 +3192,13 @@ async function handleTriviaAnswer(questionId: number) {
       </section>
     )}
 
-    <div className="question-block">
+    <div className="question-block sf-participation-intro">
       <span className="question-label">
         SPORTY TRIVIA
       </span>
 
-      <h2>
-        Test your sports knowledge.
-      </h2>
-
-      <p>
-        Answer each question correctly to earn
-        Fan Points. Each question can only be
-        attempted once.
-      </p>
+      <h2>Answer correctly to earn Fan Points.</h2>
+      <small>One attempt per question.</small>
 
       {participationAuth === "authenticated" &&
         triviaData?.balance != null && (

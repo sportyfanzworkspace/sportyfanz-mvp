@@ -8,7 +8,10 @@ export type FanRoomRateLimitResult = {
   retryAfterSeconds: number;
 };
 
-function senderKey(identifier: string): string {
+function senderKey(
+  identifier: string,
+  namespace: "fanroom" | "prediction"
+): string {
   const secret = process.env.AUTH_SECRET;
 
   if (!secret || secret.length < 32) {
@@ -16,12 +19,14 @@ function senderKey(identifier: string): string {
   }
 
   return createHmac("sha256", secret)
-    .update(`fanroom-cooldown:${identifier}`)
+    .update(`${namespace}-cooldown:${identifier}`)
     .digest("hex");
 }
 
-export async function checkFanRoomRateLimit(
-  identifier: string
+async function checkScopedRateLimit(
+  identifier: string,
+  namespace: "fanroom" | "prediction",
+  cooldownSeconds: number
 ): Promise<FanRoomRateLimitResult> {
   if (!identifier) {
     throw new Error("A sender identifier is required.");
@@ -49,7 +54,7 @@ export async function checkFanRoomRateLimit(
     WHERE limits."expiresAt" <= NOW()
     RETURNING TRUE AS "allowed", 0 AS "retryAfterSeconds"
     `,
-    [senderKey(identifier), FANROOM_MESSAGE_COOLDOWN_SECONDS]
+    [senderKey(identifier, namespace), cooldownSeconds]
   );
 
   if (result.rows.length > 0) {
@@ -70,7 +75,7 @@ export async function checkFanRoomRateLimit(
     FROM public.fanroom_rate_limits
     WHERE "senderKey" = $1
     `,
-    [senderKey(identifier)]
+    [senderKey(identifier, namespace)]
   );
 
   return {
@@ -78,4 +83,26 @@ export async function checkFanRoomRateLimit(
     retryAfterSeconds:
       remaining.rows[0]?.retryAfterSeconds ?? 1,
   };
+}
+
+export const PREDICTION_COOLDOWN_SECONDS = 3;
+
+export async function checkFanRoomRateLimit(
+  identifier: string
+): Promise<FanRoomRateLimitResult> {
+  return checkScopedRateLimit(
+    identifier,
+    "fanroom",
+    FANROOM_MESSAGE_COOLDOWN_SECONDS
+  );
+}
+
+export async function checkPredictionRateLimit(
+  identifier: string
+): Promise<FanRoomRateLimitResult> {
+  return checkScopedRateLimit(
+    identifier,
+    "prediction",
+    PREDICTION_COOLDOWN_SECONDS
+  );
 }

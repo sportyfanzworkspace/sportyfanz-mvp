@@ -1,5 +1,9 @@
 
 import { NextResponse } from "next/server";
+import {
+  requestInteractiveProvider,
+} from "@/lib/discovery/sync/interactive-provider";
+
 import { requirePermission } from "@/lib/admin/require-admin";
 import { db } from "@/lib/prisma";
 
@@ -57,7 +61,9 @@ export async function GET(request: Request) {
   try {
     const auth = await requirePermission("predictions:manage");
 
-    if (auth instanceof Response) return auth;
+    if (!auth.authorized) {
+      return auth.response;
+    }
 
     const url = new URL(request.url);
 
@@ -181,71 +187,26 @@ export async function GET(request: Request) {
       );
     }
 
-    // One API-Football request per search, regardless of the page selected.
-    const response = await fetch(
-      `https://v3.football.api-sports.io/fixtures?date=${encodeURIComponent(
-        date
-      )}&timezone=Africa%2FLagos`,
+    const result = await requestInteractiveProvider(
+      "football",
+      "/fixtures",
       {
-        method: "GET",
-        headers: {
-          "x-apisports-key": apiKey,
-          Accept: "application/json",
-        },
-        cache: "no-store",
+        date,
+        timezone: "Africa/Lagos",
       }
     );
 
-    const requestsRemaining = response.headers.get(
-      "x-ratelimit-requests-remaining"
-    );
+    const requestsRemaining =
+      result.quota?.dailyRemaining != null
+        ? String(result.quota.dailyRemaining)
+        : null;
 
-    if (!response.ok) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "API-Football fixture search failed.",
-          requestsRemaining,
-        },
-        { status: 502 }
-      );
-    }
-
-    const payload = await response.json();
-
-    if (
-      Array.isArray(payload.errors) &&
-      payload.errors.length > 0
-    ) {
-      console.error("API-Football search errors:", payload.errors);
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: "API-Football returned an error.",
-          requestsRemaining,
-        },
-        { status: 502 }
-      );
-    }
-
-    if (!Array.isArray(payload.response)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "API-Football returned an unexpected response.",
-          requestsRemaining,
-        },
-        { status: 502 }
-      );
-    }
-
-    const providerFixtures = payload.response as ApiFixture[];
+    const providerFixtures = result.data as ApiFixture[];
 
     // Build counts from the provider response so the admin can see
     // the status distribution without receiving every fixture.
-    const statusCounts: Record<string, number> = {};
-    const competitionCounts: Record<string, number> = {};
+    const statusCounts: Record<string, number> = Object.create(null);
+    const competitionCounts: Record<string, number> = Object.create(null);
 
     for (const fixture of providerFixtures) {
       const status = fixture.fixture?.status?.short ?? "UNKNOWN";

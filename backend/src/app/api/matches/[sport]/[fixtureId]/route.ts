@@ -1,5 +1,9 @@
 
 import { NextResponse } from "next/server";
+import {
+  requestInteractiveProvider,
+} from "@/lib/discovery/sync/interactive-provider";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,39 +20,29 @@ type ProviderPayload = {
   response?: unknown[];
 };
 
-function hasProviderErrors(errors: unknown): boolean {
-  if (Array.isArray(errors)) return errors.length > 0;
-  if (errors && typeof errors === "object") {
-    return Object.keys(errors).length > 0;
-  }
-  return false;
-}
-
 async function providerGet(
   baseUrl: string,
   path: string,
-  apiKey: string
+  _apiKey: string
 ): Promise<ProviderPayload> {
-  const response = await fetch(`${baseUrl}${path}`, {
-    headers: {
-      "x-apisports-key": apiKey,
-      Accept: "application/json",
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(15000),
-  });
+  const sport = Object.entries(SPORT_HOSTS)
+    .find(([, host]) => host === baseUrl)?.[0];
 
-  if (!response.ok) {
-    throw new Error(`Sports provider returned HTTP ${response.status}.`);
+  if (!sport) {
+    throw new Error("Sport provider is unavailable.");
   }
 
-  const payload = (await response.json()) as ProviderPayload;
+  const url = new URL(path, baseUrl);
 
-  if (hasProviderErrors(payload.errors) || !Array.isArray(payload.response)) {
-    throw new Error("Invalid response from sports provider.");
-  }
+  const result = await requestInteractiveProvider(
+    sport,
+    url.pathname,
+    Object.fromEntries(url.searchParams.entries())
+  );
 
-  return payload;
+  return {
+    response: result.data,
+  };
 }
 
 export async function GET(

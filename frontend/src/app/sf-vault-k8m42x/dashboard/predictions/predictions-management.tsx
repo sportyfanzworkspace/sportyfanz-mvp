@@ -1,6 +1,10 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
+import {
+  getPredictionScoreLimit,
+  isValidPredictionScore,
+} from "@/lib/predictions/score-rules";
 
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +25,13 @@ type TeamOption = {
 
 type Match = {
   id: number;
+  capabilities: {
+    providerManaged: boolean;
+    pendingVerification: boolean;
+    canEditDetails: boolean;
+    canEditDeadline: boolean;
+    canUpdateResult: boolean;
+  };
   competition: string | null;
   venue: string | null;
   imageUrl: string | null;
@@ -32,7 +43,7 @@ type Match = {
   endedAt: string | null;
   homeScore: number | null;
   awayScore: number | null;
-  sport: { id: number; name: string } | null;
+  sport: { id: number; name: string; slug?: string } | null;
   homeTeam: {
     id: number;
     name: string;
@@ -235,6 +246,8 @@ export default function PredictionsManagement() {
     awayScore: "",
   });
   const [closingMatchId, setClosingMatchId] = useState<number | null>(null);
+  const [verifyingMatchId, setVerifyingMatchId] =
+    useState<number | null>(null);
   const [confirmCloseMatch, setConfirmCloseMatch] = useState<Match | null>(null);
   const [showCreateMatch, setShowCreateMatch] = useState(false);
   const [sports, setSports] = useState<SportOption[]>([]);
@@ -383,6 +396,9 @@ export default function PredictionsManagement() {
   }, [predictions, selectedMatchId, search]);
 
   function openEditMatch(match: Match) {
+    if (!match.capabilities?.canEditDeadline) return;
+
+    setResultMatch(null);
     setError("");
     setNotice("");
 
@@ -400,7 +416,7 @@ export default function PredictionsManagement() {
   }
 
   function openManageResult(match: Match) {
-    if (match.status === "FINISHED") return;
+    if (!match.capabilities?.canUpdateResult) return;
 
     setError("");
     setNotice("");
@@ -408,10 +424,8 @@ export default function PredictionsManagement() {
 
     setResultForm({
       status: match.status,
-      homeScore:
-        match.homeScore == null ? "" : String(match.homeScore),
-      awayScore:
-        match.awayScore == null ? "" : String(match.awayScore),
+      homeScore: "",
+      awayScore: "",
     });
 
     setResultMatch(match);
@@ -425,7 +439,11 @@ export default function PredictionsManagement() {
 
 
 async function saveMatch() {
-  if (!editingMatch) return;
+  if (
+    !editingMatch ||
+    savingMatch ||
+    !editingMatch.capabilities?.canEditDeadline
+  ) return;
 
   setSavingMatch(true);
   setError("");
@@ -433,7 +451,11 @@ async function saveMatch() {
 
   try {
     // Validate the kick-off date before creating the payload.
-    const scheduledDate = new Date(editForm.scheduledAt);
+    const scheduledDate = new Date(
+      editingMatch.capabilities.providerManaged
+        ? editingMatch.scheduledAt
+        : editForm.scheduledAt
+    );
 
     if (
       !editForm.scheduledAt.trim() ||
@@ -462,10 +484,23 @@ async function saveMatch() {
     }
 
     // Prepare the update request.
+    if (
+      predictionClosingTime.getTime() >
+      scheduledDate.getTime()
+    ) {
+      throw new Error(
+        "Prediction closing time cannot be after kickoff."
+      );
+    }
+
     const payload = {
-      competition: editForm.competition.trim(),
-      venue: editForm.venue.trim() || null,
-      scheduledAt: scheduledDate.toISOString(),
+      ...(editingMatch.capabilities.canEditDetails
+        ? {
+            competition: editForm.competition.trim(),
+            venue: editForm.venue.trim() || null,
+            scheduledAt: scheduledDate.toISOString(),
+          }
+        : {}),
       predictionClosesAt: predictionClosingTime.toISOString(),
     };
 
@@ -510,7 +545,11 @@ async function saveMatch() {
 }
 
 async function saveResult() {
-  if (!resultMatch || savingResult) return;
+  if (
+    !resultMatch ||
+    savingResult ||
+    !resultMatch.capabilities?.canUpdateResult
+  ) return;
 
   setSavingResult(true);
   setError("");
@@ -543,18 +582,21 @@ async function saveResult() {
       );
     }
 
+    const sportSlug =
+      resultMatch.sport?.slug ?? resultMatch.sport?.name;
+
+    const maxScore = getPredictionScoreLimit(sportSlug);
+
     const parseScore = (value: string, label: string) => {
       if (value.trim() === "") return null;
 
       const score = Number(value);
 
       if (
-        !Number.isInteger(score) ||
-        score < 0 ||
-        score > 20
+        !isValidPredictionScore(score, sportSlug)
       ) {
         throw new Error(
-          `${label} must be a whole number from 0 to 20.`
+          `${label} must be a whole number from 0 to ${maxScore}.`
         );
       }
 
@@ -589,8 +631,8 @@ async function saveResult() {
         },
         body: JSON.stringify({
           status: resultForm.status,
-          homeScore,
-          awayScore,
+          ...(homeScore !== null ? { homeScore } : {}),
+          ...(awayScore !== null ? { awayScore } : {}),
         }),
       }
     );
@@ -617,6 +659,62 @@ async function saveResult() {
     );
   } finally {
     setSavingResult(false);
+  }
+}
+
+async function verifyFixture(match: Match) {
+  if (verifyingMatchId !== null) return;
+
+  const deadline = Math.min(
+    Date.parse(match.scheduledAt),
+    Date.parse(
+      match.predictionClosesAt ?? match.scheduledAt
+    )
+  );
+
+  if (
+    !match.capabilities?.pendingVerification ||
+    match.status !== "SCHEDULED" ||
+    match.predictionsClosedAt ||
+    !Number.isFinite(deadline) ||
+    deadline <= Date.now()
+  ) {
+    setError("This fixture is not eligible for verification.");
+    return;
+  }
+
+  setVerifyingMatchId(match.id);
+  setError("");
+  setNotice("");
+
+  try {
+    const response = await apiFetch(
+      `/api/admin/predictions/${match.id}/verify`,
+      { method: "POST" }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || data.success !== true) {
+      throw new Error(
+        data.error || "Unable to verify fixture."
+      );
+    }
+
+    setNotice(
+      data.message || "Fixture verified successfully."
+    );
+
+    await loadData();
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Unable to verify fixture."
+    );
+  } finally {
+    setVerifyingMatchId(null);
   }
 }
 
@@ -1111,7 +1209,9 @@ function exportMatchesToExcel() {
         </div>
 
         <h2 style={{ margin: "8px 0", fontSize: 22 }}>
-          Edit match
+          {editingMatch.capabilities.providerManaged
+            ? "Adjust prediction deadline"
+            : "Edit match"}
         </h2>
 
         <p style={{ color: "#a5acc1", margin: 0, fontSize: 13 }}>
@@ -1141,6 +1241,7 @@ function exportMatchesToExcel() {
         Competition
         <input
           value={editForm.competition}
+          disabled={!editingMatch.capabilities.canEditDetails}
           onChange={(event) =>
             setEditForm({ ...editForm, competition: event.target.value })
           }
@@ -1154,6 +1255,7 @@ function exportMatchesToExcel() {
         Venue
         <input
           value={editForm.venue}
+          disabled={!editingMatch.capabilities.canEditDetails}
           onChange={(event) =>
             setEditForm({ ...editForm, venue: event.target.value })
           }
@@ -1168,12 +1270,16 @@ function exportMatchesToExcel() {
         <input
           type="datetime-local"
           value={editForm.scheduledAt}
+          disabled={!editingMatch.capabilities.canEditDetails}
           onChange={(event) =>
             setEditForm({ ...editForm, scheduledAt: event.target.value })
           }
           onClick={(event) => {
           const input = event.currentTarget;
-             if ("showPicker" in HTMLInputElement.prototype) {
+             if (
+               !input.disabled &&
+               "showPicker" in HTMLInputElement.prototype
+             ) {
                input.showPicker();
              }
            }}
@@ -1184,6 +1290,18 @@ function exportMatchesToExcel() {
 
       <label style={{ color: "#a5acc1", fontSize: 12 }}>
         Prediction closing date and time
+        {editingMatch.capabilities.providerManaged && (
+          <span
+            style={{
+              display: "block",
+              marginTop: 6,
+              color: "#a5acc1",
+            }}
+          >
+            Match details and results are provider controlled.
+            Only the prediction deadline can be adjusted here.
+          </span>
+        )}
         <input
           type="datetime-local"
           value={editForm.predictionClosesAt}
@@ -1230,7 +1348,11 @@ function exportMatchesToExcel() {
             opacity: savingMatch ? 0.6 : 1,
           }}
           >
-           {savingMatch ? "Saving..." : "Save match changes"}
+           {savingMatch
+             ? "Saving..."
+             : editingMatch.capabilities.providerManaged
+               ? "Save deadline"
+               : "Save match changes"}
           </button>
 
            <button
@@ -1332,7 +1454,10 @@ function exportMatchesToExcel() {
                   <input
                     type="number"
                     min={0}
-                    max={20}
+                    max={getPredictionScoreLimit(
+                      resultMatch.sport?.slug ??
+                        resultMatch.sport?.name
+                    )}
                     step={1}
                     value={resultForm.homeScore}
                     onChange={(event) =>
@@ -1341,7 +1466,7 @@ function exportMatchesToExcel() {
                         homeScore: event.target.value,
                       })
                     }
-                    placeholder="Home score"
+                    placeholder={`Current: ${resultMatch.homeScore ?? "—"}`}
                     style={{ ...inputStyle, marginTop: 7 }}
                   />
                 </label>
@@ -1351,7 +1476,10 @@ function exportMatchesToExcel() {
                   <input
                     type="number"
                     min={0}
-                    max={20}
+                    max={getPredictionScoreLimit(
+                      resultMatch.sport?.slug ??
+                        resultMatch.sport?.name
+                    )}
                     step={1}
                     value={resultForm.awayScore}
                     onChange={(event) =>
@@ -1360,7 +1488,7 @@ function exportMatchesToExcel() {
                         awayScore: event.target.value,
                       })
                     }
-                    placeholder="Away score"
+                    placeholder={`Current: ${resultMatch.awayScore ?? "—"}`}
                     style={{ ...inputStyle, marginTop: 7 }}
                   />
                 </label>
@@ -1375,7 +1503,9 @@ function exportMatchesToExcel() {
               >
                 Result management does not change kickoff,
                 prediction closing time, or match details.
-                Finishing a match settles its open predictions.
+                Leave scores blank to retain existing scores when
+                changing status. Enter both final scores to finish
+                a match and settle its open predictions.
               </p>
 
               <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
@@ -1724,20 +1854,27 @@ function exportMatchesToExcel() {
                         <td style={{ padding: 16 }}>
                           <StatusLabel status={match.status} />
                           <div style={{ marginTop: 7, fontSize: 12 }}>
-                            {match.predictionsClosedAt ? (
+                            {match.capabilities?.pendingVerification ? (
+                              <span style={{ color: "#f5b82e" }}>
+                                Pending Verification
+                              </span>
+                            ) : match.predictionsClosedAt ? (
                               <span style={{ color: "#ff7777" }}>
                                 Predictions Closed
                               </span>
-                            ) : !["SCHEDULED", "LIVE", "HALF_TIME"].includes(
-                              match.status
-                            ) ? (
+                            ) : match.status !== "SCHEDULED" ? (
                               <span style={{ color: "#a5acc1" }}>
                                 Predictions Unavailable
                               </span>
-                            ) : new Date(
-                              match.predictionClosesAt ??
-                                match.scheduledAt
-                            ).getTime() <= Date.now() ? (
+                            ) : !(
+                              Math.min(
+                                Date.parse(match.scheduledAt),
+                                Date.parse(
+                                  match.predictionClosesAt ??
+                                    match.scheduledAt
+                                )
+                              ) > Date.now()
+                            ) ? (
                               <span style={{ color: "#ff8c42" }}>
                                 Deadline Passed
                               </span>
@@ -1774,8 +1911,38 @@ function exportMatchesToExcel() {
                           >
                              View predictions
                           </button>
-                          {match.status !== "FINISHED" &&
-                            match.status !== "CANCELLED" && (
+                          {match.capabilities?.pendingVerification &&
+                          match.status === "SCHEDULED" &&
+                          !match.predictionsClosedAt &&
+                          Math.min(
+                            Date.parse(match.scheduledAt),
+                            Date.parse(
+                              match.predictionClosesAt ??
+                              match.scheduledAt
+                            )
+                          ) > Date.now() && (
+                            <button
+                              type="button"
+                              onClick={() => verifyFixture(match)}
+                              disabled={verifyingMatchId !== null}
+                              style={{
+                                ...buttonStyle,
+                                color: "#7ccf72",
+                                borderColor: "#7ccf7255",
+                                opacity:
+                                  verifyingMatchId !== null ? 0.6 : 1,
+                                cursor:
+                                  verifyingMatchId !== null
+                                    ? "not-allowed"
+                                    : "pointer",
+                              }}
+                            >
+                              {verifyingMatchId === match.id
+                                ? "Verifying..."
+                                : "Verify Fixture"}
+                            </button>
+                          )}
+                         {match.capabilities?.canUpdateResult && (
                             <button
                               type="button"
                               onClick={() => openManageResult(match)}
@@ -1789,12 +1956,7 @@ function exportMatchesToExcel() {
                               Manage Result
                             </button>
                           )}
-                          {match.status === "SCHEDULED" &&
-                            !match.predictionsClosedAt &&
-                            new Date(
-                              match.predictionClosesAt ??
-                                match.scheduledAt
-                            ).getTime() > Date.now() && (
+                          {match.capabilities?.canEditDeadline && (
                             <button
                               type="button"
                               onClick={() => openEditMatch(match)}
@@ -1805,7 +1967,9 @@ function exportMatchesToExcel() {
                                 borderColor: "#3c94d955",
                               }}
                             >
-                              Edit Match
+                              {match.capabilities.providerManaged
+                                ? "Adjust Deadline"
+                                : "Edit Match"}
                             </button>
                           )}
                           {["SCHEDULED", "LIVE", "HALF_TIME"].includes(match.status) &&

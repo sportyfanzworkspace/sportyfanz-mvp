@@ -540,6 +540,11 @@ model Match {
   apiFootballFixtureId Int?    @unique
   matchDataSource      String? @default("MANUAL")
 
+  // Generic multi-sport fixture identification
+  providerName        String?
+  providerFixtureId   String?
+  providerObservedAt  TimestamptzString?
+
   status            MatchStatus                @default(SCHEDULED)
   predictionsClosedAt TimestamptzString?
   predictionClosesAt TimestamptzString?
@@ -597,6 +602,7 @@ model Match {
   @@index([scheduledAt])
   @@index([homeTeamId])
   @@index([awayTeamId])
+  @@unique([providerName, providerFixtureId])
   @@map("matches")
 }
 
@@ -1726,4 +1732,17 @@ model DiscoveryProviderCache {
   @@index([expiresAt])
   @@index([providerName, endpoint])
   @@map("discovery_provider_cache")
+}
+
+model PredictionAutomationLease {
+  leaseKey String @id
+
+  lockToken     String?
+  lockExpiresAt TimestamptzString?
+  heartbeatAt   TimestamptzString?
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@map("prediction_automation_leases")
 }

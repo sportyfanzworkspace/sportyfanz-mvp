@@ -3,8 +3,15 @@ import { getCurrentUserId } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { lockFanProfile } from "@/lib/accounting/lock-fan-profile";
 import { getFanLevel } from "@/lib/progression";
+import {
+  checkPredictionRateLimit,
+} from "@/lib/fanroom-rate-limit";
+import {
+  getPredictionScoreLimit,
+  isValidPredictionScore,
+} from "@/lib/predictions/score-rules";
 
-const PREDICTION_POINTS = 50;
+const PREDICTION_POINTS = 5;
 
 export async function GET() {
   try {
@@ -41,12 +48,18 @@ export async function GET() {
     const now = Date.now();
 
     const matches = allMatches.filter((match) => {
-      const deadline = match.predictionClosesAt
-        ? new Date(match.predictionClosesAt).getTime()
-        : new Date(match.scheduledAt).getTime();
+      const kickoff = new Date(match.scheduledAt).getTime();
+
+      const deadline = Math.min(
+        kickoff,
+        new Date(
+          match.predictionClosesAt ?? match.scheduledAt
+        ).getTime()
+      );
 
       return (
-        ["SCHEDULED", "LIVE", "HALF_TIME"].includes(match.status) &&
+        match.status === "SCHEDULED" &&
+        match.matchDataSource !== "API_FOOTBALL_IMPORT_PENDING" &&
         match.predictionsClosedAt == null &&
         Number.isFinite(deadline) &&
         deadline > now
@@ -90,11 +103,13 @@ export async function GET() {
           scheduledAt: match.scheduledAt,
           predictionClosesAt: match.predictionClosesAt,
           status: match.status,
+          maxScore: getPredictionScoreLimit(sport?.slug),
 
           sport: sport
             ? {
                 id: sport.id,
                 name: sport.name,
+                slug: sport.slug,
               }
             : null,
 
@@ -156,16 +171,36 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const matchId = Number(body.matchId);
-    const homeScore = Number(body.homeScore);
-    const awayScore = Number(body.awayScore);
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid JSON request." },
+        { status: 400 }
+      );
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid prediction data." },
+        { status: 400 }
+      );
+    }
+
+    const matchId = body.matchId;
+    const homeScore = body.homeScore;
+    const awayScore = body.awayScore;
 
     if (
-      !Number.isInteger(matchId) ||
+      typeof matchId !== "number" ||
+      !Number.isSafeInteger(matchId) ||
       matchId <= 0 ||
-      !Number.isInteger(homeScore) ||
-      !Number.isInteger(awayScore)
+      typeof homeScore !== "number" ||
+      typeof awayScore !== "number" ||
+      !Number.isSafeInteger(homeScore) ||
+      !Number.isSafeInteger(awayScore)
     ) {
       return NextResponse.json(
         { error: "Invalid prediction data" },
@@ -173,15 +208,24 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      homeScore < 0 ||
-      awayScore < 0 ||
-      homeScore > 20 ||
-      awayScore > 20
-    ) {
+    const rateLimit =
+      await checkPredictionRateLimit(String(userId));
+
+    if (!rateLimit.allowed) {
       return NextResponse.json(
-        { error: "Scores must be between 0 and 20" },
-        { status: 400 }
+        {
+          error: "Please wait before submitting another prediction.",
+          code: "PREDICTION_RATE_LIMITED",
+          retryAfterSeconds: rateLimit.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(
+              rateLimit.retryAfterSeconds
+            ),
+          },
+        }
       );
     }
 
@@ -224,16 +268,49 @@ export async function POST(request: Request) {
       }
 
       if (
-        !["SCHEDULED", "LIVE", "HALF_TIME"].includes(
-          lockedMatch.status
-        ) ||
+        lockedMatch.status !== "SCHEDULED" ||
+        lockedMatch.matchDataSource === "API_FOOTBALL_IMPORT_PENDING" ||
         lockedMatch.predictionsClosedAt != null ||
-        new Date(
-          lockedMatch.predictionClosesAt ??
-            lockedMatch.scheduledAt
-        ).getTime() <= Date.now()
+        !Number.isFinite(
+          new Date(lockedMatch.scheduledAt).getTime()
+        ) ||
+        !Number.isFinite(
+          new Date(
+            lockedMatch.predictionClosesAt ??
+              lockedMatch.scheduledAt
+          ).getTime()
+        ) ||
+        Math.min(
+          new Date(lockedMatch.scheduledAt).getTime(),
+          new Date(
+            lockedMatch.predictionClosesAt ??
+              lockedMatch.scheduledAt
+          ).getTime()
+        ) <= Date.now()
       ) {
         throw new Error("MATCH_NOT_AVAILABLE");
+      }
+
+      const sport = await tx.orm.public.Sport
+        .where({ id: lockedMatch.sportId })
+        .first();
+
+      if (!sport) {
+        return {
+          validationError: "Match sport is unavailable.",
+        } as const;
+      }
+
+      const maxScore = getPredictionScoreLimit(sport.slug);
+
+      if (
+        !isValidPredictionScore(homeScore, sport.slug) ||
+        !isValidPredictionScore(awayScore, sport.slug)
+      ) {
+        return {
+          validationError:
+            `Scores must be whole numbers between 0 and ${maxScore}.`,
+        } as const;
       }
 
       const existingPrediction =
@@ -421,6 +498,13 @@ export async function POST(request: Request) {
         fanLevel: getFanLevel(nextProgressionBalance),
       };
     });
+
+    if ("validationError" in result) {
+      return NextResponse.json(
+        { error: result.validationError },
+        { status: 400 }
+      );
+    }
 
     if (result.alreadySubmitted) {
       return NextResponse.json(

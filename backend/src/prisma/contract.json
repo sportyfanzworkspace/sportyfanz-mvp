@@ -152,6 +152,10 @@
       "model": "Poll",
       "namespace": "public"
     },
+    "prediction_automation_leases": {
+      "model": "PredictionAutomationLease",
+      "namespace": "public"
+    },
     "predictions": {
       "model": "Prediction",
       "namespace": "public"
@@ -4249,6 +4253,27 @@
                   "kind": "scalar"
                 }
               },
+              "providerFixtureId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "providerName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "providerObservedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
               "scheduledAt": {
                 "nullable": false,
                 "type": {
@@ -4506,6 +4531,15 @@
                 },
                 "predictionsClosedAt": {
                   "column": "predictionsClosedAt"
+                },
+                "providerFixtureId": {
+                  "column": "providerFixtureId"
+                },
+                "providerName": {
+                  "column": "providerName"
+                },
+                "providerObservedAt": {
+                  "column": "providerObservedAt"
                 },
                 "scheduledAt": {
                   "column": "scheduledAt"
@@ -6820,6 +6854,77 @@
               },
               "namespaceId": "public",
               "table": "predictions"
+            }
+          },
+          "PredictionAutomationLease": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "heartbeatAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lockExpiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "lockToken": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "heartbeatAt": {
+                  "column": "heartbeatAt"
+                },
+                "leaseKey": {
+                  "column": "leaseKey"
+                },
+                "lockExpiresAt": {
+                  "column": "lockExpiresAt"
+                },
+                "lockToken": {
+                  "column": "lockToken"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "prediction_automation_leases"
             }
           },
           "ProgressionAward": {
@@ -12735,6 +12840,21 @@
                   "nativeType": "timestamptz",
                   "nullable": true
                 },
+                "providerFixtureId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "providerName": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "providerObservedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
                 "scheduledAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "nativeType": "timestamptz",
@@ -12901,6 +13021,12 @@
                 {
                   "columns": [
                     "apiFootballFixtureId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "providerName",
+                    "providerFixtureId"
                   ]
                 }
               ]
@@ -14691,6 +14817,52 @@
               "primaryKey": {
                 "columns": [
                   "id"
+                ]
+              },
+              "uniques": []
+            },
+            "prediction_automation_leases": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "heartbeatAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "leaseKey": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "lockExpiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "lockToken": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "leaseKey"
                 ]
               },
               "uniques": []
@@ -17050,10 +17222,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fb7aabe97435b6bbf2c27da15dc4bfb749eca68da8a15b9631c8af028a1684fc"
+    "storageHash": "4036fe3831005c3d0198dbba9046e72b3c908802cd93d154b192c709cb3608e9"
   },
   "execution": {
-    "executionHash": "7fdd871792dface1cfa8fcae0b5910db1324374c4e9ad4313e070eb6dfd2d73f",
+    "executionHash": "ab3640c4993f252a65e8ccd2bcc1d7ea047d7bfaca6f3a875d0bf73025621b88",
     "mutations": {
       "defaults": [
         {
@@ -17352,6 +17524,21 @@
           },
           "ref": {
             "entry": "polls",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "prediction_automation_leases",
             "field": "updatedAt",
             "namespace": "public"
           }

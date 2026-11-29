@@ -1,9 +1,19 @@
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/admin/require-admin";
+import {
+  checkProviderConnection,
+} from "@/lib/discovery/sync/quota-renewal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const auth = await requirePermission("predictions:manage");
+
+  if (!auth.authorized) {
+    return auth.response;
+  }
+
   const apiKey = process.env.API_FOOTBALL_KEY;
 
   if (!apiKey) {
@@ -14,37 +24,29 @@ export async function GET() {
   }
 
   try {
-    const response = await fetch(
-      "https://v3.football.api-sports.io/status",
-      {
-        method: "GET",
-        headers: {
-          "x-apisports-key": apiKey,
-          Accept: "application/json",
-        },
-        cache: "no-store",
-      }
-    );
+    const result =
+      await checkProviderConnection("football");
 
-    const data = await response.json();
-
-    if (!response.ok || data.errors?.token) {
+    if (result.status === "OBSERVATION_UNAVAILABLE") {
       return NextResponse.json(
         {
           success: false,
-          message: "API-Football authentication failed.",
-          httpStatus: response.status,
+          code: "OBSERVATION_UNAVAILABLE",
+          message:
+            "A fresh provider connection test is temporarily unavailable under the shared quota policy.",
+          requestsRemaining: null,
         },
-        { status: 502 }
+        { status: 503 }
       );
     }
 
-    if (data.errors && Object.keys(data.errors).length > 0) {
+    if (result.status === "INACTIVE_SUBSCRIPTION") {
       return NextResponse.json(
         {
           success: false,
-          message: "API-Football returned an API error.",
-          httpStatus: response.status,
+          code: "INACTIVE_SUBSCRIPTION",
+          message: "The API-Football subscription is inactive.",
+          requestsRemaining: result.requestsRemaining,
         },
         { status: 502 }
       );
@@ -53,9 +55,10 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       message: "API-Football connection successful.",
-      accountStatusAvailable: Boolean(data.response?.account),
+      accountStatusAvailable:
+        result.accountStatusAvailable,
       requestsRemaining:
-        response.headers.get("x-ratelimit-requests-remaining"),
+        result.requestsRemaining,
     });
   } catch {
     return NextResponse.json(

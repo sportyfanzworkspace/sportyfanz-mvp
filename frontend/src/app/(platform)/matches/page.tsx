@@ -169,7 +169,7 @@ const [selectedSportSlug, setSelectedSportSlug] = useState(
       </div>
 
       <section
-        className="section-block upcoming-block"
+        className="section-block upcoming-block sf-all-fixtures"
         style={{
           background: "#fff",
           border: "1px solid #e8e8e8",
@@ -266,7 +266,7 @@ const [selectedSportSlug, setSelectedSportSlug] = useState(
          )}
         </div>
        </div>
-        <div className="upcoming-list">
+        <div className="upcoming-list sf-all-fixtures-grid">
           {loading ? (
             <p>Loading {selectedSportSlug} fixtures...</p>
           ) : error ? (
@@ -309,7 +309,7 @@ const [selectedSportSlug, setSelectedSportSlug] = useState(
               return (
                <Link
                 href={`/live?sport=${encodeURIComponent(selectedSportSlug)}&fixtureId=${match.fixtureId}&date=${encodeURIComponent(selectedDate)}`}
-                 className="upcoming-card"
+                 className="upcoming-card sf-all-fixtures-card"
                  key={match.id}
                  style={{
                    display: "block",
@@ -390,7 +390,9 @@ const [selectedSportSlug, setSelectedSportSlug] = useState(
                               fontSize: 12,
                               fontWeight: 700,
                               lineHeight: 1.4,
-                              overflowWrap: "anywhere",
+                              overflowWrap: "break-word",
+                              wordBreak: "normal",
+                              minWidth: 0,
                               }}
                               >
                               {team.name}

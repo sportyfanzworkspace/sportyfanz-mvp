@@ -25,3 +25,9 @@ public/15841345_1440_2560_30fps.mp4
 # Accidental empty terminal-output files
 /0
 /=
+
+/.prediction-test-runtime.json
+
+/.prediction-internal-test-build/
+
+/.prediction-internal-test-tsconfig.json

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.matches.providerFixtureId",
+    "label": "Add column \"providerFixtureId\" to \"matches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "providerFixtureId",
+        "table": "matches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"providerFixtureId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "matches",
+          "providerFixtureId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"providerFixtureId\"",
+        "sql": "ALTER TABLE \"public\".\"matches\" ADD COLUMN \"providerFixtureId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"providerFixtureId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "matches",
+          "providerFixtureId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.matches.providerName",
+    "label": "Add column \"providerName\" to \"matches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "providerName",
+        "table": "matches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"providerName\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "matches",
+          "providerName"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"providerName\"",
+        "sql": "ALTER TABLE \"public\".\"matches\" ADD COLUMN \"providerName\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"providerName\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "matches",
+          "providerName"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.matches.matches_providerName_providerFixtureId_key",
+    "label": "Add unique constraint on \"matches\" (providerName, providerFixtureId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "matches_providerName_providerFixtureId_key",
+        "table": "matches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"matches_providerName_providerFixtureId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "matches_providerName_providerFixtureId_key",
+          "public",
+          "\"public\".\"matches\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"matches_providerName_providerFixtureId_key\"",
+        "sql": "ALTER TABLE \"public\".\"matches\" ADD CONSTRAINT \"matches_providerName_providerFixtureId_key\" UNIQUE (\"providerName\", \"providerFixtureId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"matches_providerName_providerFixtureId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "matches_providerName_providerFixtureId_key",
+          "public",
+          "\"public\".\"matches\""
+        ]
+      }
+    ]
+  }
+]

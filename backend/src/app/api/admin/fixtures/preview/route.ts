@@ -1,5 +1,9 @@
 
 import { NextResponse } from "next/server";
+import {
+  requestInteractiveProvider,
+} from "@/lib/discovery/sync/interactive-provider";
+
 import { requirePermission } from "@/lib/admin/require-admin";
 
 export const runtime = "nodejs";
@@ -38,31 +42,37 @@ export async function GET(request: Request) {
       );
     }
 
-    const response = await fetch(
-      `https://v3.football.api-sports.io/fixtures?id=${fixtureId}`,
-      {
-        headers: {
-          "x-apisports-key": apiKey,
-          Accept: "application/json",
-        },
-        cache: "no-store",
-      }
+    const result = await requestInteractiveProvider(
+      "football",
+      "/fixtures",
+      { id: fixtureId }
     );
 
-    const data = await response.json();
-
-    if (!response.ok || (data.errors && Object.keys(data.errors).length)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "API-Football could not return this fixture.",
-          httpStatus: response.status,
-        },
-        { status: 502 }
-      );
-    }
-
-    const fixture = data.response?.[0];
+    const fixture = result.data[0] as {
+      fixture?: {
+        id?: number;
+        date?: string;
+        status?: {
+          short?: string;
+          long?: string;
+          elapsed?: number;
+        };
+        venue?: { name?: string };
+      };
+      league?: { name?: string };
+      teams?: {
+        home?: { name?: string };
+        away?: { name?: string };
+      };
+      goals?: {
+        home?: number | null;
+        away?: number | null;
+      };
+      score?: {
+        halftime?: unknown;
+        fulltime?: unknown;
+      };
+    } | undefined;
 
     if (!fixture) {
       return NextResponse.json(
@@ -92,7 +102,9 @@ export async function GET(request: Request) {
         fullTime: fixture.score?.fulltime,
       },
       requestsRemaining:
-        response.headers.get("x-ratelimit-requests-remaining"),
+        result.quota?.dailyRemaining != null
+          ? String(result.quota.dailyRemaining)
+          : null,
     });
   } catch (error) {
     console.error("Fixture preview failed:", error);

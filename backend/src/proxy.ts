@@ -73,12 +73,16 @@ export function proxy(request: NextRequest) {
     Boolean(cronSecret) &&
     request.headers.get("authorization") === `Bearer ${cronSecret}`;
 
+  const predictionMutation =
+    normalizedPath === "/api/predictions" &&
+    unsafeMethod;
+
   if (
-    staffMutation &&
+    (staffMutation || predictionMutation) &&
     !csrfExemptPaths.has(normalizedPath) &&
     !cronAuthorized
   ) {
-    // Cookie-authenticated staff mutations require an
+    // Protected cookie-authenticated mutations require an
     // explicitly trusted browser origin.
     if (!isAllowedOrigin) {
       return NextResponse.json(

@@ -1,59 +1,35 @@
 
 import { NextResponse } from "next/server";
+import {
+  requestInteractiveProvider,
+} from "@/lib/discovery/sync/interactive-provider";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const API_BASE = "https://v3.football.api-sports.io";
+
 
 async function fetchFootballData(
   endpoint: string,
   apiKey: string
 ): Promise<{ data: unknown[]; available: boolean }> {
   try {
-    const response = await fetch(`${API_BASE}/${endpoint}`, {
-      headers: {
-        "x-apisports-key": apiKey,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-    });
-
-    const payload = await response.json();
-
-    const errors =
-      payload && typeof payload === "object" && "errors" in payload
-        ? (payload as { errors?: unknown }).errors
-        : undefined;
-
-    const results =
-      payload && typeof payload === "object" && "results" in payload
-        ? (payload as { results?: unknown }).results
-        : undefined;
-
-    const data =
-      payload && typeof payload === "object" && "response" in payload
-        ? (payload as { response?: unknown }).response
-        : undefined;
-
-    console.info("[Football provider diagnostic]", {
+    const url = new URL(
       endpoint,
-      httpStatus: response.status,
-      errors,
-      results,
-      responseCount: Array.isArray(data) ? data.length : null,
-    });
+      "https://v3.football.api-sports.io/"
+    );
 
-    if (!response.ok || !Array.isArray(data) ||
-        (Array.isArray(errors) && errors.length > 0) ||
-        (errors && !Array.isArray(errors) &&
-          typeof errors === "object" &&
-          Object.keys(errors as object).length > 0)) {
-      return { data: [], available: false };
-    }
+    const result = await requestInteractiveProvider(
+      "football",
+      url.pathname,
+      Object.fromEntries(url.searchParams.entries())
+    );
 
-    return { data, available: true };
+    return {
+      data: result.data,
+      available: true,
+    };
   } catch (error) {
     console.error("[Football provider request failed]", endpoint, error);
     return { data: [], available: false };

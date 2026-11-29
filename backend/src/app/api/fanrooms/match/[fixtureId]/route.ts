@@ -1,5 +1,8 @@
 
 import { NextResponse } from "next/server";
+import {
+  requestInteractiveProvider,
+} from "@/lib/discovery/sync/interactive-provider";
 import { getCurrentUserId } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 
@@ -47,14 +50,11 @@ type ProviderFixture = {
   };
 };
 
-function hasProviderErrors(errors: unknown): boolean {
-  if (Array.isArray(errors)) return errors.length > 0;
-
-  if (errors && typeof errors === "object") {
-    return Object.keys(errors).length > 0;
-  }
-
-  return false;
+function isSupportedSport(sport: string): boolean {
+  return Object.prototype.hasOwnProperty.call(
+    SPORT_HOSTS,
+    sport
+  );
 }
 
 async function findExistingRoom(sport: string, fixtureId: number) {
@@ -89,39 +89,23 @@ async function findExistingRoom(sport: string, fixtureId: number) {
 }
 
 async function createMatchRoom(sport: string, fixtureId: number) {
-  const config = SPORT_HOSTS[sport];
+  const config = isSupportedSport(sport)
+    ? SPORT_HOSTS[sport]
+    : undefined;
   const apiKey = process.env.API_FOOTBALL_KEY;
 
   if (!config || !apiKey) {
     throw new Error("Sports data is temporarily unavailable.");
   }
 
-  const url = new URL(`${config.baseUrl}${config.endpoint}`);
-  url.searchParams.set("id", String(fixtureId));
+  const result = await requestInteractiveProvider(
+    sport,
+    config.endpoint,
+    { id: fixtureId }
+  );
 
-  const response = await fetch(url.toString(), {
-    headers: {
-      "x-apisports-key": apiKey,
-      Accept: "application/json",
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(12000),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Unable to verify this ${sport} fixture.`);
-  }
-
-  const payload = await response.json();
-
-  if (
-    hasProviderErrors(payload.errors) ||
-    !Array.isArray(payload.response)
-  ) {
-    throw new Error(`${sport} fixture data is temporarily unavailable.`);
-  }
-
-  const fixture = payload.response[0] as ProviderFixture | undefined;
+  const fixture =
+    result.data[0] as ProviderFixture | undefined;
 
   const verifiedId =
     sport === "football"
@@ -200,14 +184,19 @@ export async function GET(
     const sport = new URL(request.url).searchParams
       .get("sport")?.toLowerCase() ?? "football";
 
-    if (!Number.isSafeInteger(fixtureId) || fixtureId <= 0) {
+    if (
+      !/^\\d+$/.test(rawFixtureId) ||
+      !Number.isSafeInteger(fixtureId) ||
+      fixtureId <= 0 ||
+      fixtureId > 2147483647
+    ) {
       return NextResponse.json(
         { error: "A valid fixture ID is required." },
         { status: 400 }
       );
     }
 
-    if (!SPORT_HOSTS[sport]) {
+    if (!isSupportedSport(sport)) {
       return NextResponse.json(
         { error: "This sport is not supported for match Fan Rooms." },
         { status: 400 }
@@ -318,10 +307,7 @@ export async function GET(
 
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to load the match Fan Room.",
+        error: "Failed to load the match Fan Room.",
       },
       { status: 500 }
     );

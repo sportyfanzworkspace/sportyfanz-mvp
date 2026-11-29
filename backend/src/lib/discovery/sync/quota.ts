@@ -90,8 +90,13 @@ function cooldownSeconds(
   );
 }
 
+export type ProviderRequestPriority =
+  | "BACKGROUND"
+  | "INTERACTIVE";
+
 export async function acquirePersistentQuota(
-  quotaKey = SHARED_QUOTA_KEY
+  quotaKey = SHARED_QUOTA_KEY,
+  priority: ProviderRequestPriority = "BACKGROUND"
 ): Promise<PersistentQuotaDecision> {
   validateQuotaKey(quotaKey);
 
@@ -208,11 +213,19 @@ export async function acquirePersistentQuota(
         )
       );
 
-      if (row.dailyRemaining <= dailyReserve) {
+      const effectiveDailyReserve =
+        priority === "INTERACTIVE" ? 0 : dailyReserve;
+
+      const effectiveMinuteReserve =
+        priority === "INTERACTIVE" ? 0 : minuteReserve;
+
+      if (
+        row.dailyRemaining <= effectiveDailyReserve
+      ) {
         decision = blocked("DAILY_RESERVE");
 
       } else if (
-        row.minuteRemaining <= minuteReserve
+        row.minuteRemaining <= effectiveMinuteReserve
       ) {
         decision = blocked("MINUTE_RESERVE");
 
