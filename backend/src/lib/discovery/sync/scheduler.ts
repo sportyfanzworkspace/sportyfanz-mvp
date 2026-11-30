@@ -33,7 +33,7 @@ type ClubTarget = SeasonTarget & {
 function providerId(
   value: string
 ): number | null {
-  if (!/^\\d+$/.test(value)) return null;
+  if (!/^\d+$/.test(value)) return null;
 
   const id = Number(value);
 
@@ -45,7 +45,7 @@ function providerId(
 }
 
 function validSeason(value: string): boolean {
-  if (!/^\\d{4}(?:-\\d{4})?$/.test(value)) {
+  if (!/^\d{4}(?:-\d{4})?$/.test(value)) {
     return false;
   }
 
