@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import {
+  getAIQuizRewards,
+} from "@/lib/trivia/ai/quiz-reward-service";
+import {
   isTriviaQuizFullyAvailable,
 } from "@/lib/trivia/quiz-availability";
 import { getCurrentUserId } from "@/lib/auth";
@@ -123,6 +126,21 @@ export async function GET(
           .first()
       : null;
 
+    const aiRewards = await getAIQuizRewards(
+      [quizId]
+    );
+
+    const aiReward = aiRewards.get(quizId);
+
+    if (
+      aiReward &&
+      aiReward.questionCount !== availableQuestions.length
+    ) {
+      throw new Error(
+        "INVALID_AI_TRIVIA_QUESTION_COUNT"
+      );
+    }
+
     const responseTime = Date.now();
 
     const completedCount = quizAttempts.length;
@@ -152,10 +170,15 @@ export async function GET(
         startsAt: quiz.startsAt,
         endsAt: quiz.endsAt,
         questionCount: availableQuestions.length,
-        maxPoints: availableQuestions.reduce(
-          (sum, question) => sum + question.pointsReward,
-          0
-        ),
+        rewardMode: aiReward
+          ? "PROPORTIONAL"
+          : "PER_QUESTION",
+        maxPoints: aiReward?.maximumReward ??
+          availableQuestions.reduce(
+            (sum, question) =>
+              sum + question.pointsReward,
+            0
+          ),
       },
       progress: userId
         ? {

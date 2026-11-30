@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'4036fe3831005c3d0198dbba9046e72b3c908802cd93d154b192c709cb3608e9'>;
+  StorageHashBase<'1adcc58a2d5db7668d0f847bc9059609191de33075f6da1dd83c20ae1845e7f1'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ab3640c4993f252a65e8ccd2bcc1d7ea047d7bfaca6f3a875d0bf73025621b88'>;
+  ExecutionHashBase<'a9836383b08473b1cac2957459e78bc10e758086e541975aca9d9c20ab45c2c0'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -870,6 +870,80 @@ export type FieldOutputTypes = {
       readonly selectedOption: CodecTypes['pg/text@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly TriviaAutomationPublication: {
+      readonly format: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly publicationKey: CodecTypes['pg/text@1']['output'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly questionCount: CodecTypes['pg/int4@1']['output'];
+      readonly questionId: CodecTypes['pg/int4@1']['output'] | null;
+      readonly quizId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly TriviaAutomationSettings: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly difficulties: CodecTypes['pg/text@1']['output'];
+      readonly enabled: CodecTypes['pg/bool@1']['output'];
+      readonly generateImages: CodecTypes['pg/bool@1']['output'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly multipleQuizTotalReward: CodecTypes['pg/int4@1']['output'];
+      readonly multipleQuizzesPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['output'];
+      readonly questionsPerQuiz: CodecTypes['pg/int4@1']['output'];
+      readonly quizDurationSeconds: CodecTypes['pg/int4@1']['output'];
+      readonly revision: CodecTypes['pg/int4@1']['output'];
+      readonly settingsKey: CodecTypes['pg/text@1']['output'];
+      readonly singleDurationSeconds: CodecTypes['pg/int4@1']['output'];
+      readonly singleQuestionReward: CodecTypes['pg/int4@1']['output'];
+      readonly singleQuestionsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly sports: CodecTypes['pg/text@1']['output'];
+      readonly timezone: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly TriviaAutomationUsage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['output'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textTokens: CodecTypes['pg/int4@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly TriviaGenerationJob: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly endsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly format: CodecTypes['pg/text@1']['output'];
+      readonly generatedContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly imageManifest: CodecTypes['pg/text@1']['output'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['output'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['output'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['output'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly questionCount: CodecTypes['pg/int4@1']['output'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['output'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['output'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['output'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['output'];
+      readonly stage: CodecTypes['pg/text@1']['output'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly verificationData: CodecTypes['pg/text@1']['output'] | null;
+    };
     readonly TriviaQuestion: {
       readonly correctOption: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -889,6 +963,24 @@ export type FieldOutputTypes = {
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly TriviaQuestionVerification: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly difficulty: CodecTypes['pg/text@1']['output'];
+      readonly evidenceData: CodecTypes['pg/text@1']['output'] | null;
+      readonly fingerprint: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly questionId: CodecTypes['pg/int4@1']['output'] | null;
+      readonly questionOrder: CodecTypes['pg/int4@1']['output'];
+      readonly reason: CodecTypes['pg/text@1']['output'];
+      readonly sourceUrls: CodecTypes['pg/text@1']['output'];
+      readonly sport: CodecTypes['pg/text@1']['output'];
+      readonly topic: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
+      readonly verifiedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly verifierModel: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly TriviaQuiz: {
       readonly coverImageUrl: CodecTypes['pg/text@1']['output'] | null;
@@ -1579,6 +1671,80 @@ export type FieldInputTypes = {
       readonly selectedOption: CodecTypes['pg/text@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
+    readonly TriviaAutomationPublication: {
+      readonly format: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly publicationKey: CodecTypes['pg/text@1']['input'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly questionCount: CodecTypes['pg/int4@1']['input'];
+      readonly questionId: CodecTypes['pg/int4@1']['input'] | null;
+      readonly quizId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly TriviaAutomationSettings: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly difficulties: CodecTypes['pg/text@1']['input'];
+      readonly enabled: CodecTypes['pg/bool@1']['input'];
+      readonly generateImages: CodecTypes['pg/bool@1']['input'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly multipleQuizTotalReward: CodecTypes['pg/int4@1']['input'];
+      readonly multipleQuizzesPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['input'];
+      readonly questionsPerQuiz: CodecTypes['pg/int4@1']['input'];
+      readonly quizDurationSeconds: CodecTypes['pg/int4@1']['input'];
+      readonly revision: CodecTypes['pg/int4@1']['input'];
+      readonly settingsKey: CodecTypes['pg/text@1']['input'];
+      readonly singleDurationSeconds: CodecTypes['pg/int4@1']['input'];
+      readonly singleQuestionReward: CodecTypes['pg/int4@1']['input'];
+      readonly singleQuestionsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly sports: CodecTypes['pg/text@1']['input'];
+      readonly timezone: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly TriviaAutomationUsage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['input'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textTokens: CodecTypes['pg/int4@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly usageDate: CodecTypes['pg/text@1']['input'];
+    };
+    readonly TriviaGenerationJob: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly endsAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly format: CodecTypes['pg/text@1']['input'];
+      readonly generatedContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly imageManifest: CodecTypes['pg/text@1']['input'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['input'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['input'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['input'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly questionCount: CodecTypes['pg/int4@1']['input'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['input'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['input'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['input'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['input'];
+      readonly stage: CodecTypes['pg/text@1']['input'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly verificationData: CodecTypes['pg/text@1']['input'] | null;
+    };
     readonly TriviaQuestion: {
       readonly correctOption: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -1598,6 +1764,24 @@ export type FieldInputTypes = {
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly TriviaQuestionVerification: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly difficulty: CodecTypes['pg/text@1']['input'];
+      readonly evidenceData: CodecTypes['pg/text@1']['input'] | null;
+      readonly fingerprint: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly questionId: CodecTypes['pg/int4@1']['input'] | null;
+      readonly questionOrder: CodecTypes['pg/int4@1']['input'];
+      readonly reason: CodecTypes['pg/text@1']['input'];
+      readonly sourceUrls: CodecTypes['pg/text@1']['input'];
+      readonly sport: CodecTypes['pg/text@1']['input'];
+      readonly topic: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
+      readonly verifiedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly verifierModel: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly TriviaQuiz: {
       readonly coverImageUrl: CodecTypes['pg/text@1']['input'] | null;
@@ -2287,6 +2471,98 @@ export type StorageColumnTypes = {
       readonly questionId: CodecTypes['pg/int4@1']['output'];
       readonly selectedOption: CodecTypes['pg/text@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
+    readonly trivia_automation_publications: {
+      readonly format: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly publicationKey: CodecTypes['pg/text@1']['output'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly questionCount: CodecTypes['pg/int4@1']['output'];
+      readonly questionId: CodecTypes['pg/int4@1']['output'] | null;
+      readonly quizId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly trivia_automation_settings: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly difficulties: CodecTypes['pg/text@1']['output'];
+      readonly enabled: CodecTypes['pg/bool@1']['output'];
+      readonly generateImages: CodecTypes['pg/bool@1']['output'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly multipleQuizTotalReward: CodecTypes['pg/int4@1']['output'];
+      readonly multipleQuizzesPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['output'];
+      readonly questionsPerQuiz: CodecTypes['pg/int4@1']['output'];
+      readonly quizDurationSeconds: CodecTypes['pg/int4@1']['output'];
+      readonly revision: CodecTypes['pg/int4@1']['output'];
+      readonly settingsKey: CodecTypes['pg/text@1']['output'];
+      readonly singleDurationSeconds: CodecTypes['pg/int4@1']['output'];
+      readonly singleQuestionReward: CodecTypes['pg/int4@1']['output'];
+      readonly singleQuestionsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly sports: CodecTypes['pg/text@1']['output'];
+      readonly timezone: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly trivia_automation_usage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['output'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textTokens: CodecTypes['pg/int4@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly trivia_generation_jobs: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly endsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly format: CodecTypes['pg/text@1']['output'];
+      readonly generatedContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly imageManifest: CodecTypes['pg/text@1']['output'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['output'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['output'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['output'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly questionCount: CodecTypes['pg/int4@1']['output'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['output'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['output'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['output'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['output'];
+      readonly stage: CodecTypes['pg/text@1']['output'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly verificationData: CodecTypes['pg/text@1']['output'] | null;
+    };
+    readonly trivia_question_verifications: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly difficulty: CodecTypes['pg/text@1']['output'];
+      readonly evidenceData: CodecTypes['pg/text@1']['output'] | null;
+      readonly fingerprint: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly questionId: CodecTypes['pg/int4@1']['output'] | null;
+      readonly questionOrder: CodecTypes['pg/int4@1']['output'];
+      readonly reason: CodecTypes['pg/text@1']['output'];
+      readonly sourceUrls: CodecTypes['pg/text@1']['output'];
+      readonly sport: CodecTypes['pg/text@1']['output'];
+      readonly topic: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
+      readonly verifiedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly verifierModel: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly trivia_questions: {
       readonly correctOption: CodecTypes['pg/text@1']['output'];
@@ -2996,6 +3272,98 @@ export type StorageColumnInputTypes = {
       readonly questionId: CodecTypes['pg/int4@1']['input'];
       readonly selectedOption: CodecTypes['pg/text@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly trivia_automation_publications: {
+      readonly format: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly publicationKey: CodecTypes['pg/text@1']['input'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly questionCount: CodecTypes['pg/int4@1']['input'];
+      readonly questionId: CodecTypes['pg/int4@1']['input'] | null;
+      readonly quizId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly trivia_automation_settings: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly difficulties: CodecTypes['pg/text@1']['input'];
+      readonly enabled: CodecTypes['pg/bool@1']['input'];
+      readonly generateImages: CodecTypes['pg/bool@1']['input'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly multipleQuizTotalReward: CodecTypes['pg/int4@1']['input'];
+      readonly multipleQuizzesPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['input'];
+      readonly questionsPerQuiz: CodecTypes['pg/int4@1']['input'];
+      readonly quizDurationSeconds: CodecTypes['pg/int4@1']['input'];
+      readonly revision: CodecTypes['pg/int4@1']['input'];
+      readonly settingsKey: CodecTypes['pg/text@1']['input'];
+      readonly singleDurationSeconds: CodecTypes['pg/int4@1']['input'];
+      readonly singleQuestionReward: CodecTypes['pg/int4@1']['input'];
+      readonly singleQuestionsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly sports: CodecTypes['pg/text@1']['input'];
+      readonly timezone: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly trivia_automation_usage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['input'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textTokens: CodecTypes['pg/int4@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly usageDate: CodecTypes['pg/text@1']['input'];
+    };
+    readonly trivia_generation_jobs: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly endsAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly format: CodecTypes['pg/text@1']['input'];
+      readonly generatedContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly imageManifest: CodecTypes['pg/text@1']['input'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['input'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['input'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['input'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly questionCount: CodecTypes['pg/int4@1']['input'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['input'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['input'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['input'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['input'];
+      readonly stage: CodecTypes['pg/text@1']['input'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly verificationData: CodecTypes['pg/text@1']['input'] | null;
+    };
+    readonly trivia_question_verifications: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly difficulty: CodecTypes['pg/text@1']['input'];
+      readonly evidenceData: CodecTypes['pg/text@1']['input'] | null;
+      readonly fingerprint: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly questionId: CodecTypes['pg/int4@1']['input'] | null;
+      readonly questionOrder: CodecTypes['pg/int4@1']['input'];
+      readonly reason: CodecTypes['pg/text@1']['input'];
+      readonly sourceUrls: CodecTypes['pg/text@1']['input'];
+      readonly sport: CodecTypes['pg/text@1']['input'];
+      readonly topic: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
+      readonly verifiedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly verifierModel: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly trivia_questions: {
       readonly correctOption: CodecTypes['pg/text@1']['input'];
@@ -3879,6 +4247,89 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'question' | 'user';
   };
+  export type public_TriviaAutomationPublication = {
+    format: CodecTypes['pg/text@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    jobId: CodecTypes['pg/int4@1']['output'];
+    publicationKey: CodecTypes['pg/text@1']['output'];
+    publishedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    questionCount: CodecTypes['pg/int4@1']['output'];
+    questionId: CodecTypes['pg/int4@1']['output'] | null;
+    quizId: CodecTypes['pg/int4@1']['output'] | null;
+    job: public_TriviaGenerationJob;
+    question: public_TriviaQuestion | null;
+    quiz: public_TriviaQuiz | null;
+    readonly [RelationKeys]?: 'job' | 'question' | 'quiz';
+  };
+  export type public_TriviaAutomationSettings = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    difficulties: CodecTypes['pg/text@1']['output'];
+    enabled: CodecTypes['pg/bool@1']['output'];
+    generateImages: CodecTypes['pg/bool@1']['output'];
+    maxImageRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+    maxTextRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+    multipleQuizTotalReward: CodecTypes['pg/int4@1']['output'];
+    multipleQuizzesPerDay: CodecTypes['pg/int4@1']['output'];
+    publicationHours: CodecTypes['pg/int4@1']['output'];
+    questionsPerQuiz: CodecTypes['pg/int4@1']['output'];
+    quizDurationSeconds: CodecTypes['pg/int4@1']['output'];
+    revision: CodecTypes['pg/int4@1']['output'];
+    settingsKey: CodecTypes['pg/text@1']['output'];
+    singleDurationSeconds: CodecTypes['pg/int4@1']['output'];
+    singleQuestionReward: CodecTypes['pg/int4@1']['output'];
+    singleQuestionsPerDay: CodecTypes['pg/int4@1']['output'];
+    sports: CodecTypes['pg/text@1']['output'];
+    timezone: CodecTypes['pg/text@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    updatedByAdminId: CodecTypes['pg/int4@1']['output'] | null;
+    readonly [RelationKeys]?: never;
+  };
+  export type public_TriviaAutomationUsage = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    imageRequests: CodecTypes['pg/int4@1']['output'];
+    imageTokens: CodecTypes['pg/int4@1']['output'];
+    successfulImageRequests: CodecTypes['pg/int4@1']['output'];
+    successfulTextRequests: CodecTypes['pg/int4@1']['output'];
+    textRequests: CodecTypes['pg/int4@1']['output'];
+    textTokens: CodecTypes['pg/int4@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    usageDate: CodecTypes['pg/text@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_TriviaGenerationJob = {
+    attempts: CodecTypes['pg/int4@1']['output'];
+    completedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    endsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    format: CodecTypes['pg/text@1']['output'];
+    generatedContent: CodecTypes['pg/text@1']['output'] | null;
+    heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    id: CodecTypes['pg/int4@1']['output'];
+    imageManifest: CodecTypes['pg/text@1']['output'] | null;
+    imageModel: CodecTypes['pg/text@1']['output'] | null;
+    jobKey: CodecTypes['pg/text@1']['output'];
+    lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+    lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    lockToken: CodecTypes['pg/text@1']['output'] | null;
+    maxAttempts: CodecTypes['pg/int4@1']['output'];
+    nextRetryAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    questionCount: CodecTypes['pg/int4@1']['output'];
+    scheduleDate: CodecTypes['pg/text@1']['output'];
+    scheduleSlot: CodecTypes['pg/int4@1']['output'];
+    scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    settingsRevision: CodecTypes['pg/int4@1']['output'];
+    settingsSnapshot: CodecTypes['pg/text@1']['output'];
+    stage: CodecTypes['pg/text@1']['output'];
+    startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    startsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+    textModel: CodecTypes['pg/text@1']['output'] | null;
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    verificationData: CodecTypes['pg/text@1']['output'] | null;
+    publication: public_TriviaAutomationPublication | null;
+    verifications: public_TriviaQuestionVerification[];
+    readonly [RelationKeys]?: 'publication' | 'verifications';
+  };
   export type public_TriviaQuestion = {
     correctOption: CodecTypes['pg/text@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -3899,9 +4350,33 @@ export namespace Models {
     status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     attempts: public_TriviaAttempt[];
+    automationPublication: public_TriviaAutomationPublication | null;
+    automationVerification: public_TriviaQuestionVerification | null;
     quiz: public_TriviaQuiz | null;
     sessions: public_TriviaSession[];
-    readonly [RelationKeys]?: 'attempts' | 'quiz' | 'sessions';
+    readonly [RelationKeys]?:
+      'attempts' | 'automationPublication' | 'automationVerification' | 'quiz' | 'sessions';
+  };
+  export type public_TriviaQuestionVerification = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    difficulty: CodecTypes['pg/text@1']['output'];
+    evidenceData: CodecTypes['pg/text@1']['output'] | null;
+    fingerprint: CodecTypes['pg/text@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    jobId: CodecTypes['pg/int4@1']['output'];
+    questionId: CodecTypes['pg/int4@1']['output'] | null;
+    questionOrder: CodecTypes['pg/int4@1']['output'];
+    reason: CodecTypes['pg/text@1']['output'];
+    sourceUrls: CodecTypes['pg/text@1']['output'];
+    sport: CodecTypes['pg/text@1']['output'];
+    topic: CodecTypes['pg/text@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    verified: CodecTypes['pg/bool@1']['output'];
+    verifiedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    verifierModel: CodecTypes['pg/text@1']['output'] | null;
+    job: public_TriviaGenerationJob;
+    question: public_TriviaQuestion | null;
+    readonly [RelationKeys]?: 'job' | 'question';
   };
   export type public_TriviaQuiz = {
     coverImageUrl: CodecTypes['pg/text@1']['output'] | null;
@@ -3914,9 +4389,10 @@ export namespace Models {
     status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
     title: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    automationPublication: public_TriviaAutomationPublication | null;
     questions: public_TriviaQuestion[];
     sessions: public_TriviaSession[];
-    readonly [RelationKeys]?: 'questions' | 'sessions';
+    readonly [RelationKeys]?: 'automationPublication' | 'questions' | 'sessions';
   };
   export type public_TriviaSession = {
     completedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -4082,7 +4558,12 @@ export declare const models: {
     Team: Models.public_Team;
     TeamMedia: Models.public_TeamMedia;
     TriviaAttempt: Models.public_TriviaAttempt;
+    TriviaAutomationPublication: Models.public_TriviaAutomationPublication;
+    TriviaAutomationSettings: Models.public_TriviaAutomationSettings;
+    TriviaAutomationUsage: Models.public_TriviaAutomationUsage;
+    TriviaGenerationJob: Models.public_TriviaGenerationJob;
     TriviaQuestion: Models.public_TriviaQuestion;
+    TriviaQuestionVerification: Models.public_TriviaQuestionVerification;
     TriviaQuiz: Models.public_TriviaQuiz;
     TriviaSession: Models.public_TriviaSession;
     User: Models.public_User;
@@ -9055,6 +9536,692 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly trivia_automation_publications: {
+              columns: {
+                readonly format: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly jobId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly publicationKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly publishedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly questionCount: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly questionId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly quizId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['jobId'] },
+                { readonly columns: readonly ['publicationKey'] },
+                { readonly columns: readonly ['questionId'] },
+                { readonly columns: readonly ['quizId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'trivia_automation_publications_publishedAt_idx_36121b91';
+                  readonly prefix: 'trivia_automation_publications_publishedAt_idx';
+                  readonly columns: readonly ['publishedAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_automation_publications';
+                    readonly columns: readonly ['jobId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_generation_jobs';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_automation_publications';
+                    readonly columns: readonly ['questionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_questions';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_automation_publications';
+                    readonly columns: readonly ['quizId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_quizzes';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly trivia_automation_settings: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly difficulties: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly enabled: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
+                readonly generateImages: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                };
+                readonly maxImageRequestsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 20>;
+                  };
+                };
+                readonly maxTextRequestsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 50>;
+                  };
+                };
+                readonly multipleQuizTotalReward: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5>;
+                  };
+                };
+                readonly multipleQuizzesPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 2>;
+                  };
+                };
+                readonly publicationHours: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 24>;
+                  };
+                };
+                readonly questionsPerQuiz: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5>;
+                  };
+                };
+                readonly quizDurationSeconds: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 120>;
+                  };
+                };
+                readonly revision: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                };
+                readonly settingsKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly singleDurationSeconds: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 30>;
+                  };
+                };
+                readonly singleQuestionReward: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 3>;
+                  };
+                };
+                readonly singleQuestionsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5>;
+                  };
+                };
+                readonly sports: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly timezone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Africa/Lagos'>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly updatedByAdminId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['settingsKey'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly trivia_automation_usage: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly imageRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly imageTokens: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly successfulImageRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly successfulTextRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly textRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly textTokens: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly usageDate: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['usageDate'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly trivia_generation_jobs: {
+              columns: {
+                readonly attempts: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly completedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly endsAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly format: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly generatedContent: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly heartbeatAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly imageManifest: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly imageModel: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly jobKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly lastErrorCode: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly lockExpiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly lockToken: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly maxAttempts: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 3>;
+                  };
+                };
+                readonly nextRetryAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly questionCount: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly scheduleDate: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly scheduleSlot: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly scheduledAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly settingsRevision: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly settingsSnapshot: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly stage: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                };
+                readonly startedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly startsAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                };
+                readonly textModel: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly verificationData: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['jobKey'] },
+                { readonly columns: readonly ['scheduleDate', 'format', 'scheduleSlot'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482';
+                  readonly prefix: 'trivia_generation_jobs_status_lockExpiresAt_idx';
+                  readonly columns: readonly ['status', 'lockExpiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'trivia_generation_jobs_status_nextRetryAt_idx_58d36316';
+                  readonly prefix: 'trivia_generation_jobs_status_nextRetryAt_idx';
+                  readonly columns: readonly ['status', 'nextRetryAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'trivia_generation_jobs_status_scheduledAt_idx_62252894';
+                  readonly prefix: 'trivia_generation_jobs_status_scheduledAt_idx';
+                  readonly columns: readonly ['status', 'scheduledAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
+            readonly trivia_question_verifications: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly difficulty: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly evidenceData: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly fingerprint: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly jobId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly questionId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly questionOrder: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly reason: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly sourceUrls: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly sport: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly topic: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly verified: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
+                readonly verifiedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly verifierModel: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['questionId'] },
+                { readonly columns: readonly ['jobId', 'questionOrder'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'trivia_question_verifications_fingerprint_idx_4346f1a6';
+                  readonly prefix: 'trivia_question_verifications_fingerprint_idx';
+                  readonly columns: readonly ['fingerprint'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'trivia_question_verifications_jobId_idx_623c8f77';
+                  readonly prefix: 'trivia_question_verifications_jobId_idx';
+                  readonly columns: readonly ['jobId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'trivia_question_verifications_verified_idx_1612bd14';
+                  readonly prefix: 'trivia_question_verifications_verified_idx';
+                  readonly columns: readonly ['verified'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_question_verifications';
+                    readonly columns: readonly ['jobId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_generation_jobs';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_question_verifications';
+                    readonly columns: readonly ['questionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'trivia_questions';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly trivia_questions: {
               columns: {
                 readonly correctOption: {
@@ -9949,6 +11116,17 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['ACTIVE', 'INACTIVE', 'SOLD_OUT', 'ARCHIVED'];
             };
+            readonly TriviaGenerationJobStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'PENDING',
+                'RUNNING',
+                'RETRY',
+                'COMPLETED',
+                'FAILED',
+                'CANCELLED',
+              ];
+            };
             readonly TriviaStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['DRAFT', 'ACTIVE', 'CLOSED'];
@@ -10128,6 +11306,26 @@ type ContractBase = Omit<
     readonly trivia_attempts: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'TriviaAttempt';
+    };
+    readonly trivia_automation_publications: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TriviaAutomationPublication';
+    };
+    readonly trivia_automation_settings: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TriviaAutomationSettings';
+    };
+    readonly trivia_automation_usage: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TriviaAutomationUsage';
+    };
+    readonly trivia_generation_jobs: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TriviaGenerationJob';
+    };
+    readonly trivia_question_verifications: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TriviaQuestionVerification';
     };
     readonly trivia_questions: {
       readonly namespace: 'public' & NamespaceId;
@@ -14691,6 +15889,486 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly TriviaAutomationPublication: {
+            readonly fields: {
+              readonly format: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly jobId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly publicationKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly publishedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly questionCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly questionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly quizId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly job: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaGenerationJob';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['jobId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly question: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaQuestion';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['questionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly quiz: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaQuiz';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['quizId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'trivia_automation_publications';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly format: { readonly column: 'format' };
+                readonly id: { readonly column: 'id' };
+                readonly jobId: { readonly column: 'jobId' };
+                readonly publicationKey: { readonly column: 'publicationKey' };
+                readonly publishedAt: { readonly column: 'publishedAt' };
+                readonly questionCount: { readonly column: 'questionCount' };
+                readonly questionId: { readonly column: 'questionId' };
+                readonly quizId: { readonly column: 'quizId' };
+              };
+            };
+          };
+          readonly TriviaAutomationSettings: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly difficulties: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly generateImages: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly maxImageRequestsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly maxTextRequestsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly multipleQuizTotalReward: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly multipleQuizzesPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly publicationHours: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly questionsPerQuiz: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly quizDurationSeconds: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly revision: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly settingsKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly singleDurationSeconds: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly singleQuestionReward: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly singleQuestionsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly sports: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly timezone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly updatedByAdminId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'trivia_automation_settings';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly difficulties: { readonly column: 'difficulties' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly generateImages: { readonly column: 'generateImages' };
+                readonly maxImageRequestsPerDay: { readonly column: 'maxImageRequestsPerDay' };
+                readonly maxTextRequestsPerDay: { readonly column: 'maxTextRequestsPerDay' };
+                readonly multipleQuizTotalReward: { readonly column: 'multipleQuizTotalReward' };
+                readonly multipleQuizzesPerDay: { readonly column: 'multipleQuizzesPerDay' };
+                readonly publicationHours: { readonly column: 'publicationHours' };
+                readonly questionsPerQuiz: { readonly column: 'questionsPerQuiz' };
+                readonly quizDurationSeconds: { readonly column: 'quizDurationSeconds' };
+                readonly revision: { readonly column: 'revision' };
+                readonly settingsKey: { readonly column: 'settingsKey' };
+                readonly singleDurationSeconds: { readonly column: 'singleDurationSeconds' };
+                readonly singleQuestionReward: { readonly column: 'singleQuestionReward' };
+                readonly singleQuestionsPerDay: { readonly column: 'singleQuestionsPerDay' };
+                readonly sports: { readonly column: 'sports' };
+                readonly timezone: { readonly column: 'timezone' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly updatedByAdminId: { readonly column: 'updatedByAdminId' };
+              };
+            };
+          };
+          readonly TriviaAutomationUsage: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly imageRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly imageTokens: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly successfulImageRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly successfulTextRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly textRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly textTokens: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly usageDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'trivia_automation_usage';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly imageRequests: { readonly column: 'imageRequests' };
+                readonly imageTokens: { readonly column: 'imageTokens' };
+                readonly successfulImageRequests: { readonly column: 'successfulImageRequests' };
+                readonly successfulTextRequests: { readonly column: 'successfulTextRequests' };
+                readonly textRequests: { readonly column: 'textRequests' };
+                readonly textTokens: { readonly column: 'textTokens' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly usageDate: { readonly column: 'usageDate' };
+              };
+            };
+          };
+          readonly TriviaGenerationJob: {
+            readonly fields: {
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly completedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly endsAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly format: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly generatedContent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly heartbeatAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly imageManifest: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly imageModel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly jobKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastErrorCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lockExpiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly lockToken: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly maxAttempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly nextRetryAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly questionCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly scheduleDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly scheduleSlot: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly scheduledAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly settingsRevision: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly settingsSnapshot: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stage: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly startedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly startsAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly textModel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly verificationData: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly publication: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaAutomationPublication';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['jobId'];
+                };
+              };
+              readonly verifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaQuestionVerification';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['jobId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'trivia_generation_jobs';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attempts: { readonly column: 'attempts' };
+                readonly completedAt: { readonly column: 'completedAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly endsAt: { readonly column: 'endsAt' };
+                readonly format: { readonly column: 'format' };
+                readonly generatedContent: { readonly column: 'generatedContent' };
+                readonly heartbeatAt: { readonly column: 'heartbeatAt' };
+                readonly id: { readonly column: 'id' };
+                readonly imageManifest: { readonly column: 'imageManifest' };
+                readonly imageModel: { readonly column: 'imageModel' };
+                readonly jobKey: { readonly column: 'jobKey' };
+                readonly lastErrorCode: { readonly column: 'lastErrorCode' };
+                readonly lockExpiresAt: { readonly column: 'lockExpiresAt' };
+                readonly lockToken: { readonly column: 'lockToken' };
+                readonly maxAttempts: { readonly column: 'maxAttempts' };
+                readonly nextRetryAt: { readonly column: 'nextRetryAt' };
+                readonly questionCount: { readonly column: 'questionCount' };
+                readonly scheduleDate: { readonly column: 'scheduleDate' };
+                readonly scheduleSlot: { readonly column: 'scheduleSlot' };
+                readonly scheduledAt: { readonly column: 'scheduledAt' };
+                readonly settingsRevision: { readonly column: 'settingsRevision' };
+                readonly settingsSnapshot: { readonly column: 'settingsSnapshot' };
+                readonly stage: { readonly column: 'stage' };
+                readonly startedAt: { readonly column: 'startedAt' };
+                readonly startsAt: { readonly column: 'startsAt' };
+                readonly status: { readonly column: 'status' };
+                readonly textModel: { readonly column: 'textModel' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly verificationData: { readonly column: 'verificationData' };
+              };
+            };
+          };
           readonly TriviaQuestion: {
             readonly fields: {
               readonly correctOption: {
@@ -14790,6 +16468,30 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['questionId'];
                 };
               };
+              readonly automationPublication: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaAutomationPublication';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['questionId'];
+                };
+              };
+              readonly automationVerification: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaQuestionVerification';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['questionId'];
+                };
+              };
               readonly quiz: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -14836,6 +16538,131 @@ type ContractBase = Omit<
                 readonly startsAt: { readonly column: 'startsAt' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly TriviaQuestionVerification: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly difficulty: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly evidenceData: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fingerprint: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly jobId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly questionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly questionOrder: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sourceUrls: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sport: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly topic: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly verified: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly verifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly verifierModel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly job: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaGenerationJob';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['jobId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly question: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaQuestion';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['questionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'trivia_question_verifications';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly difficulty: { readonly column: 'difficulty' };
+                readonly evidenceData: { readonly column: 'evidenceData' };
+                readonly fingerprint: { readonly column: 'fingerprint' };
+                readonly id: { readonly column: 'id' };
+                readonly jobId: { readonly column: 'jobId' };
+                readonly questionId: { readonly column: 'questionId' };
+                readonly questionOrder: { readonly column: 'questionOrder' };
+                readonly reason: { readonly column: 'reason' };
+                readonly sourceUrls: { readonly column: 'sourceUrls' };
+                readonly sport: { readonly column: 'sport' };
+                readonly topic: { readonly column: 'topic' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly verified: { readonly column: 'verified' };
+                readonly verifiedAt: { readonly column: 'verifiedAt' };
+                readonly verifierModel: { readonly column: 'verifierModel' };
               };
             };
           };
@@ -14895,6 +16722,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly automationPublication: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TriviaAutomationPublication';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['quizId'];
+                };
+              };
               readonly questions: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -15810,6 +17649,17 @@ type ContractBase = Omit<
               { readonly name: 'ARCHIVED'; readonly value: 'ARCHIVED' },
             ];
           };
+          readonly TriviaGenerationJobStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'RUNNING'; readonly value: 'RUNNING' },
+              { readonly name: 'RETRY'; readonly value: 'RETRY' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+              { readonly name: 'FAILED'; readonly value: 'FAILED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            ];
+          };
           readonly TriviaStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -16083,6 +17933,42 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'teams';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'trivia_automation_settings';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'trivia_automation_usage';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'trivia_generation_jobs';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'trivia_question_verifications';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

@@ -1142,6 +1142,8 @@ enum TriviaStatus {
 }
 
 model TriviaQuiz {
+  automationPublication TriviaAutomationPublication?
+
   id          Int               @id @default(autoincrement())
   title       String
   description String?
@@ -1163,6 +1165,9 @@ model TriviaQuiz {
 }
 
 model TriviaQuestion {
+  automationVerification TriviaQuestionVerification?
+  automationPublication TriviaAutomationPublication?
+
   id            Int                        @id @default(autoincrement())
   question      String
   optionA       String
@@ -1745,4 +1750,220 @@ model PredictionAutomationLease {
   updatedAt temporal.updatedAtString()
 
   @@map("prediction_automation_leases")
+}
+
+
+// =========================================================
+// SPORTYFANZ AI TRIVIA AUTOMATION
+// =========================================================
+
+enum TriviaGenerationJobStatus {
+  @@type("pg/text@1")
+
+  PENDING = "PENDING"
+  RUNNING = "RUNNING"
+  RETRY = "RETRY"
+  COMPLETED = "COMPLETED"
+  FAILED = "FAILED"
+  CANCELLED = "CANCELLED"
+}
+
+model TriviaAutomationSettings {
+  settingsKey String @id
+
+  enabled Boolean @default(false)
+
+  singleQuestionsPerDay  Int @default(5)
+  multipleQuizzesPerDay  Int @default(2)
+  questionsPerQuiz       Int @default(5)
+
+  singleDurationSeconds Int @default(30)
+  quizDurationSeconds   Int @default(120)
+
+  singleQuestionReward   Int @default(3)
+  multipleQuizTotalReward Int @default(5)
+  publicationHours       Int @default(24)
+
+  generateImages Boolean @default(true)
+
+  sports       String
+  difficulties String
+
+  timezone String @default("Africa/Lagos")
+
+  maxTextRequestsPerDay  Int @default(50)
+  maxImageRequestsPerDay Int @default(20)
+
+  revision Int @default(1)
+
+  updatedByAdminId Int?
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@map("trivia_automation_settings")
+
+  @@check(expression: "\"singleQuestionsPerDay\" BETWEEN 0 AND 20", name: "trivia_auto_single_count_check")
+  @@check(expression: "\"multipleQuizzesPerDay\" BETWEEN 0 AND 5", name: "trivia_auto_quiz_count_check")
+  @@check(expression: "\"questionsPerQuiz\" BETWEEN 2 AND 20", name: "trivia_auto_quiz_size_check")
+  @@check(expression: "\"singleDurationSeconds\" BETWEEN 10 AND 600", name: "trivia_auto_single_timer_check")
+  @@check(expression: "\"quizDurationSeconds\" BETWEEN 30 AND 3600", name: "trivia_auto_quiz_timer_check")
+  @@check(expression: "\"singleQuestionReward\" BETWEEN 0 AND 100", name: "trivia_auto_single_reward_check")
+  @@check(expression: "\"multipleQuizTotalReward\" BETWEEN 0 AND 100", name: "trivia_auto_quiz_reward_check")
+  @@check(expression: "\"publicationHours\" BETWEEN 1 AND 168", name: "trivia_auto_publication_hours_check")
+  @@check(expression: "\"maxTextRequestsPerDay\" BETWEEN 0 AND 50", name: "trivia_auto_text_limit_check")
+  @@check(expression: "\"maxImageRequestsPerDay\" BETWEEN 0 AND 20", name: "trivia_auto_image_limit_check")
+  @@check(expression: "\"revision\" >= 1", name: "trivia_auto_revision_check")
+}
+
+model TriviaGenerationJob {
+  id Int @id @default(autoincrement())
+
+  jobKey String @unique
+
+  format      String
+  questionCount Int
+
+  scheduleDate String
+  scheduleSlot Int
+
+  settingsRevision Int
+  settingsSnapshot String
+
+  status TriviaGenerationJobStatus @default(PENDING)
+
+  stage String @default("PENDING")
+
+  attempts    Int @default(0)
+  maxAttempts Int @default(3)
+
+  generatedContent String?
+  verificationData String?
+  imageManifest    String?
+
+  textModel  String?
+  imageModel String?
+
+  scheduledAt TimestamptzString @default(now())
+  startsAt    TimestamptzString
+  endsAt      TimestamptzString
+
+  startedAt   TimestamptzString?
+  completedAt TimestamptzString?
+  nextRetryAt TimestamptzString?
+
+  lockToken     String?
+  lockExpiresAt TimestamptzString?
+  heartbeatAt   TimestamptzString?
+
+  lastErrorCode String?
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  verifications TriviaQuestionVerification[]
+  publication   TriviaAutomationPublication?
+
+  @@unique([scheduleDate, format, scheduleSlot])
+  @@index([status, scheduledAt])
+  @@index([status, nextRetryAt])
+  @@index([status, lockExpiresAt])
+
+  @@map("trivia_generation_jobs")
+
+  @@check(expression: "(\"format\" = 'SINGLE' AND \"questionCount\" = 1) OR (\"format\" = 'MULTIPLE' AND \"questionCount\" BETWEEN 2 AND 20)", name: "trivia_job_format_count_check")
+  @@check(expression: "\"endsAt\" > \"startsAt\"", name: "trivia_job_schedule_check")
+  @@check(expression: "\"scheduleSlot\" >= 0", name: "trivia_job_slot_check")
+  @@check(expression: "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"", name: "trivia_job_attempts_check")
+  @@check(expression: "\"settingsRevision\" >= 1", name: "trivia_job_revision_check")
+}
+
+model TriviaAutomationUsage {
+  usageDate String @id
+
+  textRequests  Int @default(0)
+  imageRequests Int @default(0)
+
+  textTokens  Int @default(0)
+  imageTokens Int @default(0)
+
+  successfulTextRequests  Int @default(0)
+  successfulImageRequests Int @default(0)
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@map("trivia_automation_usage")
+
+  @@check(expression: "\"textRequests\" >= 0 AND \"imageRequests\" >= 0", name: "trivia_usage_requests_check")
+  @@check(expression: "\"textTokens\" >= 0 AND \"imageTokens\" >= 0", name: "trivia_usage_tokens_check")
+  @@check(expression: "\"successfulTextRequests\" BETWEEN 0 AND \"textRequests\" AND \"successfulImageRequests\" BETWEEN 0 AND \"imageRequests\"", name: "trivia_usage_success_check")
+}
+
+model TriviaQuestionVerification {
+  id Int @id @default(autoincrement())
+
+  jobId Int
+  job TriviaGenerationJob @relation(fields: [jobId], references: [id])
+
+  questionOrder Int
+
+  fingerprint String
+
+  sport      String
+  difficulty String
+  topic      String
+
+  verified Boolean @default(false)
+  reason   String
+
+  sourceUrls   String
+  evidenceData String?
+
+  verifierModel String?
+
+  questionId Int? @unique
+  question TriviaQuestion? @relation(fields: [questionId], references: [id])
+
+  verifiedAt TimestamptzString?
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@unique([jobId, questionOrder])
+  @@index([fingerprint])
+  @@index([verified])
+
+  @@map("trivia_question_verifications")
+
+  @@check(expression: "\"questionOrder\" BETWEEN 1 AND 20", name: "trivia_verification_order_check")
+  @@check(expression: "NOT \"verified\" OR \"verifiedAt\" IS NOT NULL", name: "trivia_verification_timestamp_check")
+  @@check(expression: "\"questionId\" IS NULL OR \"verified\" = true", name: "trivia_verification_published_check")
+}
+
+model TriviaAutomationPublication {
+  id Int @id @default(autoincrement())
+
+  jobId Int @unique
+  job TriviaGenerationJob @relation(fields: [jobId], references: [id])
+
+  publicationKey String @unique
+
+  format String
+
+  questionId Int? @unique
+  question TriviaQuestion? @relation(fields: [questionId], references: [id])
+
+  quizId Int? @unique
+  quiz TriviaQuiz? @relation(fields: [quizId], references: [id])
+
+  questionCount Int
+
+  publishedAt TimestamptzString @default(now())
+
+  @@index([publishedAt])
+
+  @@map("trivia_automation_publications")
+
+  @@check(expression: "(\"format\" = 'SINGLE' AND \"questionId\" IS NOT NULL AND \"quizId\" IS NULL AND \"questionCount\" = 1) OR (\"format\" = 'MULTIPLE' AND \"quizId\" IS NOT NULL AND \"questionId\" IS NULL AND \"questionCount\" BETWEEN 2 AND 20)", name: "trivia_publication_target_check")
 }

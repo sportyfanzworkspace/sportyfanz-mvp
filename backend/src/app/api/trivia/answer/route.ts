@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import {
+  calculateTriviaQuizReward,
+} from "@/lib/trivia/ai/reward-calculator";
+import {
   isTriviaQuizFullyAvailable,
 } from "@/lib/trivia/quiz-availability";
 import { lockFanProfile } from "@/lib/accounting/lock-fan-profile";
@@ -344,9 +347,124 @@ export async function POST(request: Request) {
       const isCorrect =
         question.correctOption === selectedOption;
 
-      const pointsAwarded = isCorrect
+      let pointsAwarded = isCorrect
         ? question.pointsReward
         : 0;
+
+      let quizRewardSummary: {
+        maximumReward: number;
+        earnedReward: number;
+        correctAnswers: number;
+        totalQuestions: number;
+      } | null = null;
+
+      if (question.quizId !== null) {
+        const automationRewardPlan = db.raw.sql`
+          SELECT
+            j."settingsSnapshot",
+            p."questionCount"
+          FROM "public"."trivia_automation_publications" p
+          INNER JOIN "public"."trivia_generation_jobs" j
+            ON j."id" = p."jobId"
+          WHERE p."quizId" = ${question.quizId}
+            AND p."format" = 'MULTIPLE'
+        `.returnsRow({
+          settingsSnapshot: "pg/text@1",
+          questionCount: "pg/int4@1",
+        }).build();
+
+        let automationReward: {
+          settingsSnapshot: string;
+          questionCount: number;
+        } | null = null;
+
+        for await (
+          const row of tx.query(automationRewardPlan)
+        ) {
+          automationReward = row;
+        }
+
+        if (automationReward) {
+          const snapshot = JSON.parse(
+            automationReward.settingsSnapshot
+          );
+
+          if (
+            !snapshot ||
+            !Number.isSafeInteger(
+              snapshot.multipleQuizTotalReward
+            ) ||
+            snapshot.multipleQuizTotalReward < 0 ||
+            snapshot.multipleQuizTotalReward > 100 ||
+            automationReward.questionCount !==
+              quizQuestions.length
+          ) {
+            throw new Error(
+              "INVALID_AI_TRIVIA_REWARD_CONFIGURATION"
+            );
+          }
+
+          const quizAttemptsPlan = db.raw.sql`
+            SELECT
+              a."isCorrect",
+              a."pointsAwarded"
+            FROM "public"."trivia_attempts" a
+            INNER JOIN "public"."trivia_questions" q
+              ON q."id" = a."questionId"
+            WHERE a."userId" = ${userId}
+              AND q."quizId" = ${question.quizId}
+          `.returnsRow({
+            isCorrect: "pg/bool@1",
+            pointsAwarded: "pg/int4@1",
+          }).build();
+
+          let previousCorrectAnswers = 0;
+          let previouslyAwarded = 0;
+
+          for await (
+            const row of tx.query(quizAttemptsPlan)
+          ) {
+            if (row.isCorrect) {
+              previousCorrectAnswers += 1;
+            }
+
+            previouslyAwarded += row.pointsAwarded;
+          }
+
+          const expectedPreviousReward = Math.floor(
+          previousCorrectAnswers *
+          snapshot.multipleQuizTotalReward /
+          automationReward.questionCount
+        );
+
+        if (
+          previouslyAwarded !== expectedPreviousReward
+        ) {
+          throw new Error(
+            "INVALID_AI_TRIVIA_REWARD_HISTORY"
+          );
+        }
+
+        const reward = calculateTriviaQuizReward({
+            totalQuestions: automationReward.questionCount,
+            correctAnswers:
+              previousCorrectAnswers +
+              (isCorrect ? 1 : 0),
+            maximumReward:
+              snapshot.multipleQuizTotalReward,
+            previouslyAwarded,
+          });
+
+          pointsAwarded = reward.additionalReward;
+
+          quizRewardSummary = {
+            maximumReward: reward.maximumReward,
+            earnedReward: reward.earnedReward,
+            correctAnswers: reward.correctAnswers,
+            totalQuestions: reward.totalQuestions,
+          };
+        }
+      }
 
       const balance =
         profile.currentPoints + pointsAwarded;
@@ -452,6 +570,7 @@ export async function POST(request: Request) {
           correctAnswers[question.correctOption] ?? "",
         explanation: question.explanation,
         pointsAwarded,
+        quizRewardSummary,
         balance,
         totalPoints,
         questionId: question.id,
@@ -470,7 +589,9 @@ export async function POST(request: Request) {
       success: true,
       viewerUserId: userId ?? null,
       message: result.isCorrect
-        ? `Correct answer! You earned ${result.pointsAwarded} points.`
+        ? result.quizRewardSummary
+          ? `Correct answer! Quiz reward: ${result.quizRewardSummary.earnedReward} of ${result.quizRewardSummary.maximumReward} Fan Points earned.`
+          : `Correct answer! You earned ${result.pointsAwarded} Fan Points.`
         : "Not quite! No points were awarded.",
       ...result,
     }, {

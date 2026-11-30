@@ -3,8 +3,9 @@
 import { useState } from "react";
 import TriviaManagement from "./trivia-management";
 import QuizManagement from "./quiz-management";
+import AIAutomationManagement from "./ai-automation-management";
 
-type TriviaMode = "single" | "multiple";
+type TriviaMode = "single" | "multiple" | "automation";
 
 export default function TriviaManagementTabs() {
   const [mode, setMode] = useState<TriviaMode>("single");
@@ -30,6 +31,7 @@ export default function TriviaManagementTabs() {
         {([
           ["single", "Single Questions"],
           ["multiple", "Multiple Questions"],
+          ["automation", "AI Automation"],
         ] as const).map(([value, label]) => (
           <button
             key={value}
@@ -63,6 +65,10 @@ export default function TriviaManagementTabs() {
       <div hidden={mode !== "multiple"}>
         <QuizManagement />
       </div>
+
+      {mode === "automation" && (
+        <AIAutomationManagement />
+      )}
     </div>
   );
 }

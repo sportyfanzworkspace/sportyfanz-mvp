@@ -128,6 +128,12 @@ type TriviaAnswerResponse = {
   correctAnswer: string;
   explanation: string | null;
   pointsAwarded: number;
+  quizRewardSummary?: {
+    maximumReward: number;
+    earnedReward: number;
+    correctAnswers: number;
+    totalQuestions: number;
+  } | null;
   balance: number;
   totalPoints: number;
   questionId: number;
@@ -161,6 +167,7 @@ type TriviaQuizSummary = TriviaCountdownFields & {
   endsAt: string | null;
   questionCount: number;
   maxPoints: number;
+  rewardMode?: "PROPORTIONAL" | "PER_QUESTION";
   completedCount: number | null;
   earnedPoints: number | null;
   isCompleted: boolean | null;
@@ -192,7 +199,7 @@ type TriviaQuizDetailsResponse = {
     | "startsAt"
     | "endsAt"
     | "questionCount"
-    | "maxPoints"
+    | "maxPoints" | "rewardMode"
   >;
   progress: {
     completedCount: number;
@@ -1832,9 +1839,15 @@ async function handleTriviaAnswer(questionId: number) {
 
     setMessage(
       answerResult.isCorrect
-        ? `Correct! You earned ${formatPoints(
-            answerResult.pointsAwarded
-          )} Fan Points.`
+        ? answerResult.quizRewardSummary
+          ? `Correct! Quiz reward: ${formatPoints(
+              answerResult.quizRewardSummary.earnedReward
+            )} of ${formatPoints(
+              answerResult.quizRewardSummary.maximumReward
+            )} Fan Points earned.`
+          : `Correct! You earned ${formatPoints(
+              answerResult.pointsAwarded
+            )} Fan Points.`
         : "Not quite! No points were awarded."
     );
 
@@ -2911,6 +2924,9 @@ async function handleTriviaAnswer(questionId: number) {
                 <p className="sf-trivia-quiz-meta">
                   {quiz.questionCount} questions
                   <span aria-hidden="true"> · </span>
+                  {quiz.rewardMode === "PROPORTIONAL"
+                    ? "Up to "
+                    : ""}
                   {formatPoints(quiz.maxPoints)} Fan Points
                   {quiz.durationSeconds !== null && (
                     <>
@@ -3043,8 +3059,23 @@ async function handleTriviaAnswer(questionId: number) {
                 )}
 
                 <p style={{ marginTop: 12 }}>
-                  Earn {formatPoints(question.pointsReward)}{" "}
-                  Fan Points for a correct answer.
+                  {selectedTriviaQuiz.quiz.rewardMode ===
+                  "PROPORTIONAL" ? (
+                    <>
+                      Earn up to{" "}
+                      {formatPoints(
+                        selectedTriviaQuiz.quiz.maxPoints
+                      )}{" "}
+                      Fan Points for this entire quiz.
+                      Rewards are proportional to your
+                      correct answers.
+                    </>
+                  ) : (
+                    <>
+                      Earn {formatPoints(question.pointsReward)}{" "}
+                      Fan Points for a correct answer.
+                    </>
+                  )}
                 </p>
 
                 <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
@@ -3118,9 +3149,27 @@ async function handleTriviaAnswer(questionId: number) {
                     </p>
 
                     <p>
-                      Points earned:{" "}
-                      {formatPoints(
-                        triviaResults[question.id].pointsAwarded
+                      {triviaResults[question.id]
+                        .quizRewardSummary ? (
+                        <>
+                          Quiz Fan Points earned:{" "}
+                          {formatPoints(
+                            triviaResults[question.id]
+                              .quizRewardSummary!.earnedReward
+                          )}{" "}
+                          /{" "}
+                          {formatPoints(
+                            triviaResults[question.id]
+                              .quizRewardSummary!.maximumReward
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          Points earned:{" "}
+                          {formatPoints(
+                            triviaResults[question.id].pointsAwarded
+                          )}
+                        </>
                       )}
                     </p>
 
