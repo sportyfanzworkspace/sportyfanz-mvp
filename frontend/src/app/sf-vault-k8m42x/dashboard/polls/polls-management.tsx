@@ -69,6 +69,20 @@ const buttonStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
+function toLocalDateTime(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function minimumPollDeadline(value: string): string {
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) return "";
+
+  return toLocalDateTime(new Date(date.getTime() + 60_000));
+}
+
 function formatDate(value: string | null) {
   if (!value) return "Not scheduled";
 
@@ -292,9 +306,31 @@ export default function PollsManagement() {
       return;
     }
 
-    setSaving(true);
+    const startTime = new Date(form.startsAt).getTime();
+    const endTime = new Date(form.endsAt).getTime();
+
     setError("");
     setNotice("");
+
+    if (
+      !Number.isFinite(startTime) ||
+      !Number.isFinite(endTime)
+    ) {
+      setError("Select a valid poll start date and deadline.");
+      return;
+    }
+
+    if (endTime <= startTime) {
+      setError("Select a deadline after the poll start date and time.");
+      return;
+    }
+
+    if (form.status === "ACTIVE" && endTime <= Date.now()) {
+      setError("Select a future deadline for an active poll.");
+      return;
+    }
+
+    setSaving(true);
 
     try {
       const response = await apiFetch("/api/admin/polls", {
@@ -749,13 +785,41 @@ async function confirmStatusChange() {
                 <span style={{ display: "block", marginBottom: 8 }}>
                   Start date and time
                 </span>
+                <small style={{
+                  display: "block",
+                  color: "#a5acc1",
+                  marginBottom: 8,
+                }}>
+                  Times use your device's local timezone.
+                </small>
                 <input
                     type="datetime-local"
                     required
                     value={form.startsAt}
-                    onChange={(event) =>
-                      updateForm("startsAt", event.target.value)
-                    }
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      const startTime = new Date(value).getTime();
+
+                      setForm((previous) => {
+                        const endTime = new Date(previous.endsAt).getTime();
+
+                        const needsDeadline =
+                          Number.isFinite(startTime) &&
+                          (!Number.isFinite(endTime) || endTime <= startTime);
+
+                        return {
+                          ...previous,
+                          startsAt: value,
+                          endsAt: needsDeadline
+                            ? toLocalDateTime(
+                                new Date(startTime + 24 * 60 * 60 * 1000)
+                              )
+                            : previous.endsAt,
+                        };
+                      });
+
+                      setError("");
+                    }}
                     onClick={(event) => {
                     const input = event.currentTarget;
                       if ("showPicker" in HTMLInputElement.prototype) {
@@ -770,13 +834,22 @@ async function confirmStatusChange() {
                 <span style={{ display: "block", marginBottom: 8 }}>
                   Deadline
                 </span>
+                <small style={{
+                  display: "block",
+                  color: "#a5acc1",
+                  marginBottom: 8,
+                }}>
+                  Must be after the start date and time.
+                </small>
                 <input
                   type="datetime-local"
                   required
                   value={form.endsAt}
-                  onChange={(event) =>
-                    updateForm("endsAt", event.target.value)
-                  }
+                  min={minimumPollDeadline(form.startsAt) || undefined}
+                  onChange={(event) => {
+                    updateForm("endsAt", event.target.value);
+                    setError("");
+                  }}
                  onClick={(event) => {
                  const input = event.currentTarget;
                    if ("showPicker" in HTMLInputElement.prototype) {

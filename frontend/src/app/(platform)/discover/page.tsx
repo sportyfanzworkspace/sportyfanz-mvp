@@ -466,6 +466,7 @@ export default function DiscoverPage() {
           normalizeName(search) !== debouncedSearch
         }
         onClick={() => void follow(type, id, isFollowing)}
+        aria-pressed={isFollowing}
         aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${type}`}
       >
         {isPending ? (
