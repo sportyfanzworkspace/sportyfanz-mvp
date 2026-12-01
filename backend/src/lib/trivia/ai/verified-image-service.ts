@@ -9,9 +9,15 @@ import {
 } from "@/lib/uploads/qservers-ftps";
 
 import {
-  generateTriviaImage,
-  type TriviaImageRequest,
-} from "./image-generator";
+  getHybridImageConfig,
+} from "./hybrid-image-config";
+
+import {
+  createHybridImageCandidate,
+  createNeutralImageFallback,
+  type HybridImageCandidate,
+  type HybridImageProductionRequest,
+} from "./hybrid-image-service";
 
 import {
   processTriviaImage,
@@ -19,20 +25,62 @@ import {
 
 import {
   verifyTriviaImage,
-  type TriviaImageVerificationRequest,
+  type TriviaImageVerification,
 } from "./image-verifier";
 
-type VerifiedImageRequest = {
-  generation: TriviaImageRequest;
-  verification: TriviaImageVerificationRequest;
+import {
+  hasAttributionAnswerClue,
+} from "./image-publication-policy";
 
-  // Worker ownership must be checked before
-  // each expensive operation and upload.
-  assertOwnership: () => Promise<void>;
-};
+async function inspectCandidate(
+  candidate: HybridImageCandidate,
+  input: HybridImageProductionRequest
+) {
+  await input.assertOwnership();
+
+  const processed =
+    await processTriviaImage(candidate.image);
+
+  await input.assertOwnership();
+
+  let verification: TriviaImageVerification;
+
+  if (
+    candidate.sourceType === "INTERNAL_GRAPHIC" &&
+    candidate.image.model ===
+      "sportyfanz-neutral-svg-v1" &&
+    candidate.provenance === null
+  ) {
+    // Fixed, application-controlled abstract
+    // artwork contains no question-dependent
+    // subjects, text, equipment or answer clues.
+    verification = {
+      verified: true,
+      reason: "CONTROLLED_NEUTRAL_GRAPHIC",
+      model: "sportyfanz-neutral-policy-v1",
+      checkedAt: new Date().toISOString(),
+    };
+  } else {
+    verification = await verifyTriviaImage(
+      processed,
+      input.verification,
+      {
+        sourceType: candidate.sourceType,
+        provenance: candidate.provenance,
+      }
+    );
+  }
+
+  await input.assertOwnership();
+
+  return {
+    processed,
+    verification,
+  };
+}
 
 export async function generateVerifiedTriviaImage(
-  input: VerifiedImageRequest
+  input: HybridImageProductionRequest
 ) {
   if (
     input.generation.kind !==
@@ -43,29 +91,124 @@ export async function generateVerifiedTriviaImage(
     );
   }
 
-  await input.assertOwnership();
-
-  const generated =
-    await generateTriviaImage(
-      input.generation
-    );
-
-  const processed =
-    await processTriviaImage(generated);
+  const config = getHybridImageConfig();
 
   await input.assertOwnership();
 
-  const verification =
-    await verifyTriviaImage(
-      processed,
-      input.verification
-    );
+  let candidate =
+    await createHybridImageCandidate(input);
 
-  if (!verification.verified) {
+  // Real-image publication remains gated
+  // until attribution is exposed to fans.
+  if (
+    candidate.sourceType === "REAL_IMAGE" &&
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED
+      !== "true"
+  ) {
+    candidate =
+      await createNeutralImageFallback(
+        "REAL_IMAGE_ATTRIBUTION_NOT_ENABLED"
+      );
+  }
+
+  if (
+    candidate.sourceType === "REAL_IMAGE" &&
+    input.verification.kind === "QUESTION"
+  ) {
+    const provenance = candidate.provenance;
+
+    let safe = false;
+
+    if (provenance) {
+      try {
+        safe = !hasAttributionAnswerClue(
+          [
+            provenance.title,
+            provenance.author,
+            provenance.license,
+            provenance.attribution,
+            decodeURIComponent(provenance.sourceUrl),
+          ].join(" "),
+          input.verification.question
+        );
+      } catch {
+        safe = false;
+      }
+    }
+
+    if (!safe) {
+      await input.assertOwnership();
+
+      candidate =
+        await createNeutralImageFallback(
+          "ATTRIBUTION_ANSWER_PROTECTION"
+        );
+    }
+  }
+
+  let inspected:
+    Awaited<ReturnType<typeof inspectCandidate>>;
+
+  try {
+    inspected = await inspectCandidate(
+      candidate,
+      input
+    );
+  } catch (error) {
+    // Recheck ownership before any fallback.
+    // A disabled worker or lost lease must
+    // never continue to image storage.
+    await input.assertOwnership();
+
+    if (
+      !config.internalImagesEnabled ||
+      candidate.image.model ===
+        "sportyfanz-neutral-svg-v1"
+    ) {
+      throw error;
+    }
+
+    candidate =
+      await createNeutralImageFallback(
+        "IMAGE_VERIFICATION_UNAVAILABLE"
+      );
+
+    inspected = await inspectCandidate(
+      candidate,
+      input
+    );
+  }
+
+  if (!inspected.verification.verified) {
+    if (!config.internalImagesEnabled) {
+      throw new Error(
+        "TRIVIA_IMAGE_VERIFICATION_FAILED"
+      );
+    }
+
+    await input.assertOwnership();
+
+    candidate =
+      await createNeutralImageFallback(
+        "IMAGE_REJECTED_BY_VERIFIER"
+      );
+
+    inspected = await inspectCandidate(
+      candidate,
+      input
+    );
+  }
+
+  if (!inspected.verification.verified) {
     throw new Error(
       "TRIVIA_IMAGE_VERIFICATION_FAILED"
     );
   }
+
+  const {
+    processed,
+    verification,
+  } = inspected;
 
   await input.assertOwnership();
 
@@ -105,8 +248,14 @@ export async function generateVerifiedTriviaImage(
     sizeBytes: processed.sizeBytes,
     width: processed.width,
     height: processed.height,
-    generationModel: generated.model,
+
+    generationModel: candidate.image.model,
     verificationModel: verification.model,
+
+    sourceType: candidate.sourceType,
+    provenance: candidate.provenance,
+    fallbackReason: candidate.fallbackReason,
+
     verified: true as const,
     verifiedAt: verification.checkedAt,
   };

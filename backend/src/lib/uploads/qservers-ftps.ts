@@ -115,7 +115,21 @@ export async function uploadImageToQServers(
   const filename =
     `${randomUUID()}.${imageType.extension}`;
 
+  const temporaryFilename =
+    `.${filename}.uploading`;
+
   const client = new Client(20000);
+
+  let temporaryUploadStarted = false;
+
+  // Bound the complete FTPS operation,
+  // not only individual socket operations.
+  const transferDeadline = setTimeout(
+    () => client.close(),
+    45000
+  );
+
+  transferDeadline.unref();
 
   try {
     await client.access({
@@ -131,11 +145,37 @@ export async function uploadImageToQServers(
 
     await client.ensureDir(category);
 
+    temporaryUploadStarted = true;
+
     await client.uploadFrom(
       Readable.from(output),
+      temporaryFilename
+    );
+
+    // Expose the final filename only after
+    // the complete transfer has succeeded.
+    await client.rename(
+      temporaryFilename,
       filename
     );
+
+    temporaryUploadStarted = false;
+
+  } catch (error) {
+    if (
+      temporaryUploadStarted &&
+      !client.closed
+    ) {
+      await client.remove(
+        temporaryFilename,
+        true
+      ).catch(() => {});
+    }
+
+    throw error;
+
   } finally {
+    clearTimeout(transferDeadline);
     client.close();
   }
 

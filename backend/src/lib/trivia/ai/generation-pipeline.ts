@@ -230,6 +230,10 @@ function readVerifications(
   return value as VerifiedQuestion[];
 }
 
+import {
+  isPublishableTriviaImage,
+} from "./image-publication-policy";
+
 function isVerifiedImage(
   value: unknown
 ): value is VerifiedImage {
@@ -298,7 +302,11 @@ function readImageManifest(
   )) {
     if (
       !allowedKeys.has(key) ||
-      !isVerifiedImage(image)
+      !isVerifiedImage(image) ||
+      !isPublishableTriviaImage(
+        image,
+        content.questions[Number(key) - 1]
+      )
     ) {
       throw new TriviaJobError(
         "INVALID_IMAGE_CHECKPOINT"
@@ -310,7 +318,8 @@ function readImageManifest(
     manifest.cover !== null &&
     (
       content.format !== "MULTIPLE" ||
-      !isVerifiedImage(manifest.cover)
+      !isVerifiedImage(manifest.cover) ||
+      !isPublishableTriviaImage(manifest.cover)
     )
   ) {
     throw new TriviaJobError(
@@ -446,6 +455,13 @@ export async function prepareTriviaGenerationJob(
     await assertOwnership();
 
     if (!verification.verified) {
+      console.warn("[AI Trivia] Fact verification rejected", {
+        jobId: job.id,
+        questionOrder: index + 1,
+        sport: question.sport,
+        reason: verification.reason,
+      });
+
       throw new TriviaJobError(
         "TRIVIA_FACT_VERIFICATION_FAILED"
       );

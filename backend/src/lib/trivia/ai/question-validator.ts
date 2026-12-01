@@ -13,6 +13,10 @@ import type {
   TriviaGenerationRequest,
 } from "./types";
 
+import {
+  validateProposedImageSubject,
+} from "./proposed-image-subject";
+
 const OPTIONS = ["A", "B", "C", "D"] as const;
 
 export class TriviaContentError extends Error {
@@ -293,6 +297,10 @@ function validateQuestion(
       10,
       1500,
       "IMAGE_PROMPT"
+    ),
+
+    imageSubject: validateProposedImageSubject(
+      item.imageSubject
     ),
   };
 }

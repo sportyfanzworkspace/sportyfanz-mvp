@@ -13,6 +13,27 @@ export async function closeExpiredGeneratedTrivia() {
 
     // Close generated questions first, preserving
     // the existing question-before-quiz lock order.
+    // Serialize automated closure transactions.
+    await client.query(`
+      SELECT pg_advisory_xact_lock(74924, 12004)
+    `);
+
+    // Acquire question locks in ascending ID order.
+    await client.query(`
+      SELECT q."id"
+      FROM public.trivia_questions q
+      WHERE q."status" = 'ACTIVE'
+        AND q."endsAt" <= transaction_timestamp()
+        AND EXISTS (
+          SELECT 1
+          FROM public.trivia_question_verifications v
+          WHERE v."questionId" = q."id"
+            AND v."verified" = true
+        )
+      ORDER BY q."id"
+      FOR UPDATE OF q
+    `);
+
     const questions = await client.query(`
       UPDATE public.trivia_questions q
       SET
@@ -20,7 +41,7 @@ export async function closeExpiredGeneratedTrivia() {
         "updatedAt" = NOW()
       WHERE
         q."status" = 'ACTIVE'
-        AND q."endsAt" <= clock_timestamp()
+        AND q."endsAt" <= transaction_timestamp()
         AND EXISTS (
           SELECT 1
           FROM public.trivia_question_verifications v
@@ -36,7 +57,7 @@ export async function closeExpiredGeneratedTrivia() {
         "updatedAt" = NOW()
       WHERE
         q."status" = 'ACTIVE'
-        AND q."endsAt" <= clock_timestamp()
+        AND q."endsAt" <= transaction_timestamp()
         AND EXISTS (
           SELECT 1
           FROM public.trivia_automation_publications p

@@ -66,6 +66,12 @@ type DashboardData = {
   }[];
   jobs: Job[];
   environmentEnabled: boolean;
+  imageEngine?: {
+    mode: "HYBRID" | "INTERNAL" | "GENERATIVE";
+    realImagesEnabled: boolean;
+    internalImagesEnabled: boolean;
+    generativeImagesEnabled: boolean;
+  };
   canManage: boolean;
   options: {
     sports: string[];
@@ -534,6 +540,17 @@ export default function AIAutomationManagement() {
         form.multipleQuizzesPerDay
       : 0;
 
+  const imageEngine = data?.imageEngine;
+
+  const estimatedProviderImages =
+    !imageEngine ||
+    (
+      imageEngine.mode === "GENERATIVE" &&
+      imageEngine.generativeImagesEnabled
+    )
+      ? estimatedImages
+      : 0;
+
   const estimatedText =
     form
       ? form.singleQuestionsPerDay +
@@ -849,7 +866,7 @@ export default function AIAutomationManagement() {
                     )
                   }
                 />
-                Generate original AI images
+                Automatically prepare Trivia images
               </label>
 
               <div style={{
@@ -862,14 +879,31 @@ export default function AIAutomationManagement() {
                 <p style={muted}>
                   {estimatedQuestions} questions,
                   {" "}{estimatedText} text requests
-                  and {estimatedImages} image requests,
+                  and {estimatedImages} prepared images,
                   before retries.
+                </p>
+
+                <p style={muted}>
+                  Estimated generative image API requests:
+                  {" "}{estimatedProviderImages}.
+                  Internal graphics do not consume
+                  generative image API allowance.
+                </p>
+
+                <p style={muted}>
+                  Image engine: {imageEngine?.mode ?? "Unknown"}.
+                  {" "}Licensed photographs:
+                  {" "}{imageEngine?.realImagesEnabled
+                    ? "Enabled"
+                    : "Disabled"}.
+                  {" "}Text estimates include possible
+                  visual verification requests.
                 </p>
 
                 {(
                   estimatedText >
                     form.maxTextRequestsPerDay ||
-                  estimatedImages >
+                  estimatedProviderImages >
                     form.maxImageRequestsPerDay
                 ) && (
                   <p style={{ color: "#f5b82e" }}>
@@ -943,7 +977,7 @@ export default function AIAutomationManagement() {
             />
 
             <UsageMeter
-              label="Image generation"
+              label="Generative image API requests"
               used={data.usage.imageRequests}
               limit={
                 data.settings.maxImageRequestsPerDay

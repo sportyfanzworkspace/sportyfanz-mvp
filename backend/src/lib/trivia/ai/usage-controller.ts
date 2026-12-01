@@ -254,8 +254,64 @@ export async function recordTriviaUsageSuccess(
       ? '"textTokens"'
       : '"imageTokens"';
 
-  const result =
-    await getDiscoveryPool().query(`
+  const client =
+    await getDiscoveryPool().connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Serialize completion accounting for
+    // reservations belonging to the same day.
+    const usage = await client.query<{
+      requestCount: number;
+    }>(`
+      SELECT
+        ${requestColumn} AS "requestCount"
+      FROM public.trivia_automation_usage
+      WHERE "usageDate" = $1
+      FOR UPDATE
+    `, [reservation.usageDate]);
+
+    if (
+      !usage.rows[0] ||
+      usage.rows[0].requestCount <
+        reservation.requestNumber
+    ) {
+      throw new TriviaUsageError(
+        "INVALID_USAGE_RESERVATION"
+      );
+    }
+
+    const inserted = await client.query(`
+      INSERT INTO
+        public.trivia_automation_request_successes (
+          "usageDate",
+          "kind",
+          "requestNumber",
+          "totalTokens"
+        )
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (
+        "usageDate",
+        "kind",
+        "requestNumber"
+      ) DO NOTHING
+      RETURNING "requestNumber"
+    `, [
+      reservation.usageDate,
+      reservation.kind,
+      reservation.requestNumber,
+      tokens,
+    ]);
+
+    if (inserted.rowCount === 0) {
+      // This reservation was already accounted
+      // for. Do not increment any counters.
+      await client.query("COMMIT");
+      return;
+    }
+
+    const result = await client.query(`
       UPDATE public.trivia_automation_usage
       SET
         ${successColumn} =
@@ -274,10 +330,22 @@ export async function recordTriviaUsageSuccess(
       reservation.requestNumber,
     ]);
 
-  if (result.rowCount !== 1) {
-    throw new TriviaUsageError(
-      "USAGE_RECORD_UPDATE_FAILED"
-    );
+    if (result.rowCount !== 1) {
+      throw new TriviaUsageError(
+        "USAGE_RECORD_UPDATE_FAILED"
+      );
+    }
+
+    await client.query("COMMIT");
+
+  } catch (error) {
+    await client.query("ROLLBACK")
+      .catch(() => {});
+
+    throw error;
+
+  } finally {
+    client.release();
   }
 }
 

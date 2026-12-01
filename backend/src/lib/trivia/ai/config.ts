@@ -76,8 +76,7 @@ export function getAITriviaModels() {
   return {
     text:
       process.env.AI_TRIVIA_TEXT_MODEL?.trim() ||
-      process.env.GEMINI_MODEL?.trim() ||
-      "gemini-3.8-flash",
+      "gemini-3.1-flash-lite",
 
     image:
       process.env.AI_TRIVIA_IMAGE_MODEL?.trim() ||

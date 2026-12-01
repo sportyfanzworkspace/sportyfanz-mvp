@@ -69,6 +69,96 @@ function cleanText(value: string): string {
     .trim();
 }
 
+const MAX_SOURCE_REDIRECTS = 3;
+
+async function fetchTrustedTriviaSource(
+  initialUrl: URL,
+  sport: AITriviaSport
+): Promise<{ response: Response; url: URL }> {
+  let currentUrl = initialUrl;
+
+  const visited = new Set<string>();
+
+  // One shared deadline across the entire redirect chain.
+  const signal = AbortSignal.timeout(12000);
+
+  for (
+    let hop = 0;
+    hop <= MAX_SOURCE_REDIRECTS;
+    hop++
+  ) {
+    const validated = validateTriviaSourceUrl(
+      currentUrl.toString(),
+      sport
+    );
+
+    if (!validated) {
+      throw new Error("UNTRUSTED_REDIRECT");
+    }
+
+    const key = validated.toString();
+
+    if (visited.has(key)) {
+      throw new Error("SOURCE_REDIRECT_LOOP");
+    }
+
+    visited.add(key);
+
+    const response = await fetch(validated, {
+      method: "GET",
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "SportyFanzTriviaVerifier/1.0",
+      },
+      redirect: "manual",
+      cache: "no-store",
+      signal,
+    });
+
+    if (
+      ![301, 302, 303, 307, 308].includes(
+        response.status
+      )
+    ) {
+      return {
+        response,
+        url: validated,
+      };
+    }
+
+    const location = response.headers.get(
+      "location"
+    );
+
+    await response.body?.cancel();
+
+    if (
+      !location ||
+      hop === MAX_SOURCE_REDIRECTS
+    ) {
+      throw new Error("SOURCE_REDIRECT_LIMIT");
+    }
+
+    const destination = new URL(
+      location,
+      validated
+    );
+
+    const next = validateTriviaSourceUrl(
+      destination.toString(),
+      sport
+    );
+
+    if (!next) {
+      throw new Error("UNTRUSTED_REDIRECT");
+    }
+
+    currentUrl = next;
+  }
+
+  throw new Error("SOURCE_REDIRECT_LIMIT");
+}
+
 export async function retrieveTriviaEvidence(
   sourceUrl: string,
   sport: AITriviaSport
@@ -78,25 +168,33 @@ export async function retrieveTriviaEvidence(
     sport
   );
 
-  if (!url) return null;
+  if (!url) {
+    console.warn("[AI Trivia] Evidence rejected", {
+      sport,
+      reason: "UNTRUSTED_SOURCE_URL",
+    });
+
+    return null;
+  }
 
   try {
-    const response = await fetch(url, {
-      method: "GET",
-
-      headers: {
-        Accept: "text/html,application/xhtml+xml",
-        "User-Agent":
-          "SportyFanzTriviaVerifier/1.0",
-      },
-
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-    });
+    const {
+      response,
+      url: resolvedUrl,
+    } = await fetchTrustedTriviaSource(
+      url,
+      sport
+    );
 
     if (!response.ok) {
       await response.body?.cancel();
+
+      console.warn("[AI Trivia] Evidence unavailable", {
+        sport,
+        hostname: url.hostname,
+        status: response.status,
+      });
+
       return null;
     }
 
@@ -110,6 +208,13 @@ export async function retrieveTriviaEvidence(
       )
     ) {
       await response.body?.cancel();
+
+      console.warn("[AI Trivia] Evidence rejected", {
+        sport,
+        hostname: url.hostname,
+        reason: "UNSUPPORTED_CONTENT_TYPE",
+      });
+
       return null;
     }
 
@@ -128,6 +233,16 @@ export async function retrieveTriviaEvidence(
       "nav, footer, header, aside, form, " +
       "[hidden], [aria-hidden='true']"
     ).remove();
+
+    // Preserve boundaries between adjacent HTML blocks.
+    // Cheerio's plain text extraction otherwise joins them.
+    $(
+      "p, h1, h2, h3, h4, h5, h6, " +
+      "li, td, th, div, section, br"
+    ).each((_, element) => {
+      $(element).prepend(" ");
+      $(element).append(" ");
+    });
 
     const selectors = [
       "article",
@@ -154,11 +269,18 @@ export async function retrieveTriviaEvidence(
     }
 
     if (bestText.length < 300) {
+      console.warn("[AI Trivia] Evidence rejected", {
+        sport,
+        hostname: url.hostname,
+        reason: "INSUFFICIENT_ARTICLE_TEXT",
+        extractedCharacters: bestText.length,
+      });
+
       return null;
     }
 
     return {
-      url: url.toString(),
+      url: resolvedUrl.toString(),
       title,
       text: bestText.slice(
         0,
@@ -166,7 +288,25 @@ export async function retrieveTriviaEvidence(
       ),
       retrievedAt: new Date().toISOString(),
     };
-  } catch {
+  } catch (error) {
+    console.warn("[AI Trivia] Evidence retrieval failed", {
+      sport,
+      hostname: url.hostname,
+      reason:
+        error instanceof Error &&
+        error.name === "TimeoutError"
+          ? "SOURCE_TIMEOUT"
+          : error instanceof Error &&
+            [
+              "UNTRUSTED_REDIRECT",
+              "SOURCE_REDIRECT_LOOP",
+              "SOURCE_REDIRECT_LIMIT",
+              "SOURCE_RESPONSE_TOO_LARGE",
+            ].includes(error.message)
+            ? error.message
+            : "SOURCE_RETRIEVAL_ERROR",
+    });
+
     return null;
   }
 }
@@ -188,7 +328,12 @@ export async function collectTriviaEvidence(
         sport
       );
 
-    if (evidence) {
+    if (
+      evidence &&
+      !accepted.some(
+        item => item.url === evidence.url
+      )
+    ) {
       accepted.push(evidence);
     }
 

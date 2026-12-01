@@ -89,8 +89,7 @@ export function validateTriviaSourceUrl(
       url.protocol !== "https:" ||
       url.username ||
       url.password ||
-      url.port ||
-      url.search
+      url.port
     ) {
       return null;
     }
@@ -106,6 +105,28 @@ export function validateTriviaSourceUrl(
       );
 
     if (!allowed) return null;
+
+    // Remove recognised tracking parameters only.
+    // Unknown query parameters remain prohibited.
+    for (const key of [...url.searchParams.keys()]) {
+      if (
+        /^utm_(source|medium|campaign|term|content|id)$/i.test(key) ||
+        key === "at_medium" ||
+        key === "at_campaign" ||
+        key === "at_link_id" ||
+        key === "at_link_type" ||
+        key === "at_format" ||
+        key === "at_bbc_team" ||
+        key === "at_ptr_name" ||
+        key === "at_campaign_type" ||
+        key === "at_link_origin" ||
+        key === "at_creation"
+      ) {
+        url.searchParams.delete(key);
+      }
+    }
+
+    if (url.search) return null;
 
     url.hash = "";
 

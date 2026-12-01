@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import {
+  getTriviaImageAttributions,
+} from "@/lib/trivia/ai/image-attribution-service";
 import { db } from "@/lib/prisma";
 import {
   getAIQuizRewards,
@@ -87,6 +90,15 @@ export async function GET() {
       attempts.map((attempt) => attempt.questionId)
     );
 
+    const coverCredits =
+      await getTriviaImageAttributions(
+        availableQuizzes.map(quiz => ({
+          id: quiz.id,
+          imageUrl: quiz.coverImageUrl,
+        })),
+        "QUIZ_COVER"
+      );
+
     const items = availableQuizzes
       .filter((quiz) =>
         isTriviaQuizFullyAvailable(
@@ -132,6 +144,8 @@ export async function GET() {
           title: quiz.title,
           description: quiz.description,
           coverImageUrl: quiz.coverImageUrl,
+          coverImageAttribution:
+            coverCredits.get(quiz.id) ?? null,
           startsAt: quiz.startsAt,
           endsAt: quiz.endsAt,
           questionCount: quizQuestions.length,

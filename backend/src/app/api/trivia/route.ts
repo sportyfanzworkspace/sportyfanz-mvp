@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import {
+  getTriviaImageAttributions,
+} from "@/lib/trivia/ai/image-attribution-service";
 import { db } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/auth";
 import { buildTriviaSessionResponse } from "@/lib/trivia/session-response";
@@ -115,6 +118,12 @@ export async function GET() {
         new Date(a.createdAt).getTime()
       );
 
+    const imageCredits =
+      await getTriviaImageAttributions(
+        unansweredQuestions,
+        "QUESTION"
+      );
+
     return NextResponse.json({
       success: true,
       viewerUserId: userId ?? null,
@@ -135,6 +144,8 @@ export async function GET() {
         quizId: question.quizId,
         questionOrder: question.questionOrder,
         imageUrl: question.imageUrl,
+        imageAttribution:
+          imageCredits.get(question.id) ?? null,
         attempted: false,
         ...buildTriviaSessionResponse(
           question,

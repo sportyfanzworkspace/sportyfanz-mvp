@@ -1900,6 +1900,22 @@ model TriviaAutomationUsage {
   @@check(expression: "\"successfulTextRequests\" BETWEEN 0 AND \"textRequests\" AND \"successfulImageRequests\" BETWEEN 0 AND \"imageRequests\"", name: "trivia_usage_success_check")
 }
 
+model TriviaAutomationRequestSuccess {
+  usageDate     String
+  kind          String
+  requestNumber Int
+  totalTokens   Int @default(0)
+
+  createdAt TimestamptzString @default(now())
+
+  @@id([usageDate, kind, requestNumber])
+  @@map("trivia_automation_request_successes")
+
+  @@check(expression: "\"kind\" IN ('TEXT', 'IMAGE')", name: "trivia_request_success_kind_check")
+  @@check(expression: "\"requestNumber\" >= 1", name: "trivia_request_success_number_check")
+  @@check(expression: "\"totalTokens\" >= 0", name: "trivia_request_success_tokens_check")
+}
+
 model TriviaQuestionVerification {
   id Int @id @default(autoincrement())
 

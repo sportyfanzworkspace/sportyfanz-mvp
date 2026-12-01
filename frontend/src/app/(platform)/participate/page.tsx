@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  TriviaImageCredit,
+} from "@/components/trivia/trivia-image-credit";
+
 import { apiFetch } from "@/lib/api";
 import PredictionInsights from "@/components/predictions/PredictionInsights";
 import TriviaCountdown from "@/components/trivia/TriviaCountdown";
@@ -93,6 +97,10 @@ type PollsResponse = {
   polls: FanPoll[];
 };
 
+type TriviaImageAttribution =
+  import("@/components/trivia/trivia-image-credit")
+    .TriviaImageAttribution;
+
 type TriviaOption = {
   value: "A" | "B" | "C" | "D";
   label: string;
@@ -102,6 +110,7 @@ type TriviaQuestion = Partial<TriviaCountdownFields> & {
   id: number;
   question: string;
   imageUrl: string | null;
+  imageAttribution?: TriviaImageAttribution | null;
   options: TriviaOption[];
   pointsReward: number;
   attempted: boolean;
@@ -163,6 +172,7 @@ type TriviaQuizSummary = TriviaCountdownFields & {
   title: string;
   description: string | null;
   coverImageUrl: string | null;
+  coverImageAttribution?: TriviaImageAttribution | null;
   startsAt: string | null;
   endsAt: string | null;
   questionCount: number;
@@ -196,6 +206,7 @@ type TriviaQuizDetailsResponse = {
     | "title"
     | "description"
     | "coverImageUrl"
+    | "coverImageAttribution"
     | "startsAt"
     | "endsAt"
     | "questionCount"
@@ -2883,6 +2894,12 @@ async function handleTriviaAnswer(questionId: number) {
                 )}
               </div>
 
+              {quiz.coverImageUrl && (
+                <TriviaImageCredit
+                  attribution={quiz.coverImageAttribution}
+                />
+              )}
+
               <div className="sf-trivia-quiz-content">
                 <div className="sf-trivia-quiz-heading">
                   <h3>{quiz.title}</h3>
@@ -3055,6 +3072,12 @@ async function handleTriviaAnswer(questionId: number) {
                       borderRadius: 12,
                       marginTop: 16,
                     }}
+                  />
+                )}
+
+                {question.imageUrl && (
+                  <TriviaImageCredit
+                    attribution={question.imageAttribution}
                   />
                 )}
 
@@ -3305,6 +3328,12 @@ async function handleTriviaAnswer(questionId: number) {
                 marginTop: 14,
                 marginBottom: 16,
               }}
+            />
+          )}
+
+          {question.imageUrl && (
+            <TriviaImageCredit
+              attribution={question.imageAttribution}
             />
           )}
 

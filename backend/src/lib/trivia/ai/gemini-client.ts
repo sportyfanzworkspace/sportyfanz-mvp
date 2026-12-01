@@ -124,21 +124,22 @@ async function readBoundedResponse(
 }
 
 async function generateTriviaJSONInternal(
-  input: GeminiTextRequest
+  input: GeminiTextRequest,
+  selectedModel: string
 ): Promise<{
   data: unknown;
   model: string;
   totalTokens: number | null;
 }> {
   const apiKey =
-    process.env.GEMINI_API_KEY?.trim();
+    process.env.AI_TRIVIA_GEMINI_API_KEY?.trim();
 
   if (!apiKey) {
     throw new GeminiTriviaError("MISSING_API_KEY");
   }
 
   const model = normalizeGeminiModel(
-    getAITriviaModels().text
+    selectedModel
   );
 
   if (
@@ -361,8 +362,50 @@ async function generateTriviaJSONInternal(
 export async function generateTriviaJSON(
   input: Parameters<typeof generateTriviaJSONInternal>[0]
 ): Promise<Awaited<ReturnType<typeof generateTriviaJSONInternal>>> {
-  return withTriviaUsage(
-    "TEXT",
-    () => generateTriviaJSONInternal(input)
+  const primaryModel = normalizeGeminiModel(
+    getAITriviaModels().text
   );
+
+  const configuredFallback =
+    process.env.AI_TRIVIA_TEXT_FALLBACK_MODEL?.trim();
+
+  const fallbackModel = configuredFallback
+    ? normalizeGeminiModel(configuredFallback)
+    : null;
+
+  try {
+    return await withTriviaUsage(
+      "TEXT",
+      () => generateTriviaJSONInternal(
+        input,
+        primaryModel
+      )
+    );
+  } catch (error) {
+    if (
+      !(error instanceof GeminiTriviaError) ||
+      error.httpStatus !== 503 ||
+      !fallbackModel ||
+      fallbackModel === primaryModel
+    ) {
+      throw error;
+    }
+
+    console.warn(
+      "[AI Trivia] Primary model temporarily unavailable",
+      {
+        primaryModel,
+        fallbackModel,
+      }
+    );
+
+    // The fallback must reserve its own daily allowance.
+    return withTriviaUsage(
+      "TEXT",
+      () => generateTriviaJSONInternal(
+        input,
+        fallbackModel
+      )
+    );
+  }
 }

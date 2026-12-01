@@ -23,6 +23,10 @@ import { scheduleTriviaJobs } from "./scheduler";
 import { publishGeneratedTrivia } from "./publication-service";
 import { closeExpiredGeneratedTrivia } from "./closure-service";
 
+import {
+  TriviaContentError,
+} from "./question-validator";
+
 const RETRYABLE_ERRORS = new Set([
   "NETWORK_ERROR",
   "RATE_LIMIT",
@@ -34,11 +38,17 @@ const RETRYABLE_ERRORS = new Set([
   "IMAGE_RATE_LIMIT",
   "IMAGE_PROVIDER_ERROR",
   "TRIVIA_IMAGE_VERIFICATION_FAILED",
+  "NO_TRUSTED_GENERATION_EVIDENCE",
+  "UNRETRIEVED_GENERATION_SOURCE",
 ]);
 
 function getSafeErrorCode(error: unknown): string {
   if (!(error instanceof Error)) {
     return "TRIVIA_WORKER_ERROR";
+  }
+
+  if (error instanceof TriviaContentError) {
+    return "TRIVIA_CONTENT_INVALID";
   }
 
   if (error.message.startsWith("TRIVIA_DUPLICATE:")) {
@@ -166,7 +176,8 @@ export async function runTriviaWorker() {
 
     if (
       code === "TRIVIA_FACT_VERIFICATION_FAILED" ||
-      code === "TRIVIA_DUPLICATE"
+      code === "TRIVIA_DUPLICATE" ||
+      code === "TRIVIA_CONTENT_INVALID"
     ) {
       retryable =
         await resetRejectedTriviaContent(job);

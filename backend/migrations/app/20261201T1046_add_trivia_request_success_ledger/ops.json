@@ -1,0 +1,41 @@
+[
+  {
+    "id": "table.trivia_automation_request_successes",
+    "label": "Create table \"trivia_automation_request_successes\"",
+    "summary": "Creates table \"trivia_automation_request_successes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_automation_request_successes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_automation_request_successes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_request_successes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_automation_request_successes\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_automation_request_successes\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"kind\" text NOT NULL,\n  \"requestNumber\" int4 NOT NULL,\n  \"totalTokens\" int4 DEFAULT 0 NOT NULL,\n  \"usageDate\" text NOT NULL,\n  PRIMARY KEY (\"usageDate\", \"kind\", \"requestNumber\"),\n  CONSTRAINT \"trivia_request_success_kind_check_406eb68e\" CHECK (\"kind\" IN ('TEXT', 'IMAGE')),\n  CONSTRAINT \"trivia_request_success_number_check_23bdddb4\" CHECK (\"requestNumber\" >= 1),\n  CONSTRAINT \"trivia_request_success_tokens_check_f07f2a4b\" CHECK (\"totalTokens\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_automation_request_successes\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_request_successes\""
+        ]
+      }
+    ]
+  }
+]

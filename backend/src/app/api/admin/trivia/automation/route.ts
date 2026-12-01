@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 
 import {
+  getHybridImageConfig,
+} from "@/lib/trivia/ai/hybrid-image-config";
+
+
+import {
   requirePermission,
 } from "@/lib/admin/require-admin";
 
@@ -125,6 +130,17 @@ export async function GET() {
 
       environmentEnabled:
         isAITriviaEnabled(),
+      imageEngine: {
+        mode: getHybridImageConfig().mode,
+        realImagesEnabled:
+          getHybridImageConfig().realImagesEnabled &&
+          process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED
+            === "true",
+        internalImagesEnabled:
+          getHybridImageConfig().internalImagesEnabled,
+        generativeImagesEnabled:
+          getHybridImageConfig().generativeImagesEnabled,
+      },
 
       canManage:
         auth.user.staffRole === "SUPER_ADMIN",

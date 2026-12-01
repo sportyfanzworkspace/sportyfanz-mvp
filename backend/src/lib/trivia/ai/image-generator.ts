@@ -176,7 +176,7 @@ async function generateTriviaImageInternal(
   const prompt = buildTriviaImagePrompt(input);
 
   const apiKey =
-    process.env.GEMINI_API_KEY?.trim();
+    process.env.AI_TRIVIA_GEMINI_API_KEY?.trim();
 
   if (!apiKey) {
     throw new TriviaImageError(

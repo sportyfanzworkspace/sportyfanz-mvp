@@ -39,6 +39,17 @@ export type GeneratedTriviaQuestion = {
   sourceUrls: string[];
 
   imagePrompt: string;
+
+  // AI-proposed subject, not yet independently verified.
+  imageSubject?: {
+    type:
+      | "PLAYER"
+      | "TEAM"
+      | "STADIUM"
+      | "COMPETITION"
+      | "GENERAL_SPORT";
+    name: string;
+  };
 };
 
 export type GeneratedTriviaContent = {

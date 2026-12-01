@@ -27,6 +27,10 @@ import type {
   prepareTriviaGenerationJob,
 } from "./generation-pipeline";
 
+import {
+  isPublishableTriviaImage,
+} from "./image-publication-policy";
+
 type PreparedTrivia = Awaited<
   ReturnType<typeof prepareTriviaGenerationJob>
 >;
@@ -96,8 +100,10 @@ export async function publishGeneratedTrivia(
 
     if (
       settings.generateImages &&
-      images.questions[String(index + 1)]
-        ?.verified !== true
+      !isPublishableTriviaImage(
+        images.questions[String(index + 1)],
+        question
+      )
     ) {
       throw new TriviaJobError(
         "UNVERIFIED_PUBLICATION_IMAGE"
@@ -108,10 +114,50 @@ export async function publishGeneratedTrivia(
   if (
     settings.generateImages &&
     content.format === "MULTIPLE" &&
-    images.cover?.verified !== true
+    !isPublishableTriviaImage(images.cover)
   ) {
     throw new TriviaJobError(
       "UNVERIFIED_PUBLICATION_COVER"
+    );
+  }
+
+  const expectedImageKeys = new Set(
+    content.questions.map(
+      (_, index) => String(index + 1)
+    )
+  );
+
+  const actualImageKeys =
+    Object.keys(images.questions);
+
+  if (
+    actualImageKeys.some(
+      key => !expectedImageKeys.has(key)
+    ) ||
+    (
+      !settings.generateImages &&
+      (
+        actualImageKeys.length > 0 ||
+        images.cover !== null
+      )
+    ) ||
+    (
+      content.format !== "MULTIPLE" &&
+      images.cover !== null
+    )
+  ) {
+    throw new TriviaJobError(
+      "UNEXPECTED_PUBLICATION_IMAGES"
+    );
+  }
+
+  if (
+    settings.generateImages &&
+    actualImageKeys.length !==
+      content.questions.length
+  ) {
+    throw new TriviaJobError(
+      "INCOMPLETE_PUBLICATION_IMAGES"
     );
   }
 

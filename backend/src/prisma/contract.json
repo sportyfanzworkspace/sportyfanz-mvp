@@ -192,6 +192,10 @@
       "model": "TriviaAutomationPublication",
       "namespace": "public"
     },
+    "trivia_automation_request_successes": {
+      "model": "TriviaAutomationRequestSuccess",
+      "namespace": "public"
+    },
     "trivia_automation_settings": {
       "model": "TriviaAutomationSettings",
       "namespace": "public"
@@ -8379,6 +8383,67 @@
               },
               "namespaceId": "public",
               "table": "trivia_automation_publications"
+            }
+          },
+          "TriviaAutomationRequestSuccess": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "totalTokens": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "usageDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "requestNumber": {
+                  "column": "requestNumber"
+                },
+                "totalTokens": {
+                  "column": "totalTokens"
+                },
+                "usageDate": {
+                  "column": "usageDate"
+                }
+              },
+              "namespaceId": "public",
+              "table": "trivia_automation_request_successes"
             }
           },
           "TriviaAutomationSettings": {
@@ -17216,6 +17281,70 @@
                 }
               ]
             },
+            "trivia_automation_request_successes": {
+              "checks": [
+                {
+                  "expression": "\"kind\" IN ('TEXT', 'IMAGE')",
+                  "name": "trivia_request_success_kind_check_406eb68e",
+                  "prefix": "trivia_request_success_kind_check"
+                },
+                {
+                  "expression": "\"requestNumber\" >= 1",
+                  "name": "trivia_request_success_number_check_23bdddb4",
+                  "prefix": "trivia_request_success_number_check"
+                },
+                {
+                  "expression": "\"totalTokens\" >= 0",
+                  "name": "trivia_request_success_tokens_check_f07f2a4b",
+                  "prefix": "trivia_request_success_tokens_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "requestNumber": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "totalTokens": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "usageDate": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "usageDate",
+                  "kind",
+                  "requestNumber"
+                ]
+              },
+              "uniques": []
+            },
             "trivia_automation_settings": {
               "checks": [
                 {
@@ -19257,7 +19386,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1adcc58a2d5db7668d0f847bc9059609191de33075f6da1dd83c20ae1845e7f1"
+    "storageHash": "0b48ab2328abea9db8b31ad35a89578caca759829c42c0f26dd4a2a8f4082b3d"
   },
   "execution": {
     "executionHash": "a9836383b08473b1cac2957459e78bc10e758086e541975aca9d9c20ab45c2c0",
