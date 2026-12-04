@@ -17684,8 +17684,8 @@
                   "prefix": "trivia_generation_jobs_status_check"
                 },
                 {
-                  "expression": "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"",
-                  "name": "trivia_job_attempts_check_82fd4534",
+                  "expression": "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 6 AND \"attempts\" <= \"maxAttempts\"",
+                  "name": "trivia_job_attempts_check_dee23fe1",
                   "prefix": "trivia_job_attempts_check"
                 },
                 {
@@ -19386,7 +19386,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0b48ab2328abea9db8b31ad35a89578caca759829c42c0f26dd4a2a8f4082b3d"
+    "storageHash": "c47bccb3145f9d967257a1091a47c61385d036a3142e38d53529c0c8ee98aa7d"
   },
   "execution": {
     "executionHash": "a9836383b08473b1cac2957459e78bc10e758086e541975aca9d9c20ab45c2c0",

@@ -1,5 +1,9 @@
 import "server-only";
 
+import {
+  withTriviaJobBudget,
+} from "./request-budget-context";
+
 import { isAITriviaEnabled } from "./config";
 
 import {
@@ -7,6 +11,7 @@ import {
   cancelMissedTriviaJobs,
   acquireNextTriviaJob,
   failTriviaJob,
+  deferTriviaBudgetJob,
 } from "./job-service";
 
 import {
@@ -104,9 +109,12 @@ export async function runTriviaWorker() {
 
   try {
     const prepared =
-      await prepareTriviaGenerationJob(job, {
-        maxOperations: 1,
-      });
+      await withTriviaJobBudget(
+        job,
+        () => prepareTriviaGenerationJob(job, {
+          maxOperations: 1,
+        })
+      );
 
     const publication =
       await publishGeneratedTrivia(
@@ -154,6 +162,20 @@ export async function runTriviaWorker() {
           ? "PAUSED"
           : "LEASE_LOST",
         jobId: job.id,
+      };
+    }
+
+    if (code === "TRIVIA_TEXT_BUDGET_PROTECTED") {
+      const recorded =
+        await deferTriviaBudgetJob(job);
+
+      return {
+        enabled: true,
+        outcome: recorded
+          ? "BUDGET_PROTECTION_RECORDED"
+          : "LEASE_LOST",
+        jobId: job.id,
+        errorCode: code,
       };
     }
 

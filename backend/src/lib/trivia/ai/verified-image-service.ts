@@ -1,6 +1,10 @@
 import "server-only";
 
 import {
+  withOptionalTriviaBudget,
+} from "./request-budget-context";
+
+import {
   createHash,
 } from "node:crypto";
 
@@ -61,13 +65,15 @@ async function inspectCandidate(
       checkedAt: new Date().toISOString(),
     };
   } else {
-    verification = await verifyTriviaImage(
-      processed,
-      input.verification,
-      {
-        sourceType: candidate.sourceType,
-        provenance: candidate.provenance,
-      }
+    verification = await withOptionalTriviaBudget(
+      () => verifyTriviaImage(
+        processed,
+        input.verification,
+        {
+          sourceType: candidate.sourceType,
+          provenance: candidate.provenance,
+        }
+      )
     );
   }
 

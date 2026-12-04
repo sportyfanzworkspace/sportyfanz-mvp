@@ -1,5 +1,9 @@
 import "server-only";
 
+import {
+  getTriviaRetryPolicy,
+} from "./retry-policy";
+
 import { randomUUID } from "node:crypto";
 
 import {
@@ -74,19 +78,24 @@ export async function recoverExpiredTriviaJobs() {
             THEN 'CANCELLED'
           WHEN "attempts" >= "maxAttempts"
             THEN 'FAILED'
+          WHEN "startsAt" <=
+            clock_timestamp() + INTERVAL '60 seconds'
+            THEN 'FAILED'
           ELSE 'RETRY'
         END,
         "lastErrorCode" = 'LEASE_EXPIRED',
         "nextRetryAt" = CASE
           WHEN "attempts" < "maxAttempts"
-            AND "startsAt" > clock_timestamp()
+            AND "startsAt" >
+              clock_timestamp() + INTERVAL '60 seconds'
           THEN clock_timestamp() +
             INTERVAL '60 seconds'
           ELSE NULL
         END,
         "completedAt" = CASE
           WHEN "attempts" >= "maxAttempts"
-            OR "startsAt" <= clock_timestamp()
+            OR "startsAt" <=
+              clock_timestamp() + INTERVAL '60 seconds'
           THEN clock_timestamp()
           ELSE NULL
         END,
@@ -335,11 +344,13 @@ export async function failTriviaJob(
       ? errorCode
       : "TRIVIA_JOB_ERROR";
 
-  const retrySeconds =
-    Math.min(
-      900,
-      60 * Math.pow(2, job.attempts - 1)
-    );
+  const policy = getTriviaRetryPolicy(
+    safeCode,
+    job.attempts,
+    retryable
+  );
+
+  const retrySeconds = policy.delaySeconds;
 
   const result =
     await getDiscoveryPool().query(`
@@ -350,7 +361,7 @@ export async function failTriviaJob(
             WHEN "startsAt" <= clock_timestamp()
               THEN 'CANCELLED'
             WHEN $4::boolean
-              AND "attempts" < "maxAttempts"
+              AND "attempts" < $6::integer
               AND "startsAt" >
                 clock_timestamp() +
                 $5::integer * INTERVAL '1 second'
@@ -368,6 +379,14 @@ export async function failTriviaJob(
       UPDATE public.trivia_generation_jobs j
       SET
         "status" = decision."nextStatus",
+        "maxAttempts" = CASE
+          WHEN decision."nextStatus" = 'RETRY'
+          THEN GREATEST(
+            j."maxAttempts",
+            $6::integer
+          )
+          ELSE j."maxAttempts"
+        END,
         "lastErrorCode" = $3,
         "nextRetryAt" = CASE
           WHEN decision."nextStatus" = 'RETRY'
@@ -390,8 +409,62 @@ export async function failTriviaJob(
       job.id,
       job.lockToken,
       safeCode,
-      retryable,
+      policy.retryable,
       retrySeconds,
+      policy.maximumAttempts,
+    ]);
+
+  return result.rowCount === 1;
+}
+
+
+export async function deferTriviaBudgetJob(
+  job: TriviaGenerationJob
+): Promise<boolean> {
+  const result =
+    await getDiscoveryPool().query(`
+      WITH decision AS (
+        SELECT
+          "id",
+          CASE
+            WHEN "startsAt" <= clock_timestamp()
+              THEN 'CANCELLED'
+            WHEN "startsAt" >
+              clock_timestamp() + INTERVAL '60 seconds'
+              THEN 'RETRY'
+            ELSE 'FAILED'
+          END AS "nextStatus"
+        FROM public.trivia_generation_jobs
+        WHERE "id" = $1
+          AND "lockToken" = $2
+          AND "status" = 'RUNNING'
+          AND "lockExpiresAt" > clock_timestamp()
+        FOR UPDATE
+      )
+      UPDATE public.trivia_generation_jobs j
+      SET
+        "status" = decision."nextStatus",
+        "attempts" = GREATEST(j."attempts" - 1, 0),
+        "lastErrorCode" = 'TRIVIA_TEXT_BUDGET_PROTECTED',
+        "nextRetryAt" = CASE
+          WHEN decision."nextStatus" = 'RETRY'
+          THEN clock_timestamp() + INTERVAL '60 seconds'
+          ELSE NULL
+        END,
+        "completedAt" = CASE
+          WHEN decision."nextStatus" = 'RETRY'
+          THEN NULL
+          ELSE clock_timestamp()
+        END,
+        "lockToken" = NULL,
+        "lockExpiresAt" = NULL,
+        "heartbeatAt" = NULL,
+        "updatedAt" = NOW()
+      FROM decision
+      WHERE j."id" = decision."id"
+    `, [
+      job.id,
+      job.lockToken,
     ]);
 
   return result.rowCount === 1;

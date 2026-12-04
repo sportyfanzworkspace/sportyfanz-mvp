@@ -1,6 +1,10 @@
 import "server-only";
 
 import {
+  getTriviaBudgetContext,
+} from "./request-budget-context";
+
+import {
   getDiscoveryPool,
 } from "@/lib/discovery/sync/database";
 
@@ -148,6 +152,129 @@ export async function reserveTriviaUsage(
       ON CONFLICT ("usageDate") DO NOTHING
     `, [usageDate]);
 
+
+    // The settings row is already locked by this
+    // transaction. Budget inspection and reservation
+    // therefore share the existing serialization guard.
+    let effectiveLimit = configuredLimit;
+
+    const context = getTriviaBudgetContext();
+
+    if (context) {
+      const ownership = await client.query(`
+        SELECT "id"
+        FROM public.trivia_generation_jobs
+        WHERE "id" = $1
+          AND "lockToken" = $2
+          AND "status" = 'RUNNING'
+          AND "lockExpiresAt" > clock_timestamp()
+          AND "startsAt" > clock_timestamp()
+        FOR UPDATE
+      `, [
+        context.jobId,
+        context.lockToken,
+      ]);
+
+      if (ownership.rowCount !== 1) {
+        throw new TriviaUsageError(
+          "JOB_LEASE_LOST_OR_DISABLED"
+        );
+      }
+
+      if (kind === "TEXT") {
+        const pending = await client.query<{
+          id: number;
+          questionCount: number;
+          generatedContent: string | null;
+          verificationData: string | null;
+        }>(`
+          SELECT
+            "id",
+            "questionCount",
+            "generatedContent",
+            "verificationData"
+          FROM public.trivia_generation_jobs
+          WHERE "scheduleDate" = $1
+            AND "status" IN (
+              'PENDING', 'RETRY', 'RUNNING'
+            )
+            AND "startsAt" > clock_timestamp()
+            AND (
+              "attempts" < "maxAttempts"
+              OR "status" = 'RUNNING'
+            )
+            AND (
+              "id" <> $2
+              OR $3::boolean
+            )
+        `, [
+          usageDate,
+          context.jobId,
+          context.purpose === "OPTIONAL",
+        ]);
+
+        let protectedRequests = 0;
+
+        for (const job of pending.rows) {
+          let verifiedCount = 0;
+          let generated = false;
+
+          try {
+            const content = job.generatedContent
+              ? JSON.parse(job.generatedContent)
+              : null;
+
+            generated =
+              Array.isArray(content?.questions) &&
+              content.questions.length ===
+                job.questionCount;
+
+            if (generated && job.verificationData) {
+              const verifications =
+                JSON.parse(job.verificationData);
+
+              if (Array.isArray(verifications)) {
+                for (
+                  let index = 0;
+                  index < Math.min(
+                    verifications.length,
+                    job.questionCount
+                  );
+                  index++
+                ) {
+                  const item = verifications[index];
+
+                  if (
+                    item?.verified !== true ||
+                    item.questionOrder !== index + 1
+                  ) {
+                    break;
+                  }
+
+                  verifiedCount++;
+                }
+              }
+            }
+          } catch {
+            generated = false;
+            verifiedCount = 0;
+          }
+
+          protectedRequests +=
+            (generated ? 0 : 1) +
+            Math.max(
+              0,
+              job.questionCount - verifiedCount
+            );
+        }
+
+        effectiveLimit = Math.max(
+          0,
+          configuredLimit - protectedRequests
+        );
+      }
+    }
+
     const requestColumn =
       kind === "TEXT"
         ? '"textRequests"'
@@ -169,13 +296,15 @@ export async function reserveTriviaUsage(
           ${requestColumn} AS "requestNumber"
       `, [
         usageDate,
-        configuredLimit,
+        effectiveLimit,
       ]);
 
     if (result.rowCount !== 1) {
       throw new TriviaUsageError(
         kind === "TEXT"
-          ? "DAILY_TEXT_LIMIT_REACHED"
+          ? effectiveLimit < configuredLimit
+            ? "TRIVIA_TEXT_BUDGET_PROTECTED"
+            : "DAILY_TEXT_LIMIT_REACHED"
           : "DAILY_IMAGE_LIMIT_REACHED"
       );
     }

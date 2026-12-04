@@ -1874,7 +1874,7 @@ model TriviaGenerationJob {
   @@check(expression: "(\"format\" = 'SINGLE' AND \"questionCount\" = 1) OR (\"format\" = 'MULTIPLE' AND \"questionCount\" BETWEEN 2 AND 20)", name: "trivia_job_format_count_check")
   @@check(expression: "\"endsAt\" > \"startsAt\"", name: "trivia_job_schedule_check")
   @@check(expression: "\"scheduleSlot\" >= 0", name: "trivia_job_slot_check")
-  @@check(expression: "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"", name: "trivia_job_attempts_check")
+  @@check(expression: "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 6 AND \"attempts\" <= \"maxAttempts\"", name: "trivia_job_attempts_check")
   @@check(expression: "\"settingsRevision\" >= 1", name: "trivia_job_revision_check")
 }
 
