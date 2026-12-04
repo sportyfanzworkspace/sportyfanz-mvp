@@ -15449,3 +15449,281 @@ grid-template-columns: repeat(2, minmax(0, 1fr));
 .sf-trivia-image-credit a:hover {
   color: #f6bd35;
 }
+
+
+/* SPORTYFANZ COMPACT TRIVIA INTERFACE */
+
+.sf-trivia-compact-card {
+  position: relative;
+  min-width: 0;
+  padding: 16px !important;
+  margin-top: 12px !important;
+  border-radius: 14px;
+}
+
+.sf-trivia-compact-card h2,
+.sf-trivia-compact-card h3 {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.sf-trivia-compact-card h2 {
+  font-size: clamp(17px, 2vw, 21px);
+  margin-top: 10px;
+}
+
+.sf-trivia-compact-timer {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 8px;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px 9px !important;
+  margin: 0 !important;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown-header {
+  gap: 6px;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown-copy {
+  gap: 2px;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown-copy strong {
+  font-size: 14px !important;
+  line-height: 1.2;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown-copy span {
+  font-size: 10px;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown-header > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown-track {
+  height: 3px;
+  margin-top: 4px;
+}
+
+.sf-trivia-compact-timer .sf-trivia-countdown p {
+  font-size: 11px;
+  margin: 4px 0 0;
+}
+
+.sf-trivia-reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid rgba(212, 175, 55, .3);
+  border-radius: 7px;
+  background: rgba(212, 175, 55, .09);
+  color: #d4af37;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+.sf-trivia-answer-option {
+  border: 1px solid rgba(148, 163, 184, .4) !important;
+  padding: 12px 14px !important;
+  border-radius: 10px !important;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.sf-trivia-answer-option.is-selected {
+  background: rgba(124, 207, 114, .12);
+  border-color: #7ccf72 !important;
+}
+
+.sf-trivia-answer-option:focus-within {
+  outline: 2px solid #7ccf72;
+  outline-offset: 2px;
+}
+
+.sf-trivia-answer-option input {
+  accent-color: #7ccf72;
+  flex-shrink: 0;
+}
+
+.sf-trivia-answer-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-trivia-answer-option:has(input:disabled) {
+  cursor: default !important;
+}
+
+.sf-trivia-submit-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #7ccf72 !important;
+  color: #062f49 !important;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sf-trivia-submit-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.sf-trivia-submit-button:focus-visible {
+  outline: 2px solid #7ccf72;
+  outline-offset: 3px;
+}
+
+.sf-trivia-compact-card .sf-trivia-quiz-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.sf-trivia-empty {
+  text-align: center;
+  padding: 24px 16px;
+}
+
+@media (max-width: 600px) {
+  .sf-trivia-compact-card {
+    padding: 12px !important;
+  }
+
+  .sf-trivia-answer-option {
+    padding: 11px 12px !important;
+    font-size: 14px;
+  }
+
+  .sf-trivia-compact-card img {
+    max-height: 220px !important;
+  }
+}
+
+/* SPORTYFANZ FINAL TRIVIA CARD LAYOUT */
+
+.sf-trivia-arena-header,
+.sf-trivia-card-header,
+.sf-trivia-question-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sf-trivia-arena-header {
+  margin-bottom: 4px;
+}
+
+.sf-trivia-balance {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7ccf72;
+}
+
+.sf-trivia-card-header {
+  align-items: flex-start;
+  margin: 0 0 8px;
+}
+
+.sf-trivia-card-header > .question-label {
+  flex: 1 1 100px;
+  padding-top: 6px;
+}
+
+.sf-trivia-timing-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.sf-trivia-timing-controls .sf-trivia-compact-timer {
+  margin: 0;
+}
+
+.sf-trivia-timing-controls .sf-trivia-quiz-button {
+  width: auto;
+  margin: 0;
+  min-height: 36px;
+}
+
+.sf-trivia-question-meta {
+  margin: 8px 0 4px;
+}
+
+.sf-trivia-question-meta .question-label {
+  font-size: 11px;
+  margin: 0;
+}
+
+.sf-trivia-question-meta .sf-trivia-reward-chip {
+  margin: 0;
+  font-size: 11px;
+}
+
+.sf-trivia-compact-card img {
+  display: block;
+  margin-top: 8px !important;
+  margin-bottom: 8px !important;
+  max-height: 260px !important;
+}
+
+.sf-trivia-compact-card h2,
+.sf-trivia-compact-card h3 {
+  margin: 8px 0 !important;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.4;
+}
+
+.sf-trivia-quiz-heading,
+.sf-trivia-quiz-question {
+  margin-top: 10px;
+}
+
+.sf-trivia-quiz-heading p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .sf-trivia-card-header {
+    gap: 6px;
+  }
+
+  .sf-trivia-compact-card img {
+    max-height: 200px !important;
+  }
+
+  .sf-trivia-balance {
+    font-size: 11px;
+  }
+
+  .sf-trivia-question-meta {
+    gap: 6px;
+  }
+
+  .sf-trivia-compact-card h2,
+  .sf-trivia-compact-card h3 {
+    font-size: 17px;
+  }
+}

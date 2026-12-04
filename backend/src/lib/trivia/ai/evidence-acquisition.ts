@@ -3,6 +3,10 @@ import "server-only";
 import { randomInt } from "node:crypto";
 
 import {
+  acquireRecentTriviaCandidates,
+} from "./recent-evidence-service";
+
+import {
   retrieveTriviaEvidence,
   type TriviaEvidence,
 } from "./evidence-retriever";
@@ -18,6 +22,8 @@ import type {
 export type SportTriviaEvidence =
   TriviaEvidence & {
     sport: AITriviaSport;
+    evidenceKind?: "RECENT_ARTICLE" | "GENERAL";
+    publishedAt?: string;
   };
 
 const MAX_SPORTS_PER_BATCH = 5;
@@ -25,6 +31,8 @@ const MAX_SOURCE_ATTEMPTS = 10;
 const MAX_PARALLEL_REQUESTS = 3;
 const MAX_EVIDENCE_ITEMS = 5;
 const MAX_TEXT_PER_ITEM = 6000;
+const MAX_RECENT_EVIDENCE_ITEMS = 3;
+const MAX_RECENT_SOURCE_ATTEMPTS = 6;
 
 function shuffle<T>(
   values: readonly T[]
@@ -98,6 +106,87 @@ export async function acquireTriviaEvidence(
   const accepted: SportTriviaEvidence[] = [];
   const seen = new Set<string>();
 
+  // Retrieve recent articles before general sources.
+  // All article URLs still pass through the existing
+  // trusted evidence retrieval and validation service.
+  const recentCandidates =
+    await acquireRecentTriviaCandidates(sports);
+
+  const recentAttempts = recentCandidates.slice(
+    0,
+    MAX_RECENT_SOURCE_ATTEMPTS
+  );
+
+  for (
+    let offset = 0;
+    offset < recentAttempts.length;
+    offset += MAX_PARALLEL_REQUESTS
+  ) {
+    const batch = recentAttempts.slice(
+      offset,
+      offset + MAX_PARALLEL_REQUESTS
+    );
+
+    const results = await Promise.all(
+      batch.map(async candidate => {
+        const evidence = await retrieveTriviaEvidence(
+          candidate.url,
+          candidate.sport
+        );
+
+        if (!evidence) return null;
+
+        const recent: SportTriviaEvidence = {
+          ...evidence,
+          sport: candidate.sport,
+          evidenceKind: "RECENT_ARTICLE",
+          publishedAt: candidate.publishedAt,
+          text: evidence.text.slice(
+            0,
+            MAX_TEXT_PER_ITEM
+          ),
+        };
+
+        return recent;
+      })
+    );
+
+    for (const evidence of results) {
+      if (!evidence) continue;
+      if (seen.has(evidence.url)) continue;
+
+      seen.add(evidence.url);
+      accepted.push(evidence);
+
+      if (
+        accepted.length >= MAX_RECENT_EVIDENCE_ITEMS
+      ) {
+        break;
+      }
+    }
+
+    if (
+      accepted.length >= MAX_RECENT_EVIDENCE_ITEMS
+    ) {
+      break;
+    }
+  }
+
+  const recentEvidenceCount = accepted.length;
+
+  console.info(
+    "[AI Trivia] Recent article retrieval completed",
+    {
+      candidates: recentCandidates.length,
+      acceptedSources: recentEvidenceCount,
+      sports: [
+        ...new Set(
+          accepted.map(item => item.sport)
+        ),
+      ],
+    }
+  );
+
   for (
     let offset = 0;
     offset < candidates.length;
@@ -121,6 +210,7 @@ export async function acquireTriviaEvidence(
         return {
           ...evidence,
           sport: candidate.sport,
+          evidenceKind: "GENERAL" as const,
           text: evidence.text.slice(
             0,
             MAX_TEXT_PER_ITEM
@@ -156,6 +246,9 @@ export async function acquireTriviaEvidence(
     {
       requestedSports: selected.length,
       acceptedSources: accepted.length,
+      recentSources: recentEvidenceCount,
+      generalSources:
+        accepted.length - recentEvidenceCount,
       availableSports: [
         ...new Set(
           accepted.map(item => item.sport)

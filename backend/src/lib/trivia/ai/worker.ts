@@ -196,6 +196,12 @@ export async function runTriviaWorker() {
     console.warn("[AI Trivia] Job interrupted", {
       jobId: job.id,
       code,
+      httpStatus:
+        error instanceof Error &&
+        "httpStatus" in error &&
+        typeof error.httpStatus === "number"
+          ? error.httpStatus
+          : undefined,
       retryable,
       recorded,
     });

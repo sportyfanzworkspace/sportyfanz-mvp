@@ -245,6 +245,14 @@ async function generateTriviaJSONInternal(
   }
 
   if (!response.ok) {
+    console.warn("[AI Trivia] Gemini HTTP request failed", {
+      httpStatus: response.status,
+      retryable:
+        response.status === 408 ||
+        response.status === 429 ||
+        response.status >= 500,
+    });
+
     await response.body?.cancel().catch(() => {});
 
     if (

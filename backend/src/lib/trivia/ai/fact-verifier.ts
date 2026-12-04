@@ -57,7 +57,8 @@ export function assessTriviaVerification(
   if (
     result.verdict !== "SUPPORTED" ||
     result.exactlyOneCorrect !== true ||
-    result.explanationSupported !== true
+    result.explanationSupported !== true ||
+    result.eventContextSupported !== true
   ) {
     return reject(
       "INSUFFICIENT_FACTUAL_SUPPORT"
@@ -178,11 +179,54 @@ Return SUPPORTED only if:
 - The question is clear and unambiguous.
 - The relevant dates and competitions match.
 
+ADDITIONAL EVENT VERIFICATION:
+
+For questions concerning match results, sporting
+performances or tournament outcomes:
+
+- Confirm that the event actually took place.
+- Confirm that the result is final, not predicted
+  or provisional.
+- Verify the teams, players, competition and
+  event date where relevant.
+- Verify any final score, goalscorer, wickets,
+  winner or completed player statistics used.
+- Do not confuse an article publication date
+  with the actual event date.
+- Reject questions that depend on ambiguous
+  relative dates such as yesterday or last night.
+- Reject unsupported claims that an event is recent.
+- Do not treat previews, rumours or ongoing
+  live scores as confirmed final results.
+
+Set eventContextSupported to true only when
+all applicable event details are supported.
+
+For historical facts, sporting rules and other
+non-match questions, set eventContextSupported
+to true when their applicable context is supported.
+
 If any requirement is uncertain, return
 INSUFFICIENT or CONTRADICTED.
 
-For every citation, copy a short exact quote
-from the supplied reference text.
+For every citation, copy a continuous verbatim
+passage directly from one supplied reference text.
+
+Each quotation must:
+- Contain between 20 and 1000 characters.
+- Preserve the original wording and punctuation.
+- Be an exact substring of the supplied text.
+- Directly support the relevant factual claim.
+- Use the exact associated source URL.
+
+Do not paraphrase, translate, combine separate
+sentences, insert ellipses or reconstruct quotations.
+
+Before returning SUPPORTED, confirm that every
+quotation can be located in its supplied source.
+
+If exact supporting evidence is unavailable,
+return INSUFFICIENT.
 
 Never invent citations or source URLs.
 
@@ -208,6 +252,7 @@ Return structured JSON only.
         "correctOption",
         "exactlyOneCorrect",
         "explanationSupported",
+        "eventContextSupported",
         "citations",
       ],
 
@@ -231,6 +276,10 @@ Return structured JSON only.
         },
 
         explanationSupported: {
+          type: "BOOLEAN",
+        },
+
+        eventContextSupported: {
           type: "BOOLEAN",
         },
 

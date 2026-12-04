@@ -25,6 +25,12 @@ import type {
 } from "./types";
 
 const TOPICS = [
+  "Recently concluded matches and verified results",
+  "Recent goalscorers and decisive performances",
+  "Recent tournament results",
+  "Recent sporting achievements",
+  "Confirmed final match statistics",
+  "Recent championship winners",
   "Historical tournaments",
   "Official rules and scoring",
   "Famous sporting achievements",
@@ -240,6 +246,9 @@ ${request.format}
 QUESTION COUNT:
 ${request.questionCount}
 
+CURRENT REFERENCE TIME (UTC):
+${new Date().toISOString()}
+
 QUESTION ASSIGNMENTS:
 ${JSON.stringify(assignments)}
 
@@ -252,10 +261,45 @@ EDITORIAL RULES:
 5. Make incorrect options plausible but unambiguously wrong.
 6. Avoid trick questions and subjective opinions.
 7. Avoid all-of-the-above and none-of-the-above answers.
-8. Prefer established historical facts and official rules.
-9. Avoid current standings, transfers, injuries,
+8. Prioritise verified recent sporting events,
+   recently concluded matches and confirmed results.
+   Prefer matches completed within the last 24 hours,
+   followed by matches completed within the last 48 hours.
+   Use verified events from the last seven days as fallback.
+
+   Editorial content targets across generated questions:
+   - 40 percent completed recent matches and results.
+   - 25 percent sports history and historical achievements.
+   - 20 percent confirmed trending sports news.
+   - 15 percent official rules and scoring.
+
+   These are flexible editorial targets, not permission
+   to invent facts or force unsupported questions.
+
+   For a five-question quiz, aim for two recent-match
+   questions when suitable evidence is available.
+
+   For single-question Trivia, favour recent match facts
+   when suitable evidence is supplied.
+
+   A recent article does not necessarily describe
+   a recent completed match. Verify the actual event date.
+
+   Upcoming competitions, announced innovations,
+   previews and athlete comeback announcements must
+   not be counted as completed recent-match results.
+9. Avoid unconfirmed transfers, injuries,
    predictions, live scores and changing statistics.
+   Confirmed final scores, completed match statistics,
+   goalscorers and verified player performances are allowed.
+   Recent news must describe confirmed facts,
+   not speculation or future outcomes.
 10. Specify the year, event or competition where necessary.
+    Recent-match questions must identify the match,
+    competition and actual event date sufficiently
+    to establish one unambiguous correct answer.
+    Never use relative dates such as yesterday
+    or last night in published questions.
 11. Do not invent records, athletes, statistics or events.
 12. Supply a concise explanation of the correct answer.
 13. Do not refer to option letters in explanations.
@@ -270,6 +314,15 @@ EDITORIAL RULES:
     Do not use outside knowledge to fill gaps.
 16. Do not generate rewards, countdowns or deadlines.
 17. Do not include HTML or Markdown.
+18. Suggested topics are editorial guidance only.
+    The returned topic must accurately describe
+    the actual question and its supporting evidence.
+    Do not force an unrelated suggested topic.
+19. Prefer stable article-specific references when
+    available rather than changing website homepages.
+20. Avoid questions about future outcomes.
+    Confirmed announcements may be used only as
+    confirmed news, with precise wording.
 
 IMAGE RULES:
 
@@ -289,6 +342,8 @@ IMAGE RULES:
 - Never select an entity that matches any of
   the four answer options.
 
+- A city or country is not a stadium name.
+- Use STADIUM only for an explicitly named venue.
 - If the subject is ambiguous or could reveal
   the answer, use GENERAL_SPORT with the sport name.
 
@@ -318,6 +373,39 @@ advertisements, speculation, predictions,
 incomplete headlines or unsupported statements.
 
 Do not use changing statistics or future events.
+Completed match statistics and confirmed final results
+are permitted when directly supported by the evidence.
+Do not assume an article publication date is the match date.
+Never invent recent results to satisfy a content target.
+When recent evidence is unavailable, use verified
+historical facts or official sporting rules.
+
+RECENT MATCH EVIDENCE POLICY:
+
+- Evidence marked RECENT_ARTICLE is a candidate source
+  for recent sporting events, not proof of a recent result.
+- Use publishedAt only to assess article freshness.
+- Establish the actual event date from the article text.
+- Prioritise completed events within the last 24 hours,
+  followed by completed events within the last seven days.
+- Do not describe historical events as recent merely
+  because an article was published recently.
+- Reject previews, predictions, rumours and live reports
+  that do not establish a confirmed final outcome.
+- Use confirmed winners, final scores, goalscorers,
+  wickets, completed player statistics and tournament results.
+- Include sufficient match, competition and date context
+  to make the question independently understandable.
+- Prefer approximately 40 percent recent-match questions
+  across generated content when reliable evidence permits.
+- For single-question activities, prioritise recent
+  match evidence whenever it supports a suitable question.
+- Do not force a recent-match question when evidence
+  is incomplete, ambiguous or unavailable.
+- Maintain variety across supported sports.
+- Never infer missing match statistics or results.
+- Every correct answer must remain directly supported
+  by the supplied trusted evidence.
 
 ${JSON.stringify(evidence)}
 

@@ -928,42 +928,36 @@ function renderTriviaCountdown(
   const canStart =
     !completed &&
     activity.durationSeconds !== null &&
-    (
-      status === "NOT_STARTED" ||
-      participationAuth === "guest"
-    );
+    participationAuth === "authenticated" &&
+    status === "NOT_STARTED";
 
   return (
-    <>
-      <TriviaCountdown
-        status={status}
-        durationSeconds={activity.durationSeconds}
-        clock={activity.clock}
-      />
+    <div className="sf-trivia-timing-controls">
+      <div className="sf-trivia-compact-timer">
+        <TriviaCountdown
+          status={status}
+          durationSeconds={activity.durationSeconds}
+          clock={activity.clock}
+        />
+      </div>
 
       {canStart && (
         <button
           type="button"
           className="sf-trivia-quiz-button"
-          disabled={
-            startingTriviaKey !== null ||
-            participationAuth === "checking" ||
-            participationAuth === "error"
-          }
+          disabled={startingTriviaKey !== null}
           onClick={() =>
             void startTriviaActivity(kind, id)
           }
         >
           {startingTriviaKey === key
             ? "Starting..."
-            : participationAuth === "guest"
-              ? "Sign in to Start"
-              : kind === "QUESTION"
-                ? "Start Trivia"
-                : "Start Quiz"}
+            : kind === "QUESTION"
+              ? "Start Trivia"
+              : "Start Quiz"}
         </button>
       )}
-    </>
+    </div>
   );
 }
 
@@ -2867,11 +2861,20 @@ async function handleTriviaAnswer(questionId: number) {
           {activeTab === "trivia" && (
   <>
     <section className="question-block sf-participation-intro">
-      <span className="question-label">
-        TRIVIA ARENA
-      </span>
+      <div className="sf-trivia-arena-header">
+        <span className="question-label">
+          TRIVIA ARENA
+        </span>
 
-      <h2>Choose a quiz and test your knowledge.</h2>
+        {participationAuth === "authenticated" &&
+          triviaData?.balance != null && (
+            <span className="sf-trivia-balance">
+              Balance: {formatPoints(triviaData.balance)} Fan Points
+            </span>
+          )}
+      </div>
+
+
 
       {triviaQuizzesLoading ? (
         <p>Loading available quizzes...</p>
@@ -2985,13 +2988,13 @@ async function handleTriviaAnswer(questionId: number) {
           ))}
         </div>
       ) : (
-        <p>No active quizzes. Check back soon.</p>
+        null
       )}
 
     </section>
 
     {selectedTriviaQuiz && (
-      <section className="question-block" style={{ marginTop: 20 }}>
+      <section className="question-block sf-trivia-compact-card" style={{ marginTop: 12 }}>
         <button
           type="button"
           onClick={() => {
@@ -3003,22 +3006,25 @@ async function handleTriviaAnswer(questionId: number) {
           Back to Quizzes
         </button>
 
-        <div style={{ marginTop: 20 }}>
+        <div className="sf-trivia-card-header">
           <span className="question-label">
-            CONTINUOUS QUIZ QUESTION
+            CONTINUOUS QUIZ
           </span>
+
+          {renderTriviaCountdown(
+            "QUIZ",
+            selectedTriviaQuiz.quiz.id,
+            selectedTriviaQuiz.quiz,
+            Boolean(selectedTriviaQuiz.progress?.isCompleted)
+          )}
+        </div>
+
+        <div className="sf-trivia-quiz-heading">
           <h2>{selectedTriviaQuiz.quiz.title}</h2>
           {selectedTriviaQuiz.quiz.description && (
             <p>{selectedTriviaQuiz.quiz.description}</p>
           )}
         </div>
-
-        {renderTriviaCountdown(
-          "QUIZ",
-          selectedTriviaQuiz.quiz.id,
-          selectedTriviaQuiz.quiz,
-          Boolean(selectedTriviaQuiz.progress?.isCompleted)
-        )}
 
         {quizQuestionIndex >= selectedTriviaQuiz.questions.length ? (
           <div style={{ marginTop: 20 }}>
@@ -3050,15 +3056,7 @@ async function handleTriviaAnswer(questionId: number) {
               selectedTriviaQuiz.questions[quizQuestionIndex];
 
             return (
-              <div style={{ marginTop: 20 }}>
-                <span className="question-label">
-                  QUESTION {quizQuestionIndex + 1} OF{" "}
-                  {selectedTriviaQuiz.questions.length}
-                </span>
-
-                <h3 style={{ marginTop: 12 }}>
-                  {question.question}
-                </h3>
+              <div className="sf-trivia-quiz-question">
 
                 {question.imageUrl && (
                   <img
@@ -3081,29 +3079,29 @@ async function handleTriviaAnswer(questionId: number) {
                   />
                 )}
 
-                <p style={{ marginTop: 12 }}>
-                  {selectedTriviaQuiz.quiz.rewardMode ===
-                  "PROPORTIONAL" ? (
-                    <>
-                      Earn up to{" "}
-                      {formatPoints(
-                        selectedTriviaQuiz.quiz.maxPoints
-                      )}{" "}
-                      Fan Points for this entire quiz.
-                      Rewards are proportional to your
-                      correct answers.
-                    </>
-                  ) : (
-                    <>
-                      Earn {formatPoints(question.pointsReward)}{" "}
-                      Fan Points for a correct answer.
-                    </>
-                  )}
-                </p>
+                <div className="sf-trivia-question-meta">
+                  <span className="question-label">
+                    QUESTION {quizQuestionIndex + 1} OF{" "}
+                    {selectedTriviaQuiz.questions.length}
+                  </span>
+
+                  <div className="sf-trivia-reward-chip">
+                    ★ {selectedTriviaQuiz.quiz.rewardMode === "PROPORTIONAL"
+                      ? `Up to ${formatPoints(selectedTriviaQuiz.quiz.maxPoints)} Fan Points / quiz`
+                      : `${formatPoints(question.pointsReward)} Fan Points`}
+                  </div>
+                </div>
+
+                <h3>{question.question}</h3>
 
                 <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
                   {question.options.map((option) => (
                     <label
+                      className={`sf-trivia-answer-option ${
+                        triviaAnswers[question.id] === option.value
+                          ? "is-selected"
+                          : ""
+                      }`}
                       key={option.value}
                       style={{
                         display: "flex",
@@ -3208,7 +3206,7 @@ async function handleTriviaAnswer(questionId: number) {
                   </p>
                 ) : (
                   <button
-                    type="button"
+                    type="button" className="sf-trivia-submit-button"
                     disabled={
                       !triviaAnswers[question.id] ||
                       triviaSubmittingId !== null ||
@@ -3264,25 +3262,6 @@ async function handleTriviaAnswer(questionId: number) {
       </section>
     )}
 
-    <div className="question-block sf-participation-intro">
-      <span className="question-label">
-        SPORTY TRIVIA
-      </span>
-
-      <h2>Answer correctly to earn Fan Points.</h2>
-      <small>One attempt per question.</small>
-
-      {participationAuth === "authenticated" &&
-        triviaData?.balance != null && (
-          <p>
-            <strong>
-              Your balance:{" "}
-              {formatPoints(triviaData.balance)} Fan Points
-            </strong>
-          </p>
-        )}
-    </div>
-
     {triviaLoading ? (
       <div
         style={{
@@ -3296,23 +3275,22 @@ async function handleTriviaAnswer(questionId: number) {
     ) : triviaData?.questions.length ? (
       triviaData.questions.map((question, index) => (
         <div
-          className="question-block"
-          key={question.id}
+          className="question-block sf-trivia-compact-card"
+        key={question.id}
           style={{ marginTop: "20px" }}
         >
-          <span className="question-label">
-            QUESTION {index + 1} OF{" "}
-            {triviaData.questions.length}
-          </span>
+          <div className="sf-trivia-card-header">
+            <span className="question-label">
+              SPORTY TRIVIA
+            </span>
 
-          <h2>{question.question}</h2>
-
-          {renderTriviaCountdown(
-            "QUESTION",
-            question.id,
-            question,
-            Boolean(triviaResults[question.id])
-          )}
+            {renderTriviaCountdown(
+              "QUESTION",
+              question.id,
+              question,
+              Boolean(triviaResults[question.id])
+            )}
+          </div>
 
           {question.imageUrl && (
             <img
@@ -3337,10 +3315,18 @@ async function handleTriviaAnswer(questionId: number) {
             />
           )}
 
-          <p>
-            Earn {formatPoints(question.pointsReward)}{" "}
-            Fan Points for a correct answer.
-          </p>
+          <div className="sf-trivia-question-meta">
+            <span className="question-label">
+              QUESTION {index + 1} OF{" "}
+              {triviaData.questions.length}
+            </span>
+
+            <div className="sf-trivia-reward-chip">
+              ★ {formatPoints(question.pointsReward)} Fan Points
+            </div>
+          </div>
+
+          <h2>{question.question}</h2>
 
           <div
             style={{
@@ -3351,7 +3337,12 @@ async function handleTriviaAnswer(questionId: number) {
           >
             {question.options.map((option) => (
               <label
-                key={option.value}
+                      className={`sf-trivia-answer-option ${
+                        triviaAnswers[question.id] === option.value
+                          ? "is-selected"
+                          : ""
+                      }`}
+                      key={option.value}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -3461,7 +3452,7 @@ async function handleTriviaAnswer(questionId: number) {
             </div>
           ) : (
             <button
-              type="button"
+              type="button" className="sf-trivia-submit-button"
               disabled={
                 !triviaAnswers[question.id] ||
                 triviaSubmittingId !== null ||
@@ -3482,20 +3473,15 @@ async function handleTriviaAnswer(questionId: number) {
         </div>
       ))
     ) : (
-      <div className="question-block">
-        <span className="question-label">
-          SPORTY TRIVIA
-        </span>
-
-        <h2>You’re all caught up!</h2>
-
-        <p>
-          You have answered all currently available
-          Trivia questions, or there are no active
-          questions yet. Check back when new questions
-          are available.
-        </p>
-      </div>
+      !triviaQuizzesLoading &&
+      triviaQuizzes.length === 0 &&
+      !selectedTriviaQuiz ? (
+        <div className="question-block sf-trivia-empty">
+          <h2>You’re all caught up!</h2>
+          <p>No available Trivia questions or quizzes.
+            Check back soon.</p>
+        </div>
+      ) : null
     )}
    </>
  )}
