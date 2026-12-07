@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0ab354a46c172136a1e905f185703f85687b99f5bb672c9a122da9d76483532e'>;
+  StorageHashBase<'34103dbe4cfd345db9fcd1d91c858927108d93dcaacc1317de2d11f05aa96ea0'>;
 export type ExecutionHash =
-  ExecutionHashBase<'cae02a61e4196fdd36efc7db41521a622b7ba5d23d7d87851cac1048d8e36fe7'>;
+  ExecutionHashBase<'b7b92e723bbe5a554e9db10eac571b1874443b07444c32c35024ef87e9189f06'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -804,6 +804,13 @@ export type FieldOutputTypes = {
       readonly textTokens: CodecTypes['pg/int4@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly PollAutomationWorkerLease: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly lockToken: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly workerKey: CodecTypes['pg/text@1']['output'];
     };
     readonly PollContentVerification: {
       readonly contentFingerprint: CodecTypes['pg/text@1']['output'];
@@ -1743,6 +1750,13 @@ export type FieldInputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly usageDate: CodecTypes['pg/text@1']['input'];
     };
+    readonly PollAutomationWorkerLease: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly lockToken: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly workerKey: CodecTypes['pg/text@1']['input'];
+    };
     readonly PollContentVerification: {
       readonly contentFingerprint: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -2659,6 +2673,13 @@ export type StorageColumnTypes = {
       readonly textTokens: CodecTypes['pg/int4@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly poll_automation_worker_leases: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly lockToken: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly workerKey: CodecTypes['pg/text@1']['output'];
     };
     readonly poll_content_verifications: {
       readonly contentFingerprint: CodecTypes['pg/text@1']['output'];
@@ -3597,6 +3618,13 @@ export type StorageColumnInputTypes = {
       readonly textTokens: CodecTypes['pg/int4@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly usageDate: CodecTypes['pg/text@1']['input'];
+    };
+    readonly poll_automation_worker_leases: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly lockToken: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly workerKey: CodecTypes['pg/text@1']['input'];
     };
     readonly poll_content_verifications: {
       readonly contentFingerprint: CodecTypes['pg/text@1']['input'];
@@ -4680,6 +4708,14 @@ export namespace Models {
     usageDate: CodecTypes['pg/text@1']['output'];
     readonly [RelationKeys]?: never;
   };
+  export type public_PollAutomationWorkerLease = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    lockToken: CodecTypes['pg/text@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    workerKey: CodecTypes['pg/text@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_PollContentVerification = {
     contentFingerprint: CodecTypes['pg/text@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -5248,6 +5284,7 @@ export declare const models: {
     PollAutomationRequestSuccess: Models.public_PollAutomationRequestSuccess;
     PollAutomationSettings: Models.public_PollAutomationSettings;
     PollAutomationUsage: Models.public_PollAutomationUsage;
+    PollAutomationWorkerLease: Models.public_PollAutomationWorkerLease;
     PollContentVerification: Models.public_PollContentVerification;
     PollEventCandidate: Models.public_PollEventCandidate;
     PollGenerationJob: Models.public_PollGenerationJob;
@@ -9497,6 +9534,47 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly poll_automation_worker_leases: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly lockExpiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly lockToken: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly workerKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['workerKey'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'poll_automation_worker_leases_lockExpiresAt_idx_146ec41e';
+                  readonly prefix: 'poll_automation_worker_leases_lockExpiresAt_idx';
+                  readonly columns: readonly ['lockExpiresAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly poll_content_verifications: {
               columns: {
                 readonly contentFingerprint: {
@@ -12993,6 +13071,10 @@ type ContractBase = Omit<
     readonly poll_automation_usage: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PollAutomationUsage';
+    };
+    readonly poll_automation_worker_leases: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollAutomationWorkerLease';
     };
     readonly poll_content_verifications: {
       readonly namespace: 'public' & NamespaceId;
@@ -16921,6 +17003,51 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly PollAutomationWorkerLease: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly lockExpiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly lockToken: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly workerKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'poll_automation_worker_leases';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly lockExpiresAt: { readonly column: 'lockExpiresAt' };
+                readonly lockToken: { readonly column: 'lockToken' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly workerKey: { readonly column: 'workerKey' };
+              };
+            };
+          };
           readonly PollContentVerification: {
             readonly fields: {
               readonly contentFingerprint: {
@@ -20513,6 +20640,15 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'poll_automation_usage';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'poll_automation_worker_leases';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

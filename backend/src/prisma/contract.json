@@ -156,6 +156,10 @@
       "model": "PollAutomationUsage",
       "namespace": "public"
     },
+    "poll_automation_worker_leases": {
+      "model": "PollAutomationWorkerLease",
+      "namespace": "public"
+    },
     "poll_content_verifications": {
       "model": "PollContentVerification",
       "namespace": "public"
@@ -7298,6 +7302,67 @@
               },
               "namespaceId": "public",
               "table": "poll_automation_usage"
+            }
+          },
+          "PollAutomationWorkerLease": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "lockExpiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "lockToken": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "workerKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "lockExpiresAt": {
+                  "column": "lockExpiresAt"
+                },
+                "lockToken": {
+                  "column": "lockToken"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "workerKey": {
+                  "column": "workerKey"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_automation_worker_leases"
             }
           },
           "PollContentVerification": {
@@ -17713,6 +17778,56 @@
               },
               "uniques": []
             },
+            "poll_automation_worker_leases": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "lockExpiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "lockToken": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "workerKey": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "lockExpiresAt"
+                  ],
+                  "name": "poll_automation_worker_leases_lockExpiresAt_idx_146ec41e",
+                  "prefix": "poll_automation_worker_leases_lockExpiresAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "workerKey"
+                ]
+              },
+              "uniques": []
+            },
             "poll_content_verifications": {
               "columns": {
                 "contentFingerprint": {
@@ -20486,8 +20601,8 @@
                   "prefix": "trivia_generation_jobs_status_check"
                 },
                 {
-                  "expression": "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"",
-                  "name": "trivia_job_attempts_check_82fd4534",
+                  "expression": "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 6 AND \"attempts\" <= \"maxAttempts\"",
+                  "name": "trivia_job_attempts_check_dee23fe1",
                   "prefix": "trivia_job_attempts_check"
                 },
                 {
@@ -22228,10 +22343,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0ab354a46c172136a1e905f185703f85687b99f5bb672c9a122da9d76483532e"
+    "storageHash": "34103dbe4cfd345db9fcd1d91c858927108d93dcaacc1317de2d11f05aa96ea0"
   },
   "execution": {
-    "executionHash": "cae02a61e4196fdd36efc7db41521a622b7ba5d23d7d87851cac1048d8e36fe7",
+    "executionHash": "b7b92e723bbe5a554e9db10eac571b1874443b07444c32c35024ef87e9189f06",
     "mutations": {
       "defaults": [
         {
@@ -22545,6 +22660,21 @@
           },
           "ref": {
             "entry": "poll_automation_usage",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "poll_automation_worker_leases",
             "field": "updatedAt",
             "namespace": "public"
           }
