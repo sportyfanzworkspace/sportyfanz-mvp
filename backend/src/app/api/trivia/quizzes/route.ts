@@ -152,12 +152,16 @@ export async function GET() {
           rewardMode: aiReward
             ? "PROPORTIONAL"
             : "PER_QUESTION",
-          maxPoints: aiReward?.maximumReward ??
-            quizQuestions.reduce(
-              (sum, question) =>
-                sum + question.pointsReward,
-              0
-            ),
+          maxPoints: userId
+            ? (
+                aiReward?.maximumReward ??
+                quizQuestions.reduce(
+                  (sum, question) =>
+                    sum + question.pointsReward,
+                  0
+                )
+              )
+            : null,
           completedCount: userId
             ? completedQuestions.length
             : null,

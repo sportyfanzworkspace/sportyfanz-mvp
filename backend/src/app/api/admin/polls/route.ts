@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/admin/require-admin";
 import { db } from "@/lib/prisma";
 
+import {
+  getAdminPollStatistics,
+} from "@/lib/polls/admin-poll-statistics";
+
+
 const STATUSES = ["DRAFT", "ACTIVE"] as const;
 
 function parseScheduleDate(
@@ -22,116 +27,38 @@ function parseScheduleDate(
 
 export async function GET() {
   try {
-    const auth = await requirePermission("polls:manage");
+    const auth =
+      await requirePermission("polls:manage");
 
-    if (!auth.authorized) return auth.response;
-
-    // Automatically close active polls whose deadlines have passed.
-    const activePolls = await db.orm.public.Poll
-      .where({ status: "ACTIVE" })
-      .all();
-
-    const now = Date.now();
-
-    for (const poll of activePolls) {
-      if (
-        poll.endsAt &&
-        new Date(poll.endsAt).getTime() <= now
-      ) {
-        await db.orm.public.Poll
-          .where({ id: poll.id })
-          .update({ status: "CLOSED" });
-      }
+    if (!auth.authorized) {
+      return auth.response;
     }
 
-    const [polls, options, votes] = await Promise.all([
-      db.orm.public.Poll.all(),
-      db.orm.public.PollOption.all(),
-      db.orm.public.PollVote.all(),
-    ]);
-
-    const items = polls
-      .map((poll) => {
-        const pollOptions = options.filter(
-          (option) => option.pollId === poll.id
-        );
-
-        const pollVotes = votes.filter(
-          (vote) => vote.pollId === poll.id
-        );
-
-        const startsAt = poll.startsAt
-          ? new Date(poll.startsAt).getTime()
-          : null;
-
-        const endsAt = poll.endsAt
-          ? new Date(poll.endsAt).getTime()
-          : null;
-
-        let scheduleStatus: string = poll.status;
-
-        if (
-          poll.status === "ACTIVE" &&
-          startsAt !== null &&
-          startsAt > now
-        ) {
-          scheduleStatus = "SCHEDULED";
-        }
-
-        return {
-          id: poll.id,
-          question: poll.question,
-          description: poll.description,
-          imageUrl: poll.imageUrl,
-          status: poll.status,
-          scheduleStatus,
-          pointsReward: poll.pointsReward,
-          startsAt: poll.startsAt,
-          endsAt: poll.endsAt,
-          createdAt: poll.createdAt,
-          totalVotes: pollVotes.length,
-          options: pollOptions.map((option) => {
-            const count = pollVotes.filter(
-              (vote) => vote.optionId === option.id
-            ).length;
-
-            return {
-              id: option.id,
-              label: option.label,
-              votes: count,
-              percentage:
-                pollVotes.length > 0
-                  ? Math.round((count / pollVotes.length) * 100)
-                  : 0,
-            };
-          }),
-        };
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() -
-          new Date(a.createdAt).getTime()
-      );
-
-    return NextResponse.json({
-      success: true,
-      polls: items,
-      summary: {
-        totalPolls: items.length,
-        activePolls: items.filter(
-          (poll) => poll.status === "ACTIVE"
-        ).length,
-        totalVotes: votes.length,
-        draftPolls: items.filter(
-          (poll) => poll.status === "DRAFT"
-        ).length,
-      },
-    });
-  } catch (error) {
-    console.error("Admin polls list failed:", error);
+    const result =
+      await getAdminPollStatistics();
 
     return NextResponse.json(
-      { error: "Unable to load Polls Management data." },
+      {
+        success: true,
+        ...result,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+
+  } catch {
+    console.error(
+      "Admin polls statistics failed."
+    );
+
+    return NextResponse.json(
+      {
+        error:
+          "Unable to load Polls Management data.",
+      },
       { status: 500 }
     );
   }

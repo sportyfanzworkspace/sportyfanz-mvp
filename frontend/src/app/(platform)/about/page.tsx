@@ -59,9 +59,9 @@ const features = [
     icon: Gift,
     href: "/rewards",
     buttonText: "Explore Rewards",
-    title: "Earn Fan Points",
+    title: "Explore Fan Activities",
     description:
-      "Registered fans can earn points through eligible activities and explore available rewards.",
+      "Discover exciting sports activities and become part of the SportyFanz community.",
   },
   {
     icon: Crown,

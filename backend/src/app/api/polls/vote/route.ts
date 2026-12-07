@@ -5,8 +5,6 @@ import { getCurrentUserId } from "@/lib/auth";
 import { cookies } from "next/headers";
 import {
   GUEST_POLL_COOKIE,
-  createGuestPollToken,
-  guestPollCookieOptions,
   hashGuestPollToken,
   isValidGuestPollToken,
 } from "@/lib/guest-poll-vote";
@@ -43,42 +41,56 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!userId) {
-      const origin = request.headers.get("origin");
-      const allowedOrigins = new Set([
-        "https://sportyfanz.com",
-        "https://www.sportyfanz.com",
-        ...(process.env.NODE_ENV !== "production"
-          ? [
-              "http://localhost:3000",
-              "http://127.0.0.1:3000",
-            ]
-          : []),
-        ...(process.env.CORS_ALLOWED_ORIGINS ?? "")
-          .split(",")
-          .map((value) => value.trim().replace(/\/+$/, ""))
-          .filter(Boolean),
-      ]);
+    const origin = request.headers.get("origin");
+    const allowedOrigins = new Set([
+      "https://sportyfanz.com",
+      "https://www.sportyfanz.com",
+      ...(process.env.NODE_ENV !== "production"
+        ? [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+          ]
+        : []),
+      ...(process.env.CORS_ALLOWED_ORIGINS ?? "")
+        .split(",")
+        .map((value) => value.trim().replace(/\/+$/, ""))
+        .filter(Boolean),
+    ]);
 
-      if (!origin || !allowedOrigins.has(origin)) {
+    if (!origin || !allowedOrigins.has(origin)) {
+      return NextResponse.json(
+        { error: "Voting request origin is not allowed." },
+        { status: 403 }
+      );
+    }
+
+    const cookieStore = await cookies();
+
+    const existingToken =
+      cookieStore.get(GUEST_POLL_COOKIE)?.value;
+
+    const existingGuestTokenHash =
+      isValidGuestPollToken(existingToken)
+        ? hashGuestPollToken(existingToken)
+        : null;
+
+    if (!userId) {
+      if (!existingGuestTokenHash) {
         return NextResponse.json(
-          { error: "Voting request origin is not allowed." },
-          { status: 403 }
+          {
+            error: "Please refresh the polls before voting.",
+            code: "GUEST_POLL_IDENTITY_REQUIRED",
+          },
+          {
+            status: 409,
+            headers: {
+              "Cache-Control": "private, no-store",
+            },
+          }
         );
       }
 
-      const cookieStore = await cookies();
-      const existingToken =
-        cookieStore.get(GUEST_POLL_COOKIE)?.value;
-
-      const hasValidToken =
-        isValidGuestPollToken(existingToken);
-
-      const token = hasValidToken
-        ? existingToken
-        : createGuestPollToken();
-
-      const guestTokenHash = hashGuestPollToken(token);
+      const guestTokenHash = existingGuestTokenHash;
 
       await db.transaction(async (tx) => {
         const poll = await tx.orm.public.Poll
@@ -133,14 +145,6 @@ export async function POST(request: Request) {
         isGuestVote: true,
       });
 
-      if (!hasValidToken) {
-        response.cookies.set(
-          GUEST_POLL_COOKIE,
-          token,
-          guestPollCookieOptions()
-        );
-      }
-
       return response;
     }
 
@@ -192,6 +196,20 @@ export async function POST(request: Request) {
 
       if (existingVote) {
         throw new Error("ALREADY_VOTED");
+      }
+
+      if (existingGuestTokenHash) {
+        const previousGuestVote =
+          await tx.orm.public.GuestPollVote
+            .where({
+              pollId,
+              guestTokenHash: existingGuestTokenHash,
+            })
+            .first();
+
+        if (previousGuestVote) {
+          throw new Error("ALREADY_VOTED");
+        }
       }
 
       // Create the vote first. The database's unique constraint

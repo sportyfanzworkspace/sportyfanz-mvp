@@ -4,7 +4,6 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
-  CircleDollarSign,
   Gift,
   Package,
   Plus,
@@ -125,55 +124,6 @@ export function PanelTitle({
 // ======================================================
 // FAN KINGDOM CARD
 // ======================================================
-
-export function FanKingdomCard() {
-  return (
-    <div className="fan-kingdom-card">
-
-      <div className="kingdom-card-header">
-
-        <div className="sf-avatar large">
-          E
-        </div>
-
-        <div>
-          <span>Fan Kingdom</span>
-          <strong>Esther</strong>
-        </div>
-
-        <ChevronDown size={16} />
-
-      </div>
-
-      <div className="kingdom-card-stats">
-
-        <div>
-          <span>Fan Score</span>
-          <strong>12,840</strong>
-        </div>
-
-        <div>
-          <span>Sports IQ</span>
-          <strong>87</strong>
-        </div>
-
-        <div className="add-score">
-          <Plus size={17} />
-        </div>
-
-      </div>
-
-      <Link
-        className="kingdom-card-link"
-        href="/kingdom"
-      >
-        View My Kingdom
-      </Link>
-
-    </div>
-  );
-}
-
 
 // ======================================================
 // MATCH CARD
@@ -435,113 +385,5 @@ export function FanMessage({
 
 
 // ======================================================
-// REWARDS BALANCE
-// ======================================================
-
-export function RewardsBalance() {
-  return (
-    <div className="rewards-balance">
-
-      <div>
-        <span>
-          AVAILABLE SPORTY POINTS
-        </span>
-
-        <strong>
-          12,840
-        </strong>
-
-        <small>
-          +420 this week
-        </small>
-      </div>
-
-      <div className="balance-icon">
-        <CircleDollarSign size={35} />
-      </div>
-
-    </div>
-  );
-}
-
-
-// ======================================================
 // REWARD CARDS
 // ======================================================
-
-export function RewardCards() {
-  const rewards = [
-    {
-      icon: Ticket,
-      title: "Match Ticket",
-      desc: "Arsenal vs Chelsea",
-      points: "5,000 pts",
-    },
-
-    {
-      icon: Package,
-      title: "Data Bundle",
-      desc: "1GB • MTN",
-      points: "2,000 pts",
-    },
-
-    {
-      icon: ShoppingBag,
-      title: "Merchandise",
-      desc: "SportyFanz Jersey",
-      points: "6,000 pts",
-    },
-
-    {
-      icon: Gift,
-      title: "Food Voucher",
-      desc: "Football & Grill",
-      points: "3,000 pts",
-    },
-
-    {
-      icon: Radio,
-      title: "Viewing Centre",
-      desc: "10% Off",
-      points: "1,500 pts",
-    },
-  ];
-
-  return (
-    <div className="reward-grid">
-
-      {rewards.map(
-        ({
-          icon: Icon,
-          title,
-          desc,
-          points,
-        }) => (
-          <div
-            className="reward-card"
-            key={title}
-          >
-
-            <div className="reward-image">
-              <Icon size={30} />
-            </div>
-
-            <div className="reward-info">
-              <span>{title}</span>
-
-              <strong>{desc}</strong>
-
-              <small>{points}</small>
-            </div>
-
-            <button type="button">
-              Redeem
-            </button>
-
-          </div>
-        ),
-      )}
-
-    </div>
-  );
-}

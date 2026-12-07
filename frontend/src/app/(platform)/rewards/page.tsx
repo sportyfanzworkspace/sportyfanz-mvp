@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
+import { subscribeToPollChanges } from "@/lib/poll-synchronisation";
 import Link from "next/link";
 
 import {
@@ -13,7 +14,7 @@ import {
   CheckCircle2,
   Clock3,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Reward = {
   id: number;
@@ -21,7 +22,7 @@ type Reward = {
   slug: string;
   description: string | null;
   imageUrl: string | null;
-  pointsCost: number;
+  pointsCost: number | null;
   stock: number | null;
   status: string;
   category: string | null;
@@ -42,9 +43,9 @@ type Redemption = {
 
 type RewardsResponse = {
   authenticated: boolean;
-  balance: number;
-  totalPoints: number;
-  fanLevel: string;
+  balance: number | null;
+  totalPoints: number | null;
+  fanLevel: string | null;
   rewards: Reward[];
   history: Redemption[];
 };
@@ -125,6 +126,11 @@ export default function RewardPage() {
   const [activePromoIndex, setActivePromoIndex] = useState(0);
   const activePromo = rewardPromotions[activePromoIndex];
 
+  const mounted = useRef(false);
+  const requestVersion = useRef(0);
+  const identityVersion = useRef(0);
+  const redeemLock = useRef(false);
+
   useEffect(() => {
     const timer = window.setInterval(() => {
       setActivePromoIndex((current) =>
@@ -136,7 +142,15 @@ export default function RewardPage() {
   }, []);
 
 
-  async function loadRewards() {
+  const loadRewards = useCallback(async () => {
+    if (!mounted.current) return;
+
+    const version = ++requestVersion.current;
+
+    const isCurrent = () =>
+      mounted.current &&
+      version === requestVersion.current;
+
     try {
       setLoading(true);
       setError("");
@@ -147,35 +161,95 @@ export default function RewardPage() {
 
       const result = await response.json();
 
-      if (!response.ok) {
+      if (!isCurrent()) return;
+
+      if (
+        !response.ok ||
+        typeof result.authenticated !== "boolean" ||
+        !Array.isArray(result.rewards) ||
+        !Array.isArray(result.history)
+      ) {
         throw new Error(
           result.error || "Failed to load rewards"
         );
       }
 
+      if (!result.authenticated) {
+        identityVersion.current += 1;
+        setActiveTab("available");
+        setMessage("");
+      }
+
       setData(result);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load rewards"
-      );
+      if (isCurrent()) {
+        identityVersion.current += 1;
+        setData(null);
+        setMessage("");
+        setActiveTab("available");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load rewards"
+        );
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) {
+        setLoading(false);
+      }
     }
-  }
-
-  useEffect(() => {
-    loadRewards();
   }, []);
 
+  useEffect(() => {
+    mounted.current = true;
+
+    void loadRewards();
+
+    const unsubscribe = subscribeToPollChanges(
+      async reason => {
+        if (reason !== "vote") {
+          await loadRewards();
+        }
+      },
+      () => {
+        identityVersion.current += 1;
+        requestVersion.current += 1;
+
+        setData(null);
+        setMessage("");
+        setError("");
+        setShowGuestPrompt(false);
+        setActiveTab("available");
+        setLoading(true);
+      }
+    );
+
+    return () => {
+      mounted.current = false;
+      identityVersion.current += 1;
+      requestVersion.current += 1;
+
+      unsubscribe();
+    };
+  }, [loadRewards]);
+
   async function handleRedeem(rewardId: number) {
+    if (loading || redeemLock.current) return;
+
     if (!data?.authenticated) {
       setShowGuestPrompt(true);
       setMessage("");
       setError("");
       return;
     }
+
+    redeemLock.current = true;
+
+    const identity = identityVersion.current;
+
+    const isCurrent = () =>
+      mounted.current &&
+      identity === identityVersion.current;
 
     try {
       setRedeemingId(rewardId);
@@ -197,7 +271,19 @@ export default function RewardPage() {
 
       const result = await response.json();
 
+      if (!isCurrent()) {
+        if (mounted.current) {
+          await loadRewards();
+        }
+        return;
+      }
+
       if (!response.ok) {
+        if (response.status === 401 ||
+            response.status === 403) {
+          await loadRewards();
+        }
+
         throw new Error(
           result.error || "Unable to redeem reward"
         );
@@ -209,20 +295,31 @@ export default function RewardPage() {
 
       await loadRewards();
 
-      setActiveTab("mine");
+      if (isCurrent()) {
+        setActiveTab("mine");
+      }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to redeem reward"
-      );
+      if (isCurrent()) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to redeem reward"
+        );
+      }
     } finally {
-      setRedeemingId(null);
+      redeemLock.current = false;
+
+      if (mounted.current) {
+        setRedeemingId(null);
+      }
     }
   }
 
+  const authenticated =
+    !loading && data?.authenticated === true;
+
   const rewards = data?.rewards ?? [];
-  const history = data?.history ?? [];
+  const history = authenticated ? data?.history ?? [] : [];
 
   const availableRewards = rewards.filter(
     (reward) =>
@@ -244,38 +341,52 @@ export default function RewardPage() {
         <div>
           <span>FAN REWARDS</span>
 
-          <h1>Your Rewards</h1>
+          <h1>
+            {authenticated
+              ? "Your Rewards"
+              : "Explore Rewards"}
+          </h1>
 
           <p>
-            Your loyalty has value. Redeem what you've earned.
+            {authenticated
+              ? "Your loyalty has value. Redeem what you've earned."
+              : "Discover available SportyFanz rewards."}
           </p>
         </div>
       </div>
 
       <div className="rewards-balance">
 
-        <div>
-          <span>AVAILABLE SPORTY POINTS</span>
+        {authenticated && (
+          <div>
+            <span>AVAILABLE FAN POINTS</span>
 
-          <strong>
-            {loading
-              ? "..."
-              : formatPoints(data?.balance ?? 0)}
-          </strong>
+            <strong>
+              {formatPoints(data?.balance ?? 0)}
+            </strong>
 
-          <small>
-            Keep earning points to unlock more rewards.
-          </small>
-        </div>
+            <small>
+              Keep earning points to unlock more rewards.
+            </small>
+          </div>
+        )}
 
         <div className="rewards-ad-carousel" aria-label="SportyFanz promotions">
           <div
             key={activePromoIndex}
             className="rewards-ad-copy rewards-ad-slide"
           >
-            <span>{activePromo.eyebrow}</span>
+            <span>
+              {!authenticated && activePromoIndex === 0
+                ? "PLAY • PREDICT • PARTICIPATE"
+                : activePromo.eyebrow}
+            </span>
             <strong>{activePromo.title}</strong>
-            <p>{activePromo.description}</p>
+            <p>
+              {!authenticated && activePromoIndex === 0
+                ? "Take part in trivia, polls and predictions."
+                : activePromo.description}
+            </p>
             <a href={activePromo.href}>{activePromo.action} <span aria-hidden="true">→</span></a>
           </div>
 
@@ -316,8 +427,8 @@ export default function RewardPage() {
           <div>
             <strong>Unlock your SportyFanz rewards!</strong>
             <p>
-              Join SportyFanz to earn Fan Points through
-              trivia and predictions, then redeem exciting rewards.
+              Sign in or create a SportyFanz account
+              to access reward redemption.
             </p>
           </div>
 
@@ -354,6 +465,8 @@ export default function RewardPage() {
           Available
         </button>
 
+        {authenticated && (
+          <>
         <button
           className={
             activeTab === "mine"
@@ -384,6 +497,9 @@ export default function RewardPage() {
           History
         </button>
 
+          </>
+        )}
+
       </div>
 
       {loading ? (
@@ -399,7 +515,7 @@ export default function RewardPage() {
             className="animate-spin"
           />
         </div>
-      ) : activeTab === "available" ? (
+      ) : !authenticated || activeTab === "available" ? (
 
         <div className="reward-grid">
 
@@ -416,8 +532,10 @@ export default function RewardPage() {
                 redeemingId === reward.id;
 
               const canAfford =
-                (data?.balance ?? 0) >=
-                reward.pointsCost;
+                authenticated &&
+                typeof data?.balance === "number" &&
+                typeof reward.pointsCost === "number" &&
+                data.balance >= reward.pointsCost;
 
               return (
                 <div
@@ -446,12 +564,12 @@ export default function RewardPage() {
                       {getRewardDescription(reward)}
                     </strong>
 
-                    <small>
-                      {formatPoints(
-                        reward.pointsCost
-                      )}{" "}
-                      pts
-                    </small>
+                    {authenticated &&
+                      typeof reward.pointsCost === "number" && (
+                      <small>
+                        {formatPoints(reward.pointsCost)} Fan Points
+                      </small>
+                    )}
 
                   </div>
 
@@ -473,7 +591,7 @@ export default function RewardPage() {
                         Redeeming...
                       </>
                     ) : !data?.authenticated ? (
-                      "Redeem"
+                      "Sign in to Redeem"
                     ) : !canAfford ? (
                       "Not Enough Points"
                     ) : (
@@ -518,7 +636,7 @@ export default function RewardPage() {
                     {formatPoints(
                       item.pointsSpent
                     )}{" "}
-                    pts
+                    Fan Points
                   </strong>
 
                   <small>
@@ -570,7 +688,7 @@ export default function RewardPage() {
                   </span>
 
                   <strong>
-                     -{formatPoints(item.pointsSpent)} pts
+                     -{formatPoints(item.pointsSpent)} Fan Points
                   </strong>
 
                   <small>

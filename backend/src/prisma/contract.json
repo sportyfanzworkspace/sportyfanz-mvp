@@ -140,6 +140,34 @@
       "model": "PointTransaction",
       "namespace": "public"
     },
+    "poll_automation_publications": {
+      "model": "PollAutomationPublication",
+      "namespace": "public"
+    },
+    "poll_automation_request_successes": {
+      "model": "PollAutomationRequestSuccess",
+      "namespace": "public"
+    },
+    "poll_automation_settings": {
+      "model": "PollAutomationSettings",
+      "namespace": "public"
+    },
+    "poll_automation_usage": {
+      "model": "PollAutomationUsage",
+      "namespace": "public"
+    },
+    "poll_content_verifications": {
+      "model": "PollContentVerification",
+      "namespace": "public"
+    },
+    "poll_event_candidates": {
+      "model": "PollEventCandidate",
+      "namespace": "public"
+    },
+    "poll_generation_jobs": {
+      "model": "PollGenerationJob",
+      "namespace": "public"
+    },
     "poll_options": {
       "model": "PollOption",
       "namespace": "public"
@@ -638,6 +666,106 @@
               {
                 "name": "REFERRAL",
                 "value": "REFERRAL"
+              }
+            ]
+          },
+          "PollCategory": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "GENERAL",
+                "value": "GENERAL"
+              },
+              {
+                "name": "SCHEDULED",
+                "value": "SCHEDULED"
+              },
+              {
+                "name": "BREAKING_NEWS",
+                "value": "BREAKING_NEWS"
+              },
+              {
+                "name": "PRE_MATCH",
+                "value": "PRE_MATCH"
+              },
+              {
+                "name": "LIVE_MATCH",
+                "value": "LIVE_MATCH"
+              },
+              {
+                "name": "POST_MATCH",
+                "value": "POST_MATCH"
+              }
+            ]
+          },
+          "PollEventCandidateStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "QUEUED",
+                "value": "QUEUED"
+              },
+              {
+                "name": "PUBLISHED",
+                "value": "PUBLISHED"
+              },
+              {
+                "name": "REJECTED",
+                "value": "REJECTED"
+              },
+              {
+                "name": "EXPIRED",
+                "value": "EXPIRED"
+              }
+            ]
+          },
+          "PollGenerationJobStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "RUNNING",
+                "value": "RUNNING"
+              },
+              {
+                "name": "RETRY",
+                "value": "RETRY"
+              },
+              {
+                "name": "COMPLETED",
+                "value": "COMPLETED"
+              },
+              {
+                "name": "FAILED",
+                "value": "FAILED"
+              },
+              {
+                "name": "CANCELLED",
+                "value": "CANCELLED"
+              }
+            ]
+          },
+          "PollSource": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "MANUAL",
+                "value": "MANUAL"
+              },
+              {
+                "name": "AI",
+                "value": "AI"
+              },
+              {
+                "name": "TEMPLATE",
+                "value": "TEMPLATE"
               }
             ]
           },
@@ -6400,6 +6528,26 @@
           },
           "Poll": {
             "fields": {
+              "category": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PollCategory",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "competitionId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -6421,10 +6569,31 @@
                   "kind": "scalar"
                 }
               },
+              "fixtureId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fixtureProvider": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "imageAttribution": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -6442,8 +6611,35 @@
                   "kind": "scalar"
                 }
               },
+              "publishedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
               "question": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "source": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PollSource",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "sport": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -6478,6 +6674,22 @@
               }
             },
             "relations": {
+              "automationPublication": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "pollId"
+                  ]
+                },
+                "to": {
+                  "model": "PollAutomationPublication",
+                  "namespace": "public"
+                }
+              },
               "guestVotes": {
                 "cardinality": "1:N",
                 "on": {
@@ -6526,6 +6738,12 @@
             },
             "storage": {
               "fields": {
+                "category": {
+                  "column": "category"
+                },
+                "competitionId": {
+                  "column": "competitionId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -6535,8 +6753,17 @@
                 "endsAt": {
                   "column": "endsAt"
                 },
+                "fixtureId": {
+                  "column": "fixtureId"
+                },
+                "fixtureProvider": {
+                  "column": "fixtureProvider"
+                },
                 "id": {
                   "column": "id"
+                },
+                "imageAttribution": {
+                  "column": "imageAttribution"
                 },
                 "imageUrl": {
                   "column": "imageUrl"
@@ -6544,8 +6771,17 @@
                 "pointsReward": {
                   "column": "pointsReward"
                 },
+                "publishedAt": {
+                  "column": "publishedAt"
+                },
                 "question": {
                   "column": "question"
+                },
+                "source": {
+                  "column": "source"
+                },
+                "sport": {
+                  "column": "sport"
                 },
                 "startsAt": {
                   "column": "startsAt"
@@ -6559,6 +6795,1267 @@
               },
               "namespaceId": "public",
               "table": "polls"
+            }
+          },
+          "PollAutomationPublication": {
+            "fields": {
+              "category": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PollCategory",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "contentFingerprint": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "jobId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "pollId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "publicationDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "publicationKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "publishedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "job": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "jobId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "PollGenerationJob",
+                  "namespace": "public"
+                }
+              },
+              "poll": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "pollId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Poll",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "category": {
+                  "column": "category"
+                },
+                "contentFingerprint": {
+                  "column": "contentFingerprint"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "jobId": {
+                  "column": "jobId"
+                },
+                "pollId": {
+                  "column": "pollId"
+                },
+                "publicationDate": {
+                  "column": "publicationDate"
+                },
+                "publicationKey": {
+                  "column": "publicationKey"
+                },
+                "publishedAt": {
+                  "column": "publishedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_automation_publications"
+            }
+          },
+          "PollAutomationRequestSuccess": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "totalTokens": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "usageDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "requestNumber": {
+                  "column": "requestNumber"
+                },
+                "totalTokens": {
+                  "column": "totalTokens"
+                },
+                "usageDate": {
+                  "column": "usageDate"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_automation_request_successes"
+            }
+          },
+          "PollAutomationSettings": {
+            "fields": {
+              "breakingPollsPerDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "enabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "footballPriority": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "generateImages": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "liveMatchPollsPerDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "liveMatchPriority": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "maxImageRequestsPerDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "maxTextRequestsPerDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "pointsReward": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "postMatchPollsPerDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "preMatchPollsPerDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "publicationHours": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "revision": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "scheduledPollsPerDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "settingsKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sports": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "timezone": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedByAdminId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "breakingPollsPerDay": {
+                  "column": "breakingPollsPerDay"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "enabled": {
+                  "column": "enabled"
+                },
+                "footballPriority": {
+                  "column": "footballPriority"
+                },
+                "generateImages": {
+                  "column": "generateImages"
+                },
+                "liveMatchPollsPerDay": {
+                  "column": "liveMatchPollsPerDay"
+                },
+                "liveMatchPriority": {
+                  "column": "liveMatchPriority"
+                },
+                "maxImageRequestsPerDay": {
+                  "column": "maxImageRequestsPerDay"
+                },
+                "maxTextRequestsPerDay": {
+                  "column": "maxTextRequestsPerDay"
+                },
+                "pointsReward": {
+                  "column": "pointsReward"
+                },
+                "postMatchPollsPerDay": {
+                  "column": "postMatchPollsPerDay"
+                },
+                "preMatchPollsPerDay": {
+                  "column": "preMatchPollsPerDay"
+                },
+                "publicationHours": {
+                  "column": "publicationHours"
+                },
+                "revision": {
+                  "column": "revision"
+                },
+                "scheduledPollsPerDay": {
+                  "column": "scheduledPollsPerDay"
+                },
+                "settingsKey": {
+                  "column": "settingsKey"
+                },
+                "sports": {
+                  "column": "sports"
+                },
+                "timezone": {
+                  "column": "timezone"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "updatedByAdminId": {
+                  "column": "updatedByAdminId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_automation_settings"
+            }
+          },
+          "PollAutomationUsage": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "imageRequests": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "imageTokens": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "successfulImageRequests": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "successfulTextRequests": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "textRequests": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "textTokens": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "usageDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "imageRequests": {
+                  "column": "imageRequests"
+                },
+                "imageTokens": {
+                  "column": "imageTokens"
+                },
+                "successfulImageRequests": {
+                  "column": "successfulImageRequests"
+                },
+                "successfulTextRequests": {
+                  "column": "successfulTextRequests"
+                },
+                "textRequests": {
+                  "column": "textRequests"
+                },
+                "textTokens": {
+                  "column": "textTokens"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "usageDate": {
+                  "column": "usageDate"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_automation_usage"
+            }
+          },
+          "PollContentVerification": {
+            "fields": {
+              "contentFingerprint": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "evidenceData": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "jobId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "rejectionCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "verificationData": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "verificationMethod": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "verified": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "verifierModel": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "job": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "jobId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "PollGenerationJob",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "contentFingerprint": {
+                  "column": "contentFingerprint"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "evidenceData": {
+                  "column": "evidenceData"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "jobId": {
+                  "column": "jobId"
+                },
+                "rejectionCode": {
+                  "column": "rejectionCode"
+                },
+                "verificationData": {
+                  "column": "verificationData"
+                },
+                "verificationMethod": {
+                  "column": "verificationMethod"
+                },
+                "verified": {
+                  "column": "verified"
+                },
+                "verifierModel": {
+                  "column": "verifierModel"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_content_verifications"
+            }
+          },
+          "PollEventCandidate": {
+            "fields": {
+              "category": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PollCategory",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "competitionId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "detectedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "evidenceData": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "evidenceFingerprint": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "fixtureId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fixtureProvider": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "priority": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "providerStatus": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sport": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PollEventCandidateStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "jobs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "eventCandidateId"
+                  ]
+                },
+                "to": {
+                  "model": "PollGenerationJob",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "category": {
+                  "column": "category"
+                },
+                "competitionId": {
+                  "column": "competitionId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "detectedAt": {
+                  "column": "detectedAt"
+                },
+                "eventAt": {
+                  "column": "eventAt"
+                },
+                "eventKey": {
+                  "column": "eventKey"
+                },
+                "eventType": {
+                  "column": "eventType"
+                },
+                "evidenceData": {
+                  "column": "evidenceData"
+                },
+                "evidenceFingerprint": {
+                  "column": "evidenceFingerprint"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "fixtureId": {
+                  "column": "fixtureId"
+                },
+                "fixtureProvider": {
+                  "column": "fixtureProvider"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "priority": {
+                  "column": "priority"
+                },
+                "providerStatus": {
+                  "column": "providerStatus"
+                },
+                "sport": {
+                  "column": "sport"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_event_candidates"
+            }
+          },
+          "PollGenerationJob": {
+            "fields": {
+              "attempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "category": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PollCategory",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "competitionId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "completedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventCandidateId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "fixtureId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fixtureProvider": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "generatedContent": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "heartbeatAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "imageManifest": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "imageModel": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "jobKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastErrorCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lockExpiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "lockToken": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "maxAttempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nextRetryAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "priority": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "scheduleDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "scheduleSlot": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "scheduledAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "settingsRevision": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "settingsSnapshot": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sport": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "stage": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "startedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "startsAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PollGenerationJobStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "textModel": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "verificationData": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "eventCandidate": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "eventCandidateId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "PollEventCandidate",
+                  "namespace": "public"
+                }
+              },
+              "publication": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "jobId"
+                  ]
+                },
+                "to": {
+                  "model": "PollAutomationPublication",
+                  "namespace": "public"
+                }
+              },
+              "verifications": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "jobId"
+                  ]
+                },
+                "to": {
+                  "model": "PollContentVerification",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "attempts": {
+                  "column": "attempts"
+                },
+                "category": {
+                  "column": "category"
+                },
+                "competitionId": {
+                  "column": "competitionId"
+                },
+                "completedAt": {
+                  "column": "completedAt"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "eventCandidateId": {
+                  "column": "eventCandidateId"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "fixtureId": {
+                  "column": "fixtureId"
+                },
+                "fixtureProvider": {
+                  "column": "fixtureProvider"
+                },
+                "generatedContent": {
+                  "column": "generatedContent"
+                },
+                "heartbeatAt": {
+                  "column": "heartbeatAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "imageManifest": {
+                  "column": "imageManifest"
+                },
+                "imageModel": {
+                  "column": "imageModel"
+                },
+                "jobKey": {
+                  "column": "jobKey"
+                },
+                "lastErrorCode": {
+                  "column": "lastErrorCode"
+                },
+                "lockExpiresAt": {
+                  "column": "lockExpiresAt"
+                },
+                "lockToken": {
+                  "column": "lockToken"
+                },
+                "maxAttempts": {
+                  "column": "maxAttempts"
+                },
+                "nextRetryAt": {
+                  "column": "nextRetryAt"
+                },
+                "priority": {
+                  "column": "priority"
+                },
+                "scheduleDate": {
+                  "column": "scheduleDate"
+                },
+                "scheduleSlot": {
+                  "column": "scheduleSlot"
+                },
+                "scheduledAt": {
+                  "column": "scheduledAt"
+                },
+                "settingsRevision": {
+                  "column": "settingsRevision"
+                },
+                "settingsSnapshot": {
+                  "column": "settingsSnapshot"
+                },
+                "sport": {
+                  "column": "sport"
+                },
+                "stage": {
+                  "column": "stage"
+                },
+                "startedAt": {
+                  "column": "startedAt"
+                },
+                "startsAt": {
+                  "column": "startsAt"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "textModel": {
+                  "column": "textModel"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "verificationData": {
+                  "column": "verificationData"
+                }
+              },
+              "namespaceId": "public",
+              "table": "poll_generation_jobs"
             }
           },
           "PollOption": {
@@ -15670,6 +17167,1205 @@
               },
               "uniques": []
             },
+            "poll_automation_publications": {
+              "checks": [
+                {
+                  "expression": "\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')",
+                  "name": "poll_automation_publications_category_check_35266e26",
+                  "prefix": "poll_automation_publications_category_check"
+                },
+                {
+                  "expression": "\"category\" IN ('SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')",
+                  "name": "poll_publication_category_check_6c625e20",
+                  "prefix": "poll_publication_category_check"
+                }
+              ],
+              "columns": {
+                "category": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PollCategory",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "contentFingerprint": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "jobId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "pollId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "publicationDate": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "publicationKey": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "publishedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "jobId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "poll_automation_publications"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "poll_generation_jobs"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "pollId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "poll_automation_publications"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "polls"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "contentFingerprint"
+                  ],
+                  "name": "poll_automation_publications_contentFingerprint_idx_2653e33f",
+                  "prefix": "poll_automation_publications_contentFingerprint_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "publishedAt"
+                  ],
+                  "name": "poll_automation_publications_publishedAt_idx_36121b91",
+                  "prefix": "poll_automation_publications_publishedAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "publicationDate",
+                    "category"
+                  ],
+                  "name": "poll_pub_pub_date_category_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "jobId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "pollId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "publicationKey"
+                  ]
+                }
+              ]
+            },
+            "poll_automation_request_successes": {
+              "checks": [
+                {
+                  "expression": "\"kind\" IN ('TEXT', 'IMAGE')",
+                  "name": "poll_request_success_kind_check_406eb68e",
+                  "prefix": "poll_request_success_kind_check"
+                },
+                {
+                  "expression": "\"requestNumber\" >= 1",
+                  "name": "poll_request_success_number_check_23bdddb4",
+                  "prefix": "poll_request_success_number_check"
+                },
+                {
+                  "expression": "\"totalTokens\" >= 0",
+                  "name": "poll_request_success_tokens_check_f07f2a4b",
+                  "prefix": "poll_request_success_tokens_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "requestNumber": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "totalTokens": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "usageDate": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "usageDate",
+                  "kind",
+                  "requestNumber"
+                ]
+              },
+              "uniques": []
+            },
+            "poll_automation_settings": {
+              "checks": [
+                {
+                  "expression": "\"breakingPollsPerDay\" BETWEEN 0 AND 2",
+                  "name": "poll_auto_breaking_check_bdc2ce9d",
+                  "prefix": "poll_auto_breaking_check"
+                },
+                {
+                  "expression": "\"publicationHours\" = 24",
+                  "name": "poll_auto_duration_check_024ee3df",
+                  "prefix": "poll_auto_duration_check"
+                },
+                {
+                  "expression": "\"maxImageRequestsPerDay\" BETWEEN 0 AND 16",
+                  "name": "poll_auto_image_limit_check_7976f472",
+                  "prefix": "poll_auto_image_limit_check"
+                },
+                {
+                  "expression": "\"liveMatchPollsPerDay\" BETWEEN 0 AND 3",
+                  "name": "poll_auto_live_match_check_00b7464d",
+                  "prefix": "poll_auto_live_match_check"
+                },
+                {
+                  "expression": "\"postMatchPollsPerDay\" BETWEEN 0 AND 3",
+                  "name": "poll_auto_post_match_check_c8051df5",
+                  "prefix": "poll_auto_post_match_check"
+                },
+                {
+                  "expression": "\"preMatchPollsPerDay\" BETWEEN 0 AND 3",
+                  "name": "poll_auto_pre_match_check_737d9ef3",
+                  "prefix": "poll_auto_pre_match_check"
+                },
+                {
+                  "expression": "\"revision\" >= 1",
+                  "name": "poll_auto_revision_check_6165c89f",
+                  "prefix": "poll_auto_revision_check"
+                },
+                {
+                  "expression": "\"pointsReward\" = 2",
+                  "name": "poll_auto_reward_check_87640de7",
+                  "prefix": "poll_auto_reward_check"
+                },
+                {
+                  "expression": "\"scheduledPollsPerDay\" BETWEEN 0 AND 5",
+                  "name": "poll_auto_scheduled_check_de7ebc75",
+                  "prefix": "poll_auto_scheduled_check"
+                },
+                {
+                  "expression": "\"maxTextRequestsPerDay\" BETWEEN 0 AND 40",
+                  "name": "poll_auto_text_limit_check_9d5ba72c",
+                  "prefix": "poll_auto_text_limit_check"
+                }
+              ],
+              "columns": {
+                "breakingPollsPerDay": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 2
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "enabled": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "footballPriority": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "generateImages": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "liveMatchPollsPerDay": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 3
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "liveMatchPriority": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "maxImageRequestsPerDay": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 16
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "maxTextRequestsPerDay": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 40
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "pointsReward": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 2
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "postMatchPollsPerDay": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 3
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "preMatchPollsPerDay": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 3
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "publicationHours": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 24
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "revision": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "scheduledPollsPerDay": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 5
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "settingsKey": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "sports": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "timezone": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "Africa/Lagos"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "updatedByAdminId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "settingsKey"
+                ]
+              },
+              "uniques": []
+            },
+            "poll_automation_usage": {
+              "checks": [
+                {
+                  "expression": "\"textRequests\" >= 0 AND \"imageRequests\" >= 0",
+                  "name": "poll_usage_requests_check_f0887892",
+                  "prefix": "poll_usage_requests_check"
+                },
+                {
+                  "expression": "\"successfulTextRequests\" BETWEEN 0 AND \"textRequests\" AND \"successfulImageRequests\" BETWEEN 0 AND \"imageRequests\"",
+                  "name": "poll_usage_success_check_e3dc7859",
+                  "prefix": "poll_usage_success_check"
+                },
+                {
+                  "expression": "\"textTokens\" >= 0 AND \"imageTokens\" >= 0",
+                  "name": "poll_usage_tokens_check_6822cc35",
+                  "prefix": "poll_usage_tokens_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "imageRequests": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "imageTokens": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "successfulImageRequests": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "successfulTextRequests": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "textRequests": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "textTokens": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "usageDate": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "usageDate"
+                ]
+              },
+              "uniques": []
+            },
+            "poll_content_verifications": {
+              "columns": {
+                "contentFingerprint": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "evidenceData": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "jobId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "rejectionCode": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "verificationData": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "verificationMethod": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "verified": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "verifierModel": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "jobId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "poll_content_verifications"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "poll_generation_jobs"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "jobId"
+                  ],
+                  "name": "poll_content_verifications_jobId_idx_623c8f77",
+                  "prefix": "poll_content_verifications_jobId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "verified"
+                  ],
+                  "name": "poll_content_verifications_verified_idx_1612bd14",
+                  "prefix": "poll_content_verifications_verified_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "jobId",
+                    "contentFingerprint"
+                  ]
+                }
+              ]
+            },
+            "poll_event_candidates": {
+              "checks": [
+                {
+                  "expression": "\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')",
+                  "name": "poll_event_candidates_category_check_35266e26",
+                  "prefix": "poll_event_candidates_category_check"
+                },
+                {
+                  "expression": "\"status\" IN ('PENDING', 'QUEUED', 'PUBLISHED', 'REJECTED', 'EXPIRED')",
+                  "name": "poll_event_candidates_status_check_3e069c82",
+                  "prefix": "poll_event_candidates_status_check"
+                },
+                {
+                  "expression": "\"category\" IN ('BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')",
+                  "name": "poll_event_category_check_39fa7ffc",
+                  "prefix": "poll_event_category_check"
+                },
+                {
+                  "expression": "\"expiresAt\" > \"detectedAt\"",
+                  "name": "poll_event_expiry_check_83607546",
+                  "prefix": "poll_event_expiry_check"
+                },
+                {
+                  "expression": "\"priority\" >= 0",
+                  "name": "poll_event_priority_check_4cba7590",
+                  "prefix": "poll_event_priority_check"
+                }
+              ],
+              "columns": {
+                "category": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PollCategory",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "competitionId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "detectedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "eventAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "eventKey": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "eventType": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "evidenceData": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "evidenceFingerprint": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "fixtureId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "fixtureProvider": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "priority": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "providerStatus": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "sport": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PollEventCandidateStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "status",
+                    "expiresAt"
+                  ],
+                  "name": "poll_event_candidates_status_expiresAt_idx_c206f415",
+                  "prefix": "poll_event_candidates_status_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status",
+                    "priority"
+                  ],
+                  "name": "poll_event_candidates_status_priority_idx_ad7c5cea",
+                  "prefix": "poll_event_candidates_status_priority_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "fixtureProvider",
+                    "sport",
+                    "fixtureId"
+                  ],
+                  "name": "poll_event_provider_sport_fixture_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "eventKey"
+                  ]
+                }
+              ]
+            },
+            "poll_generation_jobs": {
+              "checks": [
+                {
+                  "expression": "\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')",
+                  "name": "poll_generation_jobs_category_check_35266e26",
+                  "prefix": "poll_generation_jobs_category_check"
+                },
+                {
+                  "expression": "\"status\" IN ('PENDING', 'RUNNING', 'RETRY', 'COMPLETED', 'FAILED', 'CANCELLED')",
+                  "name": "poll_generation_jobs_status_check_5efaf795",
+                  "prefix": "poll_generation_jobs_status_check"
+                },
+                {
+                  "expression": "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"",
+                  "name": "poll_job_attempts_check_82fd4534",
+                  "prefix": "poll_job_attempts_check"
+                },
+                {
+                  "expression": "\"category\" IN ('SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')",
+                  "name": "poll_job_category_check_6c625e20",
+                  "prefix": "poll_job_category_check"
+                },
+                {
+                  "expression": "\"expiresAt\" > \"startsAt\"",
+                  "name": "poll_job_expiry_check_484a86c4",
+                  "prefix": "poll_job_expiry_check"
+                },
+                {
+                  "expression": "\"priority\" >= 0",
+                  "name": "poll_job_priority_check_4cba7590",
+                  "prefix": "poll_job_priority_check"
+                },
+                {
+                  "expression": "\"settingsRevision\" >= 1",
+                  "name": "poll_job_revision_check_ecd459f3",
+                  "prefix": "poll_job_revision_check"
+                },
+                {
+                  "expression": "\"scheduleSlot\" >= 0",
+                  "name": "poll_job_slot_check_52820e21",
+                  "prefix": "poll_job_slot_check"
+                }
+              ],
+              "columns": {
+                "attempts": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "category": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PollCategory",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "competitionId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "completedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "eventCandidateId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "fixtureId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "fixtureProvider": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "generatedContent": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "heartbeatAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "imageManifest": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "imageModel": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "jobKey": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "lastErrorCode": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "lockExpiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "lockToken": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "maxAttempts": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 3
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nextRetryAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "priority": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "scheduleDate": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "scheduleSlot": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "scheduledAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "settingsRevision": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "settingsSnapshot": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "sport": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "stage": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "startedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "startsAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PollGenerationJobStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "textModel": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "verificationData": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "eventCandidateId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "poll_generation_jobs"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "poll_event_candidates"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "eventCandidateId"
+                  ],
+                  "name": "poll_generation_jobs_eventCandidateId_idx_3fbada0d",
+                  "prefix": "poll_generation_jobs_eventCandidateId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status",
+                    "lockExpiresAt"
+                  ],
+                  "name": "poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482",
+                  "prefix": "poll_generation_jobs_status_lockExpiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status",
+                    "nextRetryAt"
+                  ],
+                  "name": "poll_generation_jobs_status_nextRetryAt_idx_58d36316",
+                  "prefix": "poll_generation_jobs_status_nextRetryAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status",
+                    "priority"
+                  ],
+                  "name": "poll_generation_jobs_status_priority_idx_ad7c5cea",
+                  "prefix": "poll_generation_jobs_status_priority_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status",
+                    "scheduledAt"
+                  ],
+                  "name": "poll_generation_jobs_status_scheduledAt_idx_62252894",
+                  "prefix": "poll_generation_jobs_status_scheduledAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "jobKey"
+                  ]
+                },
+                {
+                  "columns": [
+                    "scheduleDate",
+                    "category",
+                    "scheduleSlot"
+                  ]
+                }
+              ]
+            },
             "poll_options": {
               "columns": {
                 "createdAt": {
@@ -15865,12 +18561,42 @@
             "polls": {
               "checks": [
                 {
+                  "expression": "\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')",
+                  "name": "polls_category_check_35266e26",
+                  "prefix": "polls_category_check"
+                },
+                {
+                  "expression": "\"source\" IN ('MANUAL', 'AI', 'TEMPLATE')",
+                  "name": "polls_source_check_4dd74e17",
+                  "prefix": "polls_source_check"
+                },
+                {
                   "expression": "\"status\" IN ('DRAFT', 'ACTIVE', 'CLOSED')",
                   "name": "polls_status_check_61f4f2cf",
                   "prefix": "polls_status_check"
                 }
               ],
               "columns": {
+                "category": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "GENERAL"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PollCategory",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "competitionId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "default": {
@@ -15890,6 +18616,16 @@
                   "nativeType": "timestamptz",
                   "nullable": true
                 },
+                "fixtureId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "fixtureProvider": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "default": {
@@ -15898,6 +18634,11 @@
                   },
                   "nativeType": "int4",
                   "nullable": false
+                },
+                "imageAttribution": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
                 },
                 "imageUrl": {
                   "codecId": "pg/text@1",
@@ -15913,10 +18654,35 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "publishedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
                 "question": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
+                },
+                "source": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "MANUAL"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PollSource",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "sport": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
                 },
                 "startsAt": {
                   "codecId": "pg/timestamptz-string@1",
@@ -15948,10 +18714,46 @@
               "indexes": [
                 {
                   "columns": [
+                    "category",
+                    "status"
+                  ],
+                  "name": "polls_category_status_idx_31341d58",
+                  "prefix": "polls_category_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "endsAt"
                   ],
                   "name": "polls_endsAt_idx_f63d30f0",
                   "prefix": "polls_endsAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "fixtureProvider",
+                    "sport",
+                    "fixtureId"
+                  ],
+                  "name": "polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6",
+                  "prefix": "polls_fixtureProvider_sport_fixtureId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "source"
+                  ],
+                  "name": "polls_source_idx_c937a07d",
+                  "prefix": "polls_source_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "sport",
+                    "status"
+                  ],
+                  "name": "polls_sport_status_idx_8aeed333",
+                  "prefix": "polls_sport_status_idx",
                   "unique": false
                 },
                 {
@@ -19298,6 +22100,46 @@
                 "REFERRAL"
               ]
             },
+            "PollCategory": {
+              "kind": "valueSet",
+              "values": [
+                "GENERAL",
+                "SCHEDULED",
+                "BREAKING_NEWS",
+                "PRE_MATCH",
+                "LIVE_MATCH",
+                "POST_MATCH"
+              ]
+            },
+            "PollEventCandidateStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "QUEUED",
+                "PUBLISHED",
+                "REJECTED",
+                "EXPIRED"
+              ]
+            },
+            "PollGenerationJobStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "RUNNING",
+                "RETRY",
+                "COMPLETED",
+                "FAILED",
+                "CANCELLED"
+              ]
+            },
+            "PollSource": {
+              "kind": "valueSet",
+              "values": [
+                "MANUAL",
+                "AI",
+                "TEMPLATE"
+              ]
+            },
             "PollStatus": {
               "kind": "valueSet",
               "values": [
@@ -19386,10 +22228,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0b48ab2328abea9db8b31ad35a89578caca759829c42c0f26dd4a2a8f4082b3d"
+    "storageHash": "0ab354a46c172136a1e905f185703f85687b99f5bb672c9a122da9d76483532e"
   },
   "execution": {
-    "executionHash": "a9836383b08473b1cac2957459e78bc10e758086e541975aca9d9c20ab45c2c0",
+    "executionHash": "cae02a61e4196fdd36efc7db41521a622b7ba5d23d7d87851cac1048d8e36fe7",
     "mutations": {
       "defaults": [
         {
@@ -19673,6 +22515,66 @@
           },
           "ref": {
             "entry": "players",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "poll_automation_settings",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "poll_automation_usage",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "poll_event_candidates",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "poll_generation_jobs",
             "field": "updatedAt",
             "namespace": "public"
           }

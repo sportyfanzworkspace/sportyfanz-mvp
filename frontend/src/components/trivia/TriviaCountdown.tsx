@@ -183,7 +183,6 @@ export default function TriviaCountdown({
       {expired && (
         <p role="status">
           Your countdown has expired.
-          Previously earned Fan Points are retained.
         </p>
       )}
 

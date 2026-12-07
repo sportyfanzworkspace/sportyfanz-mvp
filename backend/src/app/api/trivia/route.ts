@@ -140,7 +140,9 @@ export async function GET() {
           { value: "C", label: question.optionC },
           { value: "D", label: question.optionD },
         ],
-        pointsReward: question.pointsReward,
+        pointsReward: userId
+          ? question.pointsReward
+          : null,
         quizId: question.quizId,
         questionOrder: question.questionOrder,
         imageUrl: question.imageUrl,

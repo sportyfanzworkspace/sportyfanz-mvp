@@ -193,12 +193,16 @@ export async function GET(
         rewardMode: aiReward
           ? "PROPORTIONAL"
           : "PER_QUESTION",
-        maxPoints: aiReward?.maximumReward ??
-          availableQuestions.reduce(
-            (sum, question) =>
-              sum + question.pointsReward,
-            0
-          ),
+        maxPoints: userId
+          ? (
+              aiReward?.maximumReward ??
+              availableQuestions.reduce(
+                (sum, question) =>
+                  sum + question.pointsReward,
+                0
+              )
+            )
+          : null,
       },
       progress: userId
         ? {
@@ -219,7 +223,9 @@ export async function GET(
           imageUrl: question.imageUrl,
           imageAttribution:
             imageCredits.get(question.id) ?? null,
-          pointsReward: question.pointsReward,
+          pointsReward: userId
+            ? question.pointsReward
+            : null,
           options: [
             { value: "A", label: question.optionA },
             { value: "B", label: question.optionB },

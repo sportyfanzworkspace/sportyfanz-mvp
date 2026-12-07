@@ -1,0 +1,135 @@
+import type {
+  POLL_AUTOMATION_CATEGORIES,
+  POLL_AUTOMATION_SPORTS,
+} from "./config";
+
+export type PollAutomationCategory =
+  (typeof POLL_AUTOMATION_CATEGORIES)[number];
+
+export type PollAutomationSport =
+  (typeof POLL_AUTOMATION_SPORTS)[number];
+
+export type PollAutomationSource =
+  | "AI"
+  | "TEMPLATE";
+
+export type PollAutomationJobStatus =
+  | "PENDING"
+  | "RUNNING"
+  | "RETRY"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED";
+
+export type PollAutomationStage =
+  | "PENDING"
+  | "GENERATING"
+  | "VALIDATING"
+  | "VERIFYING"
+  | "GENERATING_IMAGE"
+  | "READY"
+  | "PUBLISHING"
+  | "PUBLISHED";
+
+export type PollMatchStatus =
+  | "SCHEDULED"
+  | "LIVE"
+  | "HALF_TIME"
+  | "FINISHED"
+  | "POSTPONED"
+  | "CANCELLED"
+  | "UNKNOWN";
+
+export interface PollAutomationSettingsSnapshot {
+  enabled: boolean;
+
+  scheduledPollsPerDay: number;
+  breakingPollsPerDay: number;
+  preMatchPollsPerDay: number;
+  liveMatchPollsPerDay: number;
+  postMatchPollsPerDay: number;
+
+  publicationHours: number;
+  pointsReward: number;
+
+  generateImages: boolean;
+  footballPriority: boolean;
+  liveMatchPriority: boolean;
+
+  sports: PollAutomationSport[];
+  timezone: string;
+
+  maxTextRequestsPerDay: number;
+  maxImageRequestsPerDay: number;
+
+  revision: number;
+}
+
+export interface PollFixtureReference {
+  sport: PollAutomationSport;
+  fixtureProvider: string;
+  fixtureId: string;
+  competitionId?: string;
+}
+
+export interface PollMatchEvidence
+  extends PollFixtureReference {
+  homeTeam: string;
+  awayTeam: string;
+  competitionName?: string;
+  status: PollMatchStatus;
+  providerStatus?: string;
+  homeScore?: number | null;
+  awayScore?: number | null;
+  kickoffAt: string;
+  observedAt: string;
+}
+
+export interface PollEvidenceSource {
+  url: string;
+  title: string;
+  retrievedAt: string;
+  excerpt: string;
+}
+
+export interface GeneratedPollContent {
+  source: PollAutomationSource;
+  category: PollAutomationCategory;
+  sport: PollAutomationSport;
+  question: string;
+  description?: string;
+  options: string[];
+  imagePrompt?: string;
+  fixture?: PollFixtureReference;
+  sources: PollEvidenceSource[];
+}
+
+export interface PollContentVerificationResult {
+  verified: boolean;
+  contentFingerprint: string;
+  verificationMethod: string;
+  evidenceData: string;
+  verificationData: string;
+  rejectionCode?: string;
+  verifierModel?: string;
+}
+
+export interface PollImageManifest {
+  imageUrl: string;
+  imageAttribution?: string;
+  source: "INTERNAL_GRAPHIC" | "GENERATIVE_IMAGE";
+  width: number;
+  height: number;
+  bytes: number;
+  verified: boolean;
+}
+
+export interface PollGenerationRequest {
+  category: PollAutomationCategory;
+  sports: PollAutomationSport[];
+  excludedQuestions: string[];
+  matchEvidence?: PollMatchEvidence;
+  sources: PollEvidenceSource[];
+}
+
+export type PollUsageKind = "TEXT" | "IMAGE";

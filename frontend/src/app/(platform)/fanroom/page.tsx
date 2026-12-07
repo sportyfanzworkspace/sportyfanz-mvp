@@ -1,10 +1,19 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
+
+import {
+  notifyPollVoteChanged,
+  subscribeToPollChanges,
+} from "@/lib/poll-synchronisation";
+
+import PollCard, {
+  type PublicPoll,
+} from "@/components/polls/poll-card";
 import { getGuestFan } from "@/lib/guest-fan";
 
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Bell,
@@ -34,32 +43,11 @@ type FanRoom = {
   messages: FanMessage[];
 };
 
-type PollOption = {
-  id: number;
-  label: string;
-  votes: number;
-  percentage: number;
-};
-
-type FanPoll = {
-  id: number;
-  question: string;
-  description: string | null;
-  imageUrl: string | null;
-  pointsReward: number;
-  startsAt: string | null;
-  endsAt: string | null;
-  isOpen: boolean;
-  totalVotes: number;
-  myVote: {
-    optionId: number;
-  } | null;
-  options: PollOption[];
-};
+type FanPoll = PublicPoll;
 
 type PollsResponse = {
-  balance: number;
-  totalPoints: number;
+  balance: number | null;
+  totalPoints: number | null;
   polls: FanPoll[];
 };
 
@@ -85,6 +73,15 @@ export default function FanHubPage() {
   const [pollsData, setPollsData] = useState<PollsResponse | null>(null);
   const [pollsLoading, setPollsLoading] = useState(false);
   const [votingPollId, setVotingPollId] = useState<number | null>(null);
+  const [selectedPollOptions, setSelectedPollOptions] =
+    useState<Record<number, number>>({});
+
+  const pollVoteLock = useRef(false);
+  const pollLoadLock = useRef(false);
+  const pollRequestVersion = useRef(0);
+  const pollIdentityVersion = useRef(0);
+  const pollRefreshPending = useRef(false);
+  const pollTabActive = useRef(false);
   const [pollMessage, setPollMessage] = useState("");
   const [pollError, setPollError] = useState("");
   const [topFans, setTopFans] = useState<TopFan[]>([]);
@@ -156,38 +153,164 @@ useEffect(() => {
   void loadTopFans();
 }, [loadTopFans]);
 
-const loadPolls = useCallback(async () => {
-  try {
-    setPollsLoading(true);
-    setPollError("");
+const loadPolls = useCallback(
+  async function refreshPolls(afterVote = false) {
+    if (!pollTabActive.current) return;
 
-    const response = await apiFetch("/api/polls", {
-      cache: "no-store",
-    });
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || "Failed to load polls.");
+    if (
+      pollLoadLock.current ||
+      (pollVoteLock.current && !afterVote)
+    ) {
+      pollRefreshPending.current = true;
+      return;
     }
 
-    setPollsData(result as PollsResponse);
-  } catch (err) {
-    setPollError(
-      err instanceof Error ? err.message : "Failed to load polls."
-    );
-  } finally {
-    setPollsLoading(false);
-  }
-}, []);
+    pollLoadLock.current = true;
+    pollRefreshPending.current = false;
+
+    const version = ++pollRequestVersion.current;
+
+    const isCurrent = () =>
+      pollTabActive.current &&
+      version === pollRequestVersion.current;
+
+    try {
+      setPollsLoading(true);
+      setPollError("");
+
+      const response = await apiFetch("/api/polls", {
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (!isCurrent()) return;
+
+      if (
+        !response.ok ||
+        result.success !== true ||
+        !Array.isArray(result.polls)
+      ) {
+        throw new Error(
+          result.error || "Failed to load polls."
+        );
+      }
+
+      setPollsData(result as PollsResponse);
+    } catch (err) {
+      if (isCurrent()) {
+        setPollsData(null);
+        setPollError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load polls."
+        );
+      }
+    } finally {
+      if (isCurrent()) {
+        pollLoadLock.current = false;
+        setPollsLoading(false);
+
+        if (
+          pollRefreshPending.current &&
+          !pollVoteLock.current
+        ) {
+          void refreshPolls();
+        }
+      }
+    }
+  },
+  []
+);
 
 useEffect(() => {
   if (roomTab !== "Polls") return;
 
+  pollTabActive.current = true;
+
   void loadPolls();
+
+  const unsubscribe = subscribeToPollChanges(
+    async () => {
+      await loadPolls();
+    },
+    () => {
+      pollIdentityVersion.current += 1;
+      pollRequestVersion.current += 1;
+      pollLoadLock.current = false;
+      pollRefreshPending.current = true;
+
+      setPollsData(null);
+      setSelectedPollOptions({});
+      setPollMessage("");
+      setPollError("");
+      setPollsLoading(true);
+    }
+  );
+
+  return () => {
+    pollTabActive.current = false;
+    pollIdentityVersion.current += 1;
+    pollRequestVersion.current += 1;
+    pollLoadLock.current = false;
+    pollRefreshPending.current = false;
+
+    setPollsData(null);
+    setPollMessage("");
+    setSelectedPollOptions({});
+
+    unsubscribe();
+  };
 }, [roomTab, loadPolls]);
 
-const handlePollVote = async (pollId: number, optionId: number) => {
-  if (votingPollId !== null) return;
+const handlePollVote = async (
+  pollId: number,
+  optionId: number
+) => {
+  if (
+    pollVoteLock.current ||
+    pollLoadLock.current ||
+    !pollTabActive.current ||
+    votingPollId !== null ||
+    pollsLoading ||
+    Boolean(pollError)
+  ) {
+    return;
+  }
+
+  const poll = pollsData?.polls.find(
+    item => item.id === pollId
+  );
+
+  if (
+    !poll ||
+    !poll.isOpen ||
+    poll.myVote !== null ||
+    !poll.options.some(
+      option => option.id === optionId
+    )
+  ) {
+    return;
+  }
+
+  if (poll.endsAt) {
+    const deadline = Date.parse(poll.endsAt);
+
+    if (
+      !Number.isFinite(deadline) ||
+      deadline <= Date.now()
+    ) {
+      return;
+    }
+  }
+
+  pollVoteLock.current = true;
+
+  const identity = pollIdentityVersion.current;
+
+  const isCurrent = () =>
+    pollTabActive.current &&
+    identity === pollIdentityVersion.current;
 
   setVotingPollId(pollId);
   setPollError("");
@@ -204,23 +327,83 @@ const handlePollVote = async (pollId: number, optionId: number) => {
 
     const result = await response.json();
 
-    if (!response.ok) {
-      throw new Error(result.error || "Unable to submit your vote.");
+    if (response.ok && result.success === true) {
+      notifyPollVoteChanged();
     }
 
-    setPollMessage(
-      `${result.message || "Your vote has been recorded."} You earned ${formatPoints(
-        result.pointsEarned ?? 0
-      )} Fan Points.`
-    );
+    if (!isCurrent()) return;
 
-    await loadPolls();
+    if (!response.ok || result.success !== true) {
+      if (response.status === 409) {
+        await loadPolls(true);
+      }
+
+      throw new Error(
+        result.error || "Unable to submit your vote."
+      );
+    }
+
+    const confirmedRegisteredFan =
+      result.isGuestVote !== true &&
+      typeof result.balance === "number" &&
+      Number.isFinite(result.balance);
+
+    if (confirmedRegisteredFan) {
+      setPollMessage(
+        `Your vote has been recorded successfully! You earned ${formatPoints(
+          result.pointsEarned ?? 0
+        )} Fan Points.`
+      );
+    } else {
+      setPollMessage(
+        "Your vote has been recorded successfully!"
+      );
+    }
+
+    setPollsData(previous => {
+      if (!previous) return previous;
+
+      return {
+        ...previous,
+        balance: confirmedRegisteredFan
+          ? result.balance
+          : null,
+        totalPoints: confirmedRegisteredFan
+          ? result.totalPoints ?? previous.totalPoints
+          : null,
+        polls: previous.polls.map(item =>
+          item.id === pollId
+            ? {
+                ...item,
+                myVote: { optionId },
+              }
+            : item
+        ),
+      };
+    });
+
+    setSelectedPollOptions(previous => {
+      const next = { ...previous };
+      delete next[pollId];
+      return next;
+    });
+
+    await loadPolls(true);
   } catch (err) {
-    setPollError(
-      err instanceof Error ? err.message : "Unable to submit your vote."
-    );
+    if (isCurrent()) {
+      setPollError(
+        err instanceof Error
+          ? err.message
+          : "Unable to submit your vote."
+      );
+    }
   } finally {
+    pollVoteLock.current = false;
     setVotingPollId(null);
+
+    if (pollRefreshPending.current) {
+      void loadPolls();
+    }
   }
 };
 
@@ -485,152 +668,51 @@ const handlePollVote = async (pollId: number, optionId: number) => {
              </div>
              ) : (
               <>
-              {pollsData.polls.map((poll) => {
-             const hasVoted = poll.myVote !== null;
-            const isVoting = votingPollId === poll.id;
+              {pollsData.polls.map((poll) => (
+                <PollCard
+                  key={poll.id}
+                  poll={poll}
+                  selectedOptionId={
+                    selectedPollOptions[poll.id] ?? null
+                  }
+                  submitting={votingPollId === poll.id}
+                  isGuest={
+                    pollsLoading ||
+                    Boolean(pollError) ||
+                    typeof pollsData.balance !== "number" ||
+                    !Number.isFinite(pollsData.balance)
+                  }
+                  disabled={
+                    votingPollId !== null ||
+                    pollsLoading ||
+                    Boolean(pollError)
+                  }
+                  onSelect={(optionId) => {
+                    setSelectedPollOptions(previous => ({
+                      ...previous,
+                      [poll.id]: optionId,
+                    }));
+                  }}
+                  onSubmit={async () => {
+                    const optionId =
+                      selectedPollOptions[poll.id];
 
-          return (
-            <div
-              key={poll.id}
-              style={{
-                border: "1px solid #e5e7eb",
-                borderRadius: 12,
-                padding: 16,
-                marginBottom: 16,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  letterSpacing: 0.5,
-                }}
-              >
-                FAN POLL
-              </span>
+                    if (optionId === undefined) {
+                      return;
+                    }
 
-              <h3 style={{ marginTop: 8 }}>{poll.question}</h3>
-
-              {poll.description && <p>{poll.description}</p>}
-
-              {poll.imageUrl && (
-                <img
-                  src={poll.imageUrl}
-                  alt={`Image for poll: ${poll.question}`}
-                  loading="lazy"
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    maxHeight: 280,
-                    objectFit: "contain",
-                    borderRadius: 12,
-                    marginTop: 12,
-                    marginBottom: 16,
+                    await handlePollVote(
+                      poll.id,
+                      optionId
+                    );
                   }}
                 />
-              )}
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  flexWrap: "wrap",
-                  margin: "12px 0 16px",
-                }}
-              >
-                <strong>+{formatPoints(poll.pointsReward)} pts</strong>
-                <span>
-                  {formatPoints(poll.totalVotes)}{" "}
-                  {poll.totalVotes === 1 ? "vote" : "votes"}
-                </span>
-              </div>
-
-              <div style={{ display: "grid", gap: 10 }}>
-                {poll.options.map((option) => {
-                  const selected = poll.myVote?.optionId === option.id;
-
-                  return (
-                    <div key={option.id}>
-                      <button
-                        type="button"
-                        disabled={hasVoted || !poll.isOpen || isVoting}
-                        onClick={() => void handlePollVote(poll.id, option.id)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 12,
-                          width: "100%",
-                          padding: "12px 14px",
-                          borderRadius: 10,
-                          border: selected
-                            ? "2px solid #16a34a"
-                            : "1px solid #e5e7eb",
-                          background: selected
-                            ? "rgba(22,163,74,0.08)"
-                            : "transparent",
-                          color: "inherit",
-                          textAlign: "left",
-                          font: "inherit",
-                          cursor:
-                            hasVoted || !poll.isOpen ? "default" : "pointer",
-                        }}
-                      >
-                        <span>{option.label}</span>
-                        {hasVoted && <strong>{option.percentage}%</strong>}
-                        {isVoting && <span>Submitting...</span>}
-                      </button>
-
-                      {hasVoted && (
-                        <div
-                          style={{
-                            height: 6,
-                            borderRadius: 6,
-                            background: "#e5e7eb",
-                            overflow: "hidden",
-                            marginTop: 5,
-                          }}
-                        >
-                          <div
-                            style={{
-                              height: "100%",
-                              width: `${option.percentage}%`,
-                              background: "#16a34a",
-                            }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <p style={{ marginTop: 14, marginBottom: 0 }}>
-                {hasVoted
-                  ? "Your vote has been recorded."
-                  : poll.isOpen
-                    ? "Select an option to cast your vote."
-                    : "This poll is not currently open for voting."}
-              </p>
-
-              {poll.endsAt && (
-                <p style={{ fontSize: 12, color: "#6b7280", marginBottom: 0 }}>
-                  Ends:{" "}
-                  {new Date(poll.endsAt).toLocaleString("en-NG", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </p>
-              )}
-            </div>
-           );
-          })}
+              ))}
 
            <button
              type="button"
              onClick={() => void loadPolls()}
-             disabled={pollsLoading}
+             disabled={pollsLoading || votingPollId !== null}
             >
                {pollsLoading ? "Refreshing..." : "Refresh polls"}
              </button>

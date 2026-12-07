@@ -1,5 +1,8 @@
 "use client";
 
+import AIPollsAutomation from "./ai-polls-automation";
+
+
 import { apiFetch } from "@/lib/api";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,6 +12,8 @@ type PollOption = {
   id: number;
   label: string;
   votes: number;
+  registeredVotes: number;
+  guestVotes: number;
   percentage: number;
 };
 
@@ -24,6 +29,12 @@ type Poll = {
   endsAt: string | null;
   createdAt: string;
   totalVotes: number;
+  registeredVotes: number;
+  guestVotes: number;
+  source: "MANUAL" | "AI" | "TEMPLATE";
+  category: string;
+  sport: string | null;
+  publishedAt: string | null;
   options: PollOption[];
 };
 
@@ -100,7 +111,7 @@ function statusColor(status: string) {
   return "#91a8ff";
 }
 
-export default function PollsManagement() {
+function ManualPollsManagement() {
   const [polls, setPolls] = useState<Poll[]>([]);
   const [form, setForm] = useState<PollForm>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -109,6 +120,9 @@ export default function PollsManagement() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("ALL");
+  const [sourceFilter, setSourceFilter] = useState("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [sportFilter, setSportFilter] = useState("ALL");
   const [showForm, setShowForm] = useState(false);
   const [confirmPoll, setConfirmPoll] = useState<Poll | null>(null);
   const [pollImageUrl, setPollImageUrl] = useState("");
@@ -160,6 +174,12 @@ export default function PollsManagement() {
     Deadline: poll.endsAt ?? "",
     "Created At": poll.createdAt,
     "Total Votes": poll.totalVotes,
+    "Registered Votes": poll.registeredVotes,
+    "Guest Votes": poll.guestVotes,
+    Source: poll.source,
+    Category: poll.category,
+    Sport: poll.sport ?? "",
+    "Published At": poll.publishedAt ?? "",
     "Number of Options": poll.options.length,
   }));
 
@@ -170,6 +190,8 @@ export default function PollsManagement() {
       "Option Label": String.fromCharCode(65 + index),
       "Option Text": option.label,
       Votes: option.votes,
+      "Registered Votes": option.registeredVotes,
+      "Guest Votes": option.guestVotes,
       "Vote Percentage": option.percentage,
     }))
   );
@@ -414,9 +436,35 @@ async function confirmStatusChange() {
 
 
   const filteredPolls = polls.filter((poll) => {
-    if (filter === "ALL") return true;
-    return poll.scheduleStatus === filter;
+    return (
+      (filter === "ALL" ||
+        poll.scheduleStatus === filter) &&
+      (sourceFilter === "ALL" ||
+        poll.source === sourceFilter) &&
+      (categoryFilter === "ALL" ||
+        poll.category === categoryFilter) &&
+      (sportFilter === "ALL" ||
+        poll.sport === sportFilter)
+    );
   });
+
+  const registeredVotes = polls.reduce(
+    (sum, poll) => sum + (poll.registeredVotes ?? 0),
+    0
+  );
+
+  const guestVotes = polls.reduce(
+    (sum, poll) => sum + (poll.guestVotes ?? 0),
+    0
+  );
+
+  const manualPolls = polls.filter(
+    poll => poll.source === "MANUAL"
+  ).length;
+
+  const automaticPolls = polls.filter(
+    poll => ["AI", "TEMPLATE"].includes(poll.source)
+  ).length;
 
   const activeCount = polls.filter(
     (poll) => poll.status === "ACTIVE"
@@ -518,6 +566,10 @@ async function confirmStatusChange() {
           { label: "Active Polls", value: activeCount },
           { label: "Draft Polls", value: draftCount },
           { label: "Total Votes", value: totalVotes },
+          { label: "Registered Votes", value: registeredVotes },
+          { label: "Guest Votes", value: guestVotes },
+          { label: "Manual Polls", value: manualPolls },
+          { label: "Automatic Polls", value: automaticPolls },
         ].map((item) => (
           <section key={item.label} style={panelStyle}>
             <p style={{ color: "#a5acc1", margin: 0, fontSize: 13 }}>
@@ -961,6 +1013,102 @@ async function confirmStatusChange() {
          </div>
         </div>
 
+
+        <div style={{
+          display: "grid",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
+          gap: 10,
+          margin: "12px 0 18px",
+        }}>
+          <label>
+            Poll source
+            <select
+              style={inputStyle}
+              value={sourceFilter}
+              onChange={event =>
+                setSourceFilter(event.target.value)
+              }
+            >
+              <option value="ALL">All sources</option>
+              <option value="MANUAL">Manual</option>
+              <option value="AI">AI generated</option>
+              <option value="TEMPLATE">Automatic template</option>
+            </select>
+          </label>
+
+          <label>
+            Category
+            <select
+              style={inputStyle}
+              value={categoryFilter}
+              onChange={event =>
+                setCategoryFilter(event.target.value)
+              }
+            >
+              <option value="ALL">All categories</option>
+              {[
+                "GENERAL",
+                "SCHEDULED",
+                "BREAKING_NEWS",
+                "PRE_MATCH",
+                "LIVE_MATCH",
+                "POST_MATCH",
+              ].map(category => (
+                <option key={category} value={category}>
+                  {category.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Sport
+            <select
+              style={inputStyle}
+              value={sportFilter}
+              onChange={event =>
+                setSportFilter(event.target.value)
+              }
+            >
+              <option value="ALL">All sports</option>
+              {[
+                ...new Set(
+                  polls.flatMap(poll =>
+                    poll.sport ? [poll.sport] : []
+                  )
+                ),
+              ].sort().map(sport => (
+                <option key={sport} value={sport}>
+                  {sport}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div style={{
+            display: "flex",
+            alignItems: "flex-end",
+          }}>
+            <button
+              type="button"
+              style={buttonStyle}
+              onClick={() => {
+                setFilter("ALL");
+                setSourceFilter("ALL");
+                setCategoryFilter("ALL");
+                setSportFilter("ALL");
+              }}
+            >
+              Reset filters
+            </button>
+          </div>
+        </div>
+
+        <p style={{ color: "#a5acc1" }}>
+          Showing {filteredPolls.length} of {polls.length} polls
+        </p>
+
         {loading ? (
           <p style={{ color: "#a5acc1" }}>Loading polls...</p>
         ) : filteredPolls.length === 0 ? (
@@ -1048,6 +1196,19 @@ async function confirmStatusChange() {
                   }}
                 >
                   <span>Votes: <strong style={{ color: "#f5f6fa" }}>{poll.totalVotes}</strong></span>
+                  <span>Registered: {poll.registeredVotes ?? 0}</span>
+                  <span>Guests: {poll.guestVotes ?? 0}</span>
+                  <span>
+                    {poll.source === "AI"
+                      ? "AI Generated"
+                      : poll.source === "TEMPLATE"
+                        ? "Automatic Template"
+                        : "Manual Poll"}
+                  </span>
+                  <span>
+                    {(poll.category ?? "GENERAL").replace(/_/g, " ")}
+                  </span>
+                  {poll.sport && <span>{poll.sport}</span>}
                   <span>Reward: <strong style={{ color: "#f5b82e" }}>{poll.pointsReward} points</strong></span>
                   <span>Starts: {formatDate(poll.startsAt)}</span>
                   <span>Ends: {formatDate(poll.endsAt)}</span>
@@ -1262,5 +1423,70 @@ async function confirmStatusChange() {
         </a>
       </div>
     </main>
+  );
+}
+
+
+export default function PollsManagement() {
+  const [activeTab, setActiveTab] =
+    useState<"manual" | "automation">("manual");
+
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 10,
+          marginBottom: 20,
+        }}
+      >
+        <button
+          type="button"
+          aria-pressed={activeTab === "manual"}
+          onClick={() => setActiveTab("manual")}
+          style={{
+            ...buttonStyle,
+            background:
+              activeTab === "manual"
+                ? "#f5b82e"
+                : "#242a3a",
+            color:
+              activeTab === "manual"
+                ? "#171717"
+                : "#f5f6fa",
+          }}
+        >
+          All Polls
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={activeTab === "automation"}
+          onClick={() => setActiveTab("automation")}
+          style={{
+            ...buttonStyle,
+            background:
+              activeTab === "automation"
+                ? "#f5b82e"
+                : "#242a3a",
+            color:
+              activeTab === "automation"
+                ? "#171717"
+                : "#f5f6fa",
+          }}
+        >
+          AI Automation
+        </button>
+      </div>
+
+      <div hidden={activeTab !== "manual"}>
+        <ManualPollsManagement />
+      </div>
+
+      {activeTab === "automation" && (
+        <AIPollsAutomation />
+      )}
+    </div>
   );
 }

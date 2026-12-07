@@ -1,0 +1,250 @@
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: #111620;
+  border: 1px solid #303949;
+  border-radius: 14px;
+  color: #f5f6fa;
+  box-sizing: border-box;
+}
+
+.top,
+.footer,
+.metadata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.top,
+.footer {
+  justify-content: space-between;
+}
+
+.metadata {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #83d9ad;
+  letter-spacing: 0.25px;
+}
+
+.openDot,
+.closedDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64dba0;
+  flex-shrink: 0;
+}
+
+.closedDot {
+  background: #a5acc1;
+}
+
+.reward {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #302b1d;
+  color: #f5b82e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.questionRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.thumbnail {
+  display: block;
+  width: 140px;
+  height: 105px;
+  max-width: 40%;
+  object-fit: cover;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+.questionContent {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.questionContent h3 {
+  color: #f5f6fa;
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.questionContent p {
+  color: #a5acc1;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.option {
+  display: block;
+  overflow: hidden;
+  background: #1c2533;
+  border: 1px solid #343c4b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.option:focus-within {
+  outline: 2px solid #f5b82e;
+  outline-offset: 2px;
+}
+
+.options:disabled .option {
+  cursor: default;
+}
+
+.selected {
+  border-color: #64dba0;
+  background: #1b302a;
+}
+
+.optionContent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 8px 11px;
+  box-sizing: border-box;
+}
+
+.optionContent input {
+  accent-color: #64dba0;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.optionContent strong {
+  font-size: 13px;
+  color: #f5f6fa;
+  flex-shrink: 0;
+}
+
+.progress {
+  height: 4px;
+  background: #303949;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: #7187a5;
+  transition: width 180ms ease;
+}
+
+.selected .progress span {
+  background: #64dba0;
+}
+
+.footer {
+  color: #a5acc1;
+  font-size: 12px;
+}
+
+.deadline {
+  color: #f5b82e;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.submit {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: #16854b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  background: #354139;
+  color: #d0d9d3;
+  cursor: not-allowed;
+}
+
+.submit:focus-visible {
+  outline: 2px solid #f5b82e;
+  outline-offset: 2px;
+}
+
+.confirmation {
+  padding: 11px;
+  background: #1b302a;
+  border: 1px solid #315b45;
+  border-radius: 8px;
+  color: #83d9ad;
+  font-size: 13px;
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  text-align: center;
+  color: #a5acc1;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .thumbnail {
+    width: 108px;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .questionContent h3 {
+    font-size: 14px;
+  }
+
+  .questionRow {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress span {
+    transition: none;
+  }
+}

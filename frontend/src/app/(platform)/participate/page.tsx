@@ -5,6 +5,15 @@ import {
 } from "@/components/trivia/trivia-image-credit";
 
 import { apiFetch } from "@/lib/api";
+
+import {
+  notifyPollVoteChanged,
+  subscribeToPollChanges,
+} from "@/lib/poll-synchronisation";
+
+import PollCard, {
+  type PublicPoll,
+} from "@/components/polls/poll-card";
 import PredictionInsights from "@/components/predictions/PredictionInsights";
 import TriviaCountdown from "@/components/trivia/TriviaCountdown";
 import { formatTriviaDuration } from "@/lib/trivia-duration";
@@ -68,28 +77,7 @@ type PredictionsResponse = {
 };
 
 
-type PollOption = {
-  id: number;
-  label: string;
-  votes: number;
-  percentage: number;
-};
-
-type FanPoll = {
-  id: number;
-  question: string;
-  description: string | null;
-  imageUrl: string | null;
-  pointsReward: number;
-  startsAt: string | null;
-  endsAt: string | null;
-  isOpen: boolean;
-  totalVotes: number;
-  myVote: {
-    optionId: number;
-  } | null;
-  options: PollOption[];
-};
+type FanPoll = PublicPoll;
 
 type PollsResponse = {
   balance: number | null;
@@ -112,7 +100,7 @@ type TriviaQuestion = Partial<TriviaCountdownFields> & {
   imageUrl: string | null;
   imageAttribution?: TriviaImageAttribution | null;
   options: TriviaOption[];
-  pointsReward: number;
+  pointsReward: number | null;
   attempted: boolean;
 };
 
@@ -176,7 +164,7 @@ type TriviaQuizSummary = TriviaCountdownFields & {
   startsAt: string | null;
   endsAt: string | null;
   questionCount: number;
-  maxPoints: number;
+  maxPoints: number | null;
   rewardMode?: "PROPORTIONAL" | "PER_QUESTION";
   completedCount: number | null;
   earnedPoints: number | null;
@@ -314,6 +302,15 @@ export default function ParticipatePage() {
     participationAuthRef.current = status;
     participationUserIdRef.current = nextUserId;
     participationAuthEpoch.current += 1;
+
+    pollIdentityVersion.current += 1;
+    pollRequestVersion.current += 1;
+    pollLoadLock.current = false;
+    pollRefreshPending.current = true;
+
+    setPollsData(null);
+    setSelectedPollOptions({});
+    setPollsLoading(false);
 
     triviaStartLock.current = false;
     triviaSubmitLock.current = false;
@@ -478,6 +475,21 @@ export default function ParticipatePage() {
 
     const [votingPollId, setVotingPollId] =
       useState<number | null>(null);
+
+    const [selectedPollOptions, setSelectedPollOptions] =
+      useState<Record<number, number>>({});
+
+    const pollVoteLock = useRef(false);
+    const pollLoadLock = useRef(false);
+    const pollRequestVersion = useRef(0);
+    const pollRefreshPending = useRef(false);
+    const pollTabActive = useRef(false);
+    const pollIdentityVersion = useRef(0);
+
+    useEffect(() => {
+      setSelectedPollOptions({});
+    }, [participationAuth]);
+
 
       /*
  * ============================================================
@@ -1102,7 +1114,37 @@ function renderTriviaCountdown(
  * ============================================================
  */
 
-async function loadPolls() {
+async function loadPolls(afterVote = false) {
+  if (!pollTabActive.current) return;
+
+  if (
+    participationAuthRef.current !== "guest" &&
+    participationAuthRef.current !== "authenticated"
+  ) {
+    return;
+  }
+
+  if (
+    pollLoadLock.current ||
+    (pollVoteLock.current && !afterVote)
+  ) {
+    pollRefreshPending.current = true;
+    return;
+  }
+
+  pollLoadLock.current = true;
+  pollRefreshPending.current = false;
+
+  const version = ++pollRequestVersion.current;
+  const identity = pollIdentityVersion.current;
+  const authEpoch = participationAuthEpoch.current;
+
+  const isCurrent = () =>
+    pollTabActive.current &&
+    version === pollRequestVersion.current &&
+    identity === pollIdentityVersion.current &&
+    authEpoch === participationAuthEpoch.current;
+
   try {
     setPollsLoading(true);
     setError("");
@@ -1113,23 +1155,56 @@ async function loadPolls() {
 
     const result = await response.json();
 
-    if (!response.ok) {
+    if (!isCurrent()) return;
+
+    if (
+      !response.ok ||
+      result.success !== true ||
+      !Array.isArray(result.polls)
+    ) {
       throw new Error(
         result.error || "Failed to load polls."
       );
     }
 
+    const authenticated =
+      typeof result.balance === "number" &&
+      Number.isFinite(result.balance);
+
+    if (
+      authenticated !==
+      (participationAuthRef.current === "authenticated")
+    ) {
+      setPollsData(null);
+      setParticipationAuth("checking");
+      return;
+    }
+
     setPollsData(result);
   } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : "Failed to load polls."
-    );
+    if (isCurrent()) {
+      setPollsData(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load polls."
+      );
+    }
   } finally {
-    setPollsLoading(false);
+    if (isCurrent()) {
+      pollLoadLock.current = false;
+      setPollsLoading(false);
+
+      if (
+        pollRefreshPending.current &&
+        !pollVoteLock.current
+      ) {
+        void loadPolls();
+      }
+    }
   }
 }
+
 
 /*
  * ============================================================
@@ -1357,54 +1432,40 @@ async function loadTrivia() {
 useEffect(() => {
   if (activeTab !== "polls") return;
 
-  let cancelled = false;
+  pollTabActive.current = true;
 
-  async function fetchPolls() {
-    try {
-      const responsePromise = apiFetch("/api/polls", {
-        cache: "no-store",
-      });
+  void loadPolls();
 
-      await Promise.resolve();
+  const unsubscribe = subscribeToPollChanges(
+    async () => {
+      await loadPolls();
+    },
+    () => {
+      pollIdentityVersion.current += 1;
+      pollRequestVersion.current += 1;
+      pollLoadLock.current = false;
+      pollRefreshPending.current = true;
 
-      if (cancelled) return;
-
-      setPollsLoading(true);
+      setPollsData(null);
+      setSelectedPollOptions({});
+      setMessage("");
       setError("");
+      setPollsLoading(false);
 
-      const response = await responsePromise;
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.error || "Failed to load polls."
-        );
-      }
-
-      if (!cancelled) {
-        setPollsData(result);
-      }
-    } catch (err) {
-      if (!cancelled) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load polls."
-        );
-      }
-    } finally {
-      if (!cancelled) {
-        setPollsLoading(false);
-      }
+      setParticipationAuth("checking");
     }
-  }
-
-  void fetchPolls();
+  );
 
   return () => {
-    cancelled = true;
+    pollTabActive.current = false;
+    pollRequestVersion.current += 1;
+    pollIdentityVersion.current += 1;
+    pollLoadLock.current = false;
+    pollRefreshPending.current = false;
+
+    unsubscribe();
   };
-}, [activeTab]);
+}, [activeTab, participationIdentityVersion]);
 
 
 /*
@@ -1641,11 +1702,77 @@ useEffect(() => {
  * ============================================================
  */
 
+
    async function handleVote(
      pollId: number,
      optionId: number
    ) {
-   try {
+     if (
+       pollVoteLock.current ||
+       pollLoadLock.current ||
+       pollsLoading ||
+       !pollTabActive.current ||
+       votingPollId !== null ||
+       (
+         participationAuthRef.current !== "guest" &&
+         participationAuthRef.current !== "authenticated"
+       )
+     ) {
+       return;
+     }
+
+     const poll = pollsData?.polls.find(
+       item => item.id === pollId
+     );
+
+     if (
+       !poll ||
+       !poll.isOpen ||
+       poll.myVote !== null ||
+       !poll.options.some(
+         option => option.id === optionId
+       )
+     ) {
+       return;
+     }
+
+     if (poll.endsAt) {
+       const deadline = Date.parse(poll.endsAt);
+
+       if (
+         !Number.isFinite(deadline) ||
+         deadline <= Date.now()
+       ) {
+         return;
+       }
+     }
+
+     pollVoteLock.current = true;
+
+     try {
+       await submitExistingPollVote(pollId, optionId);
+     } finally {
+       pollVoteLock.current = false;
+
+       if (pollRefreshPending.current) {
+         void loadPolls();
+       }
+     }
+   }
+
+async function submitExistingPollVote(
+  pollId: number,
+  optionId: number
+) {
+  const identity = pollIdentityVersion.current;
+  const authEpoch = participationAuthEpoch.current;
+
+  const isCurrent = () =>
+    pollTabActive.current &&
+    identity === pollIdentityVersion.current &&
+    authEpoch === participationAuthEpoch.current;
+
+  try {
     setVotingPollId(pollId);
     setError("");
     setMessage("");
@@ -1655,39 +1782,78 @@ useEffect(() => {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        pollId,
-        optionId,
-      }),
+      body: JSON.stringify({ pollId, optionId }),
     });
 
     const result = await response.json();
 
-    if (!response.ok) {
+    if (response.ok && result.success === true) {
+      notifyPollVoteChanged();
+    }
+
+    if (!isCurrent()) return;
+
+    if (!response.ok || result.success !== true) {
+      if (response.status === 409) {
+        await loadPolls(true);
+      }
+
       throw new Error(
         result.error || "Unable to submit your vote."
       );
     }
 
+    const registered =
+      participationAuthRef.current === "authenticated" &&
+      result.isGuestVote !== true &&
+      typeof result.balance === "number" &&
+      Number.isFinite(result.balance);
+
     setMessage(
-      result.isGuestVote
-        ? "Your vote has been recorded successfully!"
-        : `${result.message} You earned ${formatPoints(
-            result.pointsEarned
+      registered
+        ? `Your vote has been recorded successfully! You earned ${formatPoints(
+            result.pointsEarned ?? 0
           )} Fan Points.`
+        : "Your vote has been recorded successfully!"
     );
 
-    await loadPolls();
-   } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : "Unable to submit your vote."
-    );
-   } finally {
+    setPollsData(previous => {
+      if (!previous) return previous;
+
+      return {
+        ...previous,
+        balance: registered ? result.balance : null,
+        totalPoints: registered
+          ? result.totalPoints ?? previous.totalPoints
+          : null,
+        polls: previous.polls.map(item =>
+          item.id === pollId
+            ? { ...item, myVote: { optionId } }
+            : item
+        ),
+      };
+    });
+
+    setSelectedPollOptions(previous => {
+      const next = { ...previous };
+      delete next[pollId];
+      return next;
+    });
+
+    await loadPolls(true);
+  } catch (err) {
+    if (isCurrent()) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to submit your vote."
+      );
+    }
+  } finally {
     setVotingPollId(null);
-   }
   }
+}
+
 
   /*
  * ============================================================
@@ -2264,7 +2430,11 @@ async function handleTriviaAnswer(questionId: number) {
                   MATCH PREDICTIONS
                 </span>
 
-                <h2>Predict the score and earn 5 Fan Points.</h2>
+                <h2>
+                  {participationAuth === "authenticated"
+                    ? "Predict the score and earn 5 Fan Points."
+                    : "Predict the score."}
+                </h2>
               </div>
 
               {predictionsLoading ? (
@@ -2663,193 +2833,41 @@ async function handleTriviaAnswer(questionId: number) {
            <p>No active polls. Check back soon.</p>
         </div>
         ) : (
-           pollsData.polls.map((poll) => {
-           const hasVoted = poll.myVote !== null;
-           const isVoting = votingPollId === poll.id;
+           pollsData.polls.map((poll) => (
+             <PollCard
+               key={poll.id}
+               poll={poll}
+               selectedOptionId={
+                 selectedPollOptions[poll.id] ?? null
+               }
+               submitting={votingPollId === poll.id}
+               isGuest={participationAuth !== "authenticated"}
+               disabled={
+                 votingPollId !== null ||
+                 pollsLoading ||
+                 (
+                   participationAuth !== "authenticated" &&
+                   participationAuth !== "guest"
+                 )
+               }
+               onSelect={(optionId) => {
+                 setSelectedPollOptions(previous => ({
+                   ...previous,
+                   [poll.id]: optionId,
+                 }));
+               }}
+               onSubmit={async () => {
+                 const optionId =
+                   selectedPollOptions[poll.id];
 
-          return (
-            <div
-              className="question-block"
-              key={poll.id}
-            >
-            <span className="question-label">
-              FAN POLL
-            </span>
+                 if (optionId === undefined) {
+                   return;
+                 }
 
-            <h2>{poll.question}</h2>
-
-            {poll.description && (
-              <p>{poll.description}</p>
-            )}
-
-            {poll.imageUrl && (
-              <img
-                src={poll.imageUrl}
-                alt={`Image for poll: ${poll.question}`}
-                loading="lazy"
-                style={{
-                  display: "block",
-                  width: "100%",
-                  maxHeight: 320,
-                  objectFit: "contain",
-                  borderRadius: 12,
-                  marginTop: 14,
-                  marginBottom: 16,
-                }}
-              />
-            )}
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "12px",
-                flexWrap: "wrap",
-                marginTop: "14px",
-                marginBottom: "18px",
-              }}
-            >
-              {participationAuth === "authenticated" && (
-                <strong>
-                  +{formatPoints(poll.pointsReward)} pts
-                </strong>
-              )}
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gap: "12px",
-              }}
-            >
-              {poll.options.map((option) => {
-                const selected =
-                  poll.myVote?.optionId === option.id;
-
-                return (
-                  <div key={option.id}>
-                    <button
-                      type="button"
-                      disabled={
-                        hasVoted ||
-                        !poll.isOpen ||
-                        isVoting
-                      }
-                      onClick={() =>
-                        handleVote(poll.id, option.id)
-                      }
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "12px",
-                        width: "100%",
-                        padding: "14px 16px",
-                        borderRadius: "10px",
-                        border: selected
-                          ? "2px solid #16a34a"
-                          : "1px solid rgba(0,0,0,0.12)",
-                        background: selected
-                          ? "rgba(22,163,74,0.08)"
-                          : "transparent",
-                        color: "inherit",
-                        textAlign: "left",
-                        cursor:
-                          hasVoted || !poll.isOpen
-                            ? "default"
-                            : "pointer",
-                        font: "inherit",
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
-                      >
-                        {selected && (
-                          <CheckCircle2 size={17} />
-                        )}
-                        {option.label}
-                      </span>
-
-                      {hasVoted && (
-                        <strong>
-                          {formatPoints(option.votes)}{" "}
-                          {option.votes === 1 ? "vote" : "votes"}
-                        </strong>
-                      )}
-                    </button>
-
-                    {hasVoted && (
-                      <div
-                        className="progress-track"
-                        style={{ marginTop: "6px" }}
-                      >
-                        <span
-                          style={{
-                            width: `${option.percentage}%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {hasVoted ? (
-              <p style={{ marginTop: "16px" }}>
-                <CheckCircle2
-                  size={16}
-                  style={{
-                    display: "inline",
-                    verticalAlign: "middle",
-                    marginRight: "6px",
-                  }}
-                />
-                Your vote has been recorded.
-              </p>
-            ) : !poll.isOpen ? (
-              <p style={{ marginTop: "16px" }}>
-                This poll is not currently open for voting.
-              </p>
-            ) : (
-              <p style={{ marginTop: "16px" }}>
-                Select an option above to cast your vote.
-              </p>
-            )}
-
-            {isVoting && (
-              <p style={{ marginTop: "12px" }}>
-                <Loader2
-                  size={16}
-                  className="animate-spin"
-                  style={{
-                    display: "inline",
-                    verticalAlign: "middle",
-                    marginRight: "6px",
-                  }}
-                />
-                Submitting your vote...
-              </p>
-            )}
-
-            {poll.endsAt && (
-              <small
-                style={{
-                  display: "block",
-                  marginTop: "12px",
-                }}
-              >
-                Ends {formatDate(poll.endsAt)}
-              </small>
-            )}
-           </div>
-           );
-          })
+                 await handleVote(poll.id, optionId);
+               }}
+             />
+           ))
          )}
         </>
        )}
@@ -2943,11 +2961,16 @@ async function handleTriviaAnswer(questionId: number) {
 
                 <p className="sf-trivia-quiz-meta">
                   {quiz.questionCount} questions
-                  <span aria-hidden="true"> · </span>
-                  {quiz.rewardMode === "PROPORTIONAL"
-                    ? "Up to "
-                    : ""}
-                  {formatPoints(quiz.maxPoints)} Fan Points
+                  {participationAuth === "authenticated" &&
+                    quiz.maxPoints !== null && (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      {quiz.rewardMode === "PROPORTIONAL"
+                        ? "Up to "
+                        : ""}
+                      {formatPoints(quiz.maxPoints)} Fan Points
+                    </>
+                  )}
                   {quiz.durationSeconds !== null && (
                     <>
                       <span aria-hidden="true"> · </span>
@@ -3044,9 +3067,13 @@ async function handleTriviaAnswer(questionId: number) {
                 {selectedTriviaQuiz.progress.completedCount}
                 {" / "}
                 {selectedTriviaQuiz.quiz.questionCount}
-                {" · "}
-                Points earned:{" "}
-                {formatPoints(selectedTriviaQuiz.progress.earnedPoints)}
+                {participationAuth === "authenticated" && (
+                  <>
+                    {" · "}
+                    Points earned:{" "}
+                    {formatPoints(selectedTriviaQuiz.progress.earnedPoints)}
+                  </>
+                )}
               </p>
             )}
           </div>
@@ -3085,11 +3112,15 @@ async function handleTriviaAnswer(questionId: number) {
                     {selectedTriviaQuiz.questions.length}
                   </span>
 
-                  <div className="sf-trivia-reward-chip">
-                    ★ {selectedTriviaQuiz.quiz.rewardMode === "PROPORTIONAL"
-                      ? `Up to ${formatPoints(selectedTriviaQuiz.quiz.maxPoints)} Fan Points / quiz`
-                      : `${formatPoints(question.pointsReward)} Fan Points`}
-                  </div>
+                  {participationAuth === "authenticated" &&
+                    selectedTriviaQuiz.quiz.maxPoints !== null &&
+                    question.pointsReward !== null && (
+                    <div className="sf-trivia-reward-chip">
+                      ★ {selectedTriviaQuiz.quiz.rewardMode === "PROPORTIONAL"
+                        ? `Up to ${formatPoints(selectedTriviaQuiz.quiz.maxPoints)} Fan Points / quiz`
+                        : `${formatPoints(question.pointsReward)} Fan Points`}
+                    </div>
+                  )}
                 </div>
 
                 <h3>{question.question}</h3>
@@ -3321,9 +3352,12 @@ async function handleTriviaAnswer(questionId: number) {
               {triviaData.questions.length}
             </span>
 
-            <div className="sf-trivia-reward-chip">
-              ★ {formatPoints(question.pointsReward)} Fan Points
-            </div>
+            {participationAuth === "authenticated" &&
+              question.pointsReward !== null && (
+              <div className="sf-trivia-reward-chip">
+                ★ {formatPoints(question.pointsReward)} Fan Points
+              </div>
+            )}
           </div>
 
           <h2>{question.question}</h2>
@@ -3496,12 +3530,17 @@ async function handleTriviaAnswer(questionId: number) {
           <div className="participate-banner">
             <Sparkles size={27} />
 
-            <h3>Earn while you watch.</h3>
+            <h3>
+              {participationAuth === "authenticated"
+                ? "Earn while you watch."
+                : "Get closer to the action."}
+            </h3>
 
             <p>
               Make predictions, vote in polls and answer
               Trivia questions to enjoy SportyFanz.
-              Registered fans can earn Fan Points.
+              {participationAuth === "authenticated" &&
+                " Registered fans can earn Fan Points."}
             </p>
           </div>
 
@@ -3548,8 +3587,8 @@ async function handleTriviaAnswer(questionId: number) {
 
             <p style={{ lineHeight: 1.6, marginBottom: 22 }}>
               {participationPrompt === "prediction"
-                ? "Sign in or create an account to submit your prediction and earn eligible Fan Points."
-                : "Sign in or create an account to submit your Trivia answer and earn eligible Fan Points."}
+                ? "Sign in or create an account to submit your prediction."
+                : "Sign in or create an account to submit your Trivia answer."}
             </p>
 
             <div

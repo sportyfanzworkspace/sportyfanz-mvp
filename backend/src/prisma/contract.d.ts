@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0b48ab2328abea9db8b31ad35a89578caca759829c42c0f26dd4a2a8f4082b3d'>;
+  StorageHashBase<'0ab354a46c172136a1e905f185703f85687b99f5bb672c9a122da9d76483532e'>;
 export type ExecutionHash =
-  ExecutionHashBase<'a9836383b08473b1cac2957459e78bc10e758086e541975aca9d9c20ab45c2c0'>;
+  ExecutionHashBase<'cae02a61e4196fdd36efc7db41521a622b7ba5d23d7d87851cac1048d8e36fe7'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -734,16 +734,146 @@ export type FieldOutputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly Poll: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly endsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly fixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly imageAttribution: CodecTypes['pg/text@1']['output'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['output'] | null;
       readonly pointsReward: CodecTypes['pg/int4@1']['output'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly question: CodecTypes['pg/text@1']['output'];
+      readonly source: 'MANUAL' | 'AI' | 'TEMPLATE';
+      readonly sport: CodecTypes['pg/text@1']['output'] | null;
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly PollAutomationPublication: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly contentFingerprint: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly pollId: CodecTypes['pg/int4@1']['output'];
+      readonly publicationDate: CodecTypes['pg/text@1']['output'];
+      readonly publicationKey: CodecTypes['pg/text@1']['output'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly PollAutomationRequestSuccess: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly kind: CodecTypes['pg/text@1']['output'];
+      readonly requestNumber: CodecTypes['pg/int4@1']['output'];
+      readonly totalTokens: CodecTypes['pg/int4@1']['output'];
+      readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly PollAutomationSettings: {
+      readonly breakingPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly enabled: CodecTypes['pg/bool@1']['output'];
+      readonly footballPriority: CodecTypes['pg/bool@1']['output'];
+      readonly generateImages: CodecTypes['pg/bool@1']['output'];
+      readonly liveMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly liveMatchPriority: CodecTypes['pg/bool@1']['output'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly pointsReward: CodecTypes['pg/int4@1']['output'];
+      readonly postMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly preMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['output'];
+      readonly revision: CodecTypes['pg/int4@1']['output'];
+      readonly scheduledPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly settingsKey: CodecTypes['pg/text@1']['output'];
+      readonly sports: CodecTypes['pg/text@1']['output'];
+      readonly timezone: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly PollAutomationUsage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['output'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textTokens: CodecTypes['pg/int4@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly PollContentVerification: {
+      readonly contentFingerprint: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly evidenceData: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly rejectionCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly verificationData: CodecTypes['pg/text@1']['output'];
+      readonly verificationMethod: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
+      readonly verifierModel: CodecTypes['pg/text@1']['output'] | null;
+    };
+    readonly PollEventCandidate: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly detectedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly eventAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly eventKey: CodecTypes['pg/text@1']['output'];
+      readonly eventType: CodecTypes['pg/text@1']['output'];
+      readonly evidenceData: CodecTypes['pg/text@1']['output'];
+      readonly evidenceFingerprint: CodecTypes['pg/text@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly fixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly priority: CodecTypes['pg/int4@1']['output'];
+      readonly providerStatus: CodecTypes['pg/text@1']['output'] | null;
+      readonly sport: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: 'PENDING' | 'QUEUED' | 'PUBLISHED' | 'REJECTED' | 'EXPIRED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly PollGenerationJob: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['output'] | null;
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly eventCandidateId: CodecTypes['pg/int4@1']['output'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly fixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
+      readonly generatedContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly imageManifest: CodecTypes['pg/text@1']['output'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['output'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['output'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['output'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly priority: CodecTypes['pg/int4@1']['output'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['output'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['output'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['output'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['output'];
+      readonly sport: CodecTypes['pg/text@1']['output'] | null;
+      readonly stage: CodecTypes['pg/text@1']['output'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly verificationData: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly PollOption: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -1542,16 +1672,146 @@ export type FieldInputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Poll: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly endsAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly fixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly imageAttribution: CodecTypes['pg/text@1']['input'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['input'] | null;
       readonly pointsReward: CodecTypes['pg/int4@1']['input'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly question: CodecTypes['pg/text@1']['input'];
+      readonly source: 'MANUAL' | 'AI' | 'TEMPLATE';
+      readonly sport: CodecTypes['pg/text@1']['input'] | null;
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly PollAutomationPublication: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly contentFingerprint: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly pollId: CodecTypes['pg/int4@1']['input'];
+      readonly publicationDate: CodecTypes['pg/text@1']['input'];
+      readonly publicationKey: CodecTypes['pg/text@1']['input'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly PollAutomationRequestSuccess: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly kind: CodecTypes['pg/text@1']['input'];
+      readonly requestNumber: CodecTypes['pg/int4@1']['input'];
+      readonly totalTokens: CodecTypes['pg/int4@1']['input'];
+      readonly usageDate: CodecTypes['pg/text@1']['input'];
+    };
+    readonly PollAutomationSettings: {
+      readonly breakingPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly enabled: CodecTypes['pg/bool@1']['input'];
+      readonly footballPriority: CodecTypes['pg/bool@1']['input'];
+      readonly generateImages: CodecTypes['pg/bool@1']['input'];
+      readonly liveMatchPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly liveMatchPriority: CodecTypes['pg/bool@1']['input'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly pointsReward: CodecTypes['pg/int4@1']['input'];
+      readonly postMatchPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly preMatchPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['input'];
+      readonly revision: CodecTypes['pg/int4@1']['input'];
+      readonly scheduledPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly settingsKey: CodecTypes['pg/text@1']['input'];
+      readonly sports: CodecTypes['pg/text@1']['input'];
+      readonly timezone: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly PollAutomationUsage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['input'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textTokens: CodecTypes['pg/int4@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly usageDate: CodecTypes['pg/text@1']['input'];
+    };
+    readonly PollContentVerification: {
+      readonly contentFingerprint: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly evidenceData: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly rejectionCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly verificationData: CodecTypes['pg/text@1']['input'];
+      readonly verificationMethod: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
+      readonly verifierModel: CodecTypes['pg/text@1']['input'] | null;
+    };
+    readonly PollEventCandidate: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly detectedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly eventAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly eventKey: CodecTypes['pg/text@1']['input'];
+      readonly eventType: CodecTypes['pg/text@1']['input'];
+      readonly evidenceData: CodecTypes['pg/text@1']['input'];
+      readonly evidenceFingerprint: CodecTypes['pg/text@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly fixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly priority: CodecTypes['pg/int4@1']['input'];
+      readonly providerStatus: CodecTypes['pg/text@1']['input'] | null;
+      readonly sport: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: 'PENDING' | 'QUEUED' | 'PUBLISHED' | 'REJECTED' | 'EXPIRED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly PollGenerationJob: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['input'] | null;
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly eventCandidateId: CodecTypes['pg/int4@1']['input'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly fixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['input'] | null;
+      readonly generatedContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly imageManifest: CodecTypes['pg/text@1']['input'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['input'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['input'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['input'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly priority: CodecTypes['pg/int4@1']['input'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['input'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['input'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['input'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['input'];
+      readonly sport: CodecTypes['pg/text@1']['input'] | null;
+      readonly stage: CodecTypes['pg/text@1']['input'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly verificationData: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly PollOption: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -2349,6 +2609,127 @@ export type StorageColumnTypes = {
         | 'REFERRAL';
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly poll_automation_publications: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly contentFingerprint: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly pollId: CodecTypes['pg/int4@1']['output'];
+      readonly publicationDate: CodecTypes['pg/text@1']['output'];
+      readonly publicationKey: CodecTypes['pg/text@1']['output'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly poll_automation_request_successes: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly kind: CodecTypes['pg/text@1']['output'];
+      readonly requestNumber: CodecTypes['pg/int4@1']['output'];
+      readonly totalTokens: CodecTypes['pg/int4@1']['output'];
+      readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly poll_automation_settings: {
+      readonly breakingPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly enabled: CodecTypes['pg/bool@1']['output'];
+      readonly footballPriority: CodecTypes['pg/bool@1']['output'];
+      readonly generateImages: CodecTypes['pg/bool@1']['output'];
+      readonly liveMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly liveMatchPriority: CodecTypes['pg/bool@1']['output'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly pointsReward: CodecTypes['pg/int4@1']['output'];
+      readonly postMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly preMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['output'];
+      readonly revision: CodecTypes['pg/int4@1']['output'];
+      readonly scheduledPollsPerDay: CodecTypes['pg/int4@1']['output'];
+      readonly settingsKey: CodecTypes['pg/text@1']['output'];
+      readonly sports: CodecTypes['pg/text@1']['output'];
+      readonly timezone: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly poll_automation_usage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['output'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['output'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textRequests: CodecTypes['pg/int4@1']['output'];
+      readonly textTokens: CodecTypes['pg/int4@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly usageDate: CodecTypes['pg/text@1']['output'];
+    };
+    readonly poll_content_verifications: {
+      readonly contentFingerprint: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly evidenceData: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly jobId: CodecTypes['pg/int4@1']['output'];
+      readonly rejectionCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly verificationData: CodecTypes['pg/text@1']['output'];
+      readonly verificationMethod: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
+      readonly verifierModel: CodecTypes['pg/text@1']['output'] | null;
+    };
+    readonly poll_event_candidates: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly detectedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly eventAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly eventKey: CodecTypes['pg/text@1']['output'];
+      readonly eventType: CodecTypes['pg/text@1']['output'];
+      readonly evidenceData: CodecTypes['pg/text@1']['output'];
+      readonly evidenceFingerprint: CodecTypes['pg/text@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly fixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly priority: CodecTypes['pg/int4@1']['output'];
+      readonly providerStatus: CodecTypes['pg/text@1']['output'] | null;
+      readonly sport: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: 'PENDING' | 'QUEUED' | 'PUBLISHED' | 'REJECTED' | 'EXPIRED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly poll_generation_jobs: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['output'] | null;
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly eventCandidateId: CodecTypes['pg/int4@1']['output'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly fixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
+      readonly generatedContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly imageManifest: CodecTypes['pg/text@1']['output'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['output'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['output'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['output'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly priority: CodecTypes['pg/int4@1']['output'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['output'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['output'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['output'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['output'];
+      readonly sport: CodecTypes['pg/text@1']['output'] | null;
+      readonly stage: CodecTypes['pg/text@1']['output'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['output'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly verificationData: CodecTypes['pg/text@1']['output'] | null;
+    };
     readonly poll_options: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -2363,13 +2744,22 @@ export type StorageColumnTypes = {
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly polls: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly endsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly fixtureId: CodecTypes['pg/text@1']['output'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly imageAttribution: CodecTypes['pg/text@1']['output'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['output'] | null;
       readonly pointsReward: CodecTypes['pg/int4@1']['output'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly question: CodecTypes['pg/text@1']['output'];
+      readonly source: 'MANUAL' | 'AI' | 'TEMPLATE';
+      readonly sport: CodecTypes['pg/text@1']['output'] | null;
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -3157,6 +3547,127 @@ export type StorageColumnInputTypes = {
         | 'REFERRAL';
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
+    readonly poll_automation_publications: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly contentFingerprint: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly pollId: CodecTypes['pg/int4@1']['input'];
+      readonly publicationDate: CodecTypes['pg/text@1']['input'];
+      readonly publicationKey: CodecTypes['pg/text@1']['input'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly poll_automation_request_successes: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly kind: CodecTypes['pg/text@1']['input'];
+      readonly requestNumber: CodecTypes['pg/int4@1']['input'];
+      readonly totalTokens: CodecTypes['pg/int4@1']['input'];
+      readonly usageDate: CodecTypes['pg/text@1']['input'];
+    };
+    readonly poll_automation_settings: {
+      readonly breakingPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly enabled: CodecTypes['pg/bool@1']['input'];
+      readonly footballPriority: CodecTypes['pg/bool@1']['input'];
+      readonly generateImages: CodecTypes['pg/bool@1']['input'];
+      readonly liveMatchPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly liveMatchPriority: CodecTypes['pg/bool@1']['input'];
+      readonly maxImageRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly maxTextRequestsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly pointsReward: CodecTypes['pg/int4@1']['input'];
+      readonly postMatchPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly preMatchPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly publicationHours: CodecTypes['pg/int4@1']['input'];
+      readonly revision: CodecTypes['pg/int4@1']['input'];
+      readonly scheduledPollsPerDay: CodecTypes['pg/int4@1']['input'];
+      readonly settingsKey: CodecTypes['pg/text@1']['input'];
+      readonly sports: CodecTypes['pg/text@1']['input'];
+      readonly timezone: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly updatedByAdminId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly poll_automation_usage: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly imageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly imageTokens: CodecTypes['pg/int4@1']['input'];
+      readonly successfulImageRequests: CodecTypes['pg/int4@1']['input'];
+      readonly successfulTextRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textRequests: CodecTypes['pg/int4@1']['input'];
+      readonly textTokens: CodecTypes['pg/int4@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly usageDate: CodecTypes['pg/text@1']['input'];
+    };
+    readonly poll_content_verifications: {
+      readonly contentFingerprint: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly evidenceData: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly jobId: CodecTypes['pg/int4@1']['input'];
+      readonly rejectionCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly verificationData: CodecTypes['pg/text@1']['input'];
+      readonly verificationMethod: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
+      readonly verifierModel: CodecTypes['pg/text@1']['input'] | null;
+    };
+    readonly poll_event_candidates: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly detectedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly eventAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly eventKey: CodecTypes['pg/text@1']['input'];
+      readonly eventType: CodecTypes['pg/text@1']['input'];
+      readonly evidenceData: CodecTypes['pg/text@1']['input'];
+      readonly evidenceFingerprint: CodecTypes['pg/text@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly fixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly priority: CodecTypes['pg/int4@1']['input'];
+      readonly providerStatus: CodecTypes['pg/text@1']['input'] | null;
+      readonly sport: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: 'PENDING' | 'QUEUED' | 'PUBLISHED' | 'REJECTED' | 'EXPIRED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly poll_generation_jobs: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['input'] | null;
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly eventCandidateId: CodecTypes['pg/int4@1']['input'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly fixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['input'] | null;
+      readonly generatedContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly heartbeatAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly imageManifest: CodecTypes['pg/text@1']['input'] | null;
+      readonly imageModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly jobKey: CodecTypes['pg/text@1']['input'];
+      readonly lastErrorCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly lockToken: CodecTypes['pg/text@1']['input'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['input'];
+      readonly nextRetryAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly priority: CodecTypes['pg/int4@1']['input'];
+      readonly scheduledAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly scheduleDate: CodecTypes['pg/text@1']['input'];
+      readonly scheduleSlot: CodecTypes['pg/int4@1']['input'];
+      readonly settingsRevision: CodecTypes['pg/int4@1']['input'];
+      readonly settingsSnapshot: CodecTypes['pg/text@1']['input'];
+      readonly sport: CodecTypes['pg/text@1']['input'] | null;
+      readonly stage: CodecTypes['pg/text@1']['input'];
+      readonly startedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+      readonly textModel: CodecTypes['pg/text@1']['input'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly verificationData: CodecTypes['pg/text@1']['input'] | null;
+    };
     readonly poll_options: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -3171,13 +3682,22 @@ export type StorageColumnInputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly polls: {
+      readonly category:
+        'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+      readonly competitionId: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly endsAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly fixtureId: CodecTypes['pg/text@1']['input'] | null;
+      readonly fixtureProvider: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly imageAttribution: CodecTypes['pg/text@1']['input'] | null;
       readonly imageUrl: CodecTypes['pg/text@1']['input'] | null;
       readonly pointsReward: CodecTypes['pg/int4@1']['input'];
+      readonly publishedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly question: CodecTypes['pg/text@1']['input'];
+      readonly source: 'MANUAL' | 'AI' | 'TEMPLATE';
+      readonly sport: CodecTypes['pg/text@1']['input'] | null;
       readonly startsAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -4080,20 +4600,161 @@ export namespace Models {
     readonly [RelationKeys]?: 'user';
   };
   export type public_Poll = {
+    category: 'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+    competitionId: CodecTypes['pg/text@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     description: CodecTypes['pg/text@1']['output'] | null;
     endsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    fixtureId: CodecTypes['pg/text@1']['output'] | null;
+    fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
     id: CodecTypes['pg/int4@1']['output'];
+    imageAttribution: CodecTypes['pg/text@1']['output'] | null;
     imageUrl: CodecTypes['pg/text@1']['output'] | null;
     pointsReward: CodecTypes['pg/int4@1']['output'];
+    publishedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     question: CodecTypes['pg/text@1']['output'];
+    source: 'MANUAL' | 'AI' | 'TEMPLATE';
+    sport: CodecTypes['pg/text@1']['output'] | null;
     startsAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    automationPublication: public_PollAutomationPublication | null;
     guestVotes: public_GuestPollVote[];
     options: public_PollOption[];
     votes: public_PollVote[];
-    readonly [RelationKeys]?: 'guestVotes' | 'options' | 'votes';
+    readonly [RelationKeys]?: 'automationPublication' | 'guestVotes' | 'options' | 'votes';
+  };
+  export type public_PollAutomationPublication = {
+    category: 'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+    contentFingerprint: CodecTypes['pg/text@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    jobId: CodecTypes['pg/int4@1']['output'];
+    pollId: CodecTypes['pg/int4@1']['output'];
+    publicationDate: CodecTypes['pg/text@1']['output'];
+    publicationKey: CodecTypes['pg/text@1']['output'];
+    publishedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    job: public_PollGenerationJob;
+    poll: public_Poll;
+    readonly [RelationKeys]?: 'job' | 'poll';
+  };
+  export type public_PollAutomationRequestSuccess = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    kind: CodecTypes['pg/text@1']['output'];
+    requestNumber: CodecTypes['pg/int4@1']['output'];
+    totalTokens: CodecTypes['pg/int4@1']['output'];
+    usageDate: CodecTypes['pg/text@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_PollAutomationSettings = {
+    breakingPollsPerDay: CodecTypes['pg/int4@1']['output'];
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    enabled: CodecTypes['pg/bool@1']['output'];
+    footballPriority: CodecTypes['pg/bool@1']['output'];
+    generateImages: CodecTypes['pg/bool@1']['output'];
+    liveMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+    liveMatchPriority: CodecTypes['pg/bool@1']['output'];
+    maxImageRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+    maxTextRequestsPerDay: CodecTypes['pg/int4@1']['output'];
+    pointsReward: CodecTypes['pg/int4@1']['output'];
+    postMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+    preMatchPollsPerDay: CodecTypes['pg/int4@1']['output'];
+    publicationHours: CodecTypes['pg/int4@1']['output'];
+    revision: CodecTypes['pg/int4@1']['output'];
+    scheduledPollsPerDay: CodecTypes['pg/int4@1']['output'];
+    settingsKey: CodecTypes['pg/text@1']['output'];
+    sports: CodecTypes['pg/text@1']['output'];
+    timezone: CodecTypes['pg/text@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    updatedByAdminId: CodecTypes['pg/int4@1']['output'] | null;
+    readonly [RelationKeys]?: never;
+  };
+  export type public_PollAutomationUsage = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    imageRequests: CodecTypes['pg/int4@1']['output'];
+    imageTokens: CodecTypes['pg/int4@1']['output'];
+    successfulImageRequests: CodecTypes['pg/int4@1']['output'];
+    successfulTextRequests: CodecTypes['pg/int4@1']['output'];
+    textRequests: CodecTypes['pg/int4@1']['output'];
+    textTokens: CodecTypes['pg/int4@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    usageDate: CodecTypes['pg/text@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_PollContentVerification = {
+    contentFingerprint: CodecTypes['pg/text@1']['output'];
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    evidenceData: CodecTypes['pg/text@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    jobId: CodecTypes['pg/int4@1']['output'];
+    rejectionCode: CodecTypes['pg/text@1']['output'] | null;
+    verificationData: CodecTypes['pg/text@1']['output'];
+    verificationMethod: CodecTypes['pg/text@1']['output'];
+    verified: CodecTypes['pg/bool@1']['output'];
+    verifierModel: CodecTypes['pg/text@1']['output'] | null;
+    job: public_PollGenerationJob;
+    readonly [RelationKeys]?: 'job';
+  };
+  export type public_PollEventCandidate = {
+    category: 'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+    competitionId: CodecTypes['pg/text@1']['output'] | null;
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    detectedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    eventAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    eventKey: CodecTypes['pg/text@1']['output'];
+    eventType: CodecTypes['pg/text@1']['output'];
+    evidenceData: CodecTypes['pg/text@1']['output'];
+    evidenceFingerprint: CodecTypes['pg/text@1']['output'];
+    expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    fixtureId: CodecTypes['pg/text@1']['output'] | null;
+    fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
+    id: CodecTypes['pg/int4@1']['output'];
+    priority: CodecTypes['pg/int4@1']['output'];
+    providerStatus: CodecTypes['pg/text@1']['output'] | null;
+    sport: CodecTypes['pg/text@1']['output'] | null;
+    status: 'PENDING' | 'QUEUED' | 'PUBLISHED' | 'REJECTED' | 'EXPIRED';
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    jobs: public_PollGenerationJob[];
+    readonly [RelationKeys]?: 'jobs';
+  };
+  export type public_PollGenerationJob = {
+    attempts: CodecTypes['pg/int4@1']['output'];
+    category: 'GENERAL' | 'SCHEDULED' | 'BREAKING_NEWS' | 'PRE_MATCH' | 'LIVE_MATCH' | 'POST_MATCH';
+    competitionId: CodecTypes['pg/text@1']['output'] | null;
+    completedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    eventCandidateId: CodecTypes['pg/int4@1']['output'] | null;
+    expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    fixtureId: CodecTypes['pg/text@1']['output'] | null;
+    fixtureProvider: CodecTypes['pg/text@1']['output'] | null;
+    generatedContent: CodecTypes['pg/text@1']['output'] | null;
+    heartbeatAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    id: CodecTypes['pg/int4@1']['output'];
+    imageManifest: CodecTypes['pg/text@1']['output'] | null;
+    imageModel: CodecTypes['pg/text@1']['output'] | null;
+    jobKey: CodecTypes['pg/text@1']['output'];
+    lastErrorCode: CodecTypes['pg/text@1']['output'] | null;
+    lockExpiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    lockToken: CodecTypes['pg/text@1']['output'] | null;
+    maxAttempts: CodecTypes['pg/int4@1']['output'];
+    nextRetryAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    priority: CodecTypes['pg/int4@1']['output'];
+    scheduleDate: CodecTypes['pg/text@1']['output'];
+    scheduleSlot: CodecTypes['pg/int4@1']['output'];
+    scheduledAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    settingsRevision: CodecTypes['pg/int4@1']['output'];
+    settingsSnapshot: CodecTypes['pg/text@1']['output'];
+    sport: CodecTypes['pg/text@1']['output'] | null;
+    stage: CodecTypes['pg/text@1']['output'];
+    startedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    startsAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+    textModel: CodecTypes['pg/text@1']['output'] | null;
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    verificationData: CodecTypes['pg/text@1']['output'] | null;
+    eventCandidate: public_PollEventCandidate | null;
+    publication: public_PollAutomationPublication | null;
+    verifications: public_PollContentVerification[];
+    readonly [RelationKeys]?: 'eventCandidate' | 'publication' | 'verifications';
   };
   export type public_PollOption = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -4583,6 +5244,13 @@ export declare const models: {
     PlayerTeam: Models.public_PlayerTeam;
     PointTransaction: Models.public_PointTransaction;
     Poll: Models.public_Poll;
+    PollAutomationPublication: Models.public_PollAutomationPublication;
+    PollAutomationRequestSuccess: Models.public_PollAutomationRequestSuccess;
+    PollAutomationSettings: Models.public_PollAutomationSettings;
+    PollAutomationUsage: Models.public_PollAutomationUsage;
+    PollContentVerification: Models.public_PollContentVerification;
+    PollEventCandidate: Models.public_PollEventCandidate;
+    PollGenerationJob: Models.public_PollGenerationJob;
     PollOption: Models.public_PollOption;
     PollVote: Models.public_PollVote;
     Prediction: Models.public_Prediction;
@@ -8444,6 +9112,865 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly poll_automation_publications: {
+              columns: {
+                readonly category: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly contentFingerprint: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly jobId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly pollId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly publicationDate: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly publicationKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly publishedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['jobId'] },
+                { readonly columns: readonly ['pollId'] },
+                { readonly columns: readonly ['publicationKey'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'poll_automation_publications_contentFingerprint_idx_2653e33f';
+                  readonly prefix: 'poll_automation_publications_contentFingerprint_idx';
+                  readonly columns: readonly ['contentFingerprint'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_automation_publications_publishedAt_idx_36121b91';
+                  readonly prefix: 'poll_automation_publications_publishedAt_idx';
+                  readonly columns: readonly ['publishedAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_pub_pub_date_category_idx';
+                  readonly columns: readonly ['publicationDate', 'category'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'poll_automation_publications';
+                    readonly columns: readonly ['jobId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'poll_generation_jobs';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'poll_automation_publications';
+                    readonly columns: readonly ['pollId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'polls';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly poll_automation_request_successes: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly kind: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly requestNumber: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly totalTokens: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly usageDate: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['usageDate', 'kind', 'requestNumber'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly poll_automation_settings: {
+              columns: {
+                readonly breakingPollsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 2>;
+                  };
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly enabled: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
+                readonly footballPriority: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                };
+                readonly generateImages: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                };
+                readonly liveMatchPollsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 3>;
+                  };
+                };
+                readonly liveMatchPriority: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                };
+                readonly maxImageRequestsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 16>;
+                  };
+                };
+                readonly maxTextRequestsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 40>;
+                  };
+                };
+                readonly pointsReward: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 2>;
+                  };
+                };
+                readonly postMatchPollsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 3>;
+                  };
+                };
+                readonly preMatchPollsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 3>;
+                  };
+                };
+                readonly publicationHours: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 24>;
+                  };
+                };
+                readonly revision: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                };
+                readonly scheduledPollsPerDay: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5>;
+                  };
+                };
+                readonly settingsKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly sports: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly timezone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Africa/Lagos'>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly updatedByAdminId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['settingsKey'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly poll_automation_usage: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly imageRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly imageTokens: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly successfulImageRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly successfulTextRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly textRequests: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly textTokens: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly usageDate: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['usageDate'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly poll_content_verifications: {
+              columns: {
+                readonly contentFingerprint: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly evidenceData: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly jobId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly rejectionCode: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly verificationData: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly verificationMethod: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly verified: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
+                readonly verifierModel: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['jobId', 'contentFingerprint'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'poll_content_verifications_jobId_idx_623c8f77';
+                  readonly prefix: 'poll_content_verifications_jobId_idx';
+                  readonly columns: readonly ['jobId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_content_verifications_verified_idx_1612bd14';
+                  readonly prefix: 'poll_content_verifications_verified_idx';
+                  readonly columns: readonly ['verified'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'poll_content_verifications';
+                    readonly columns: readonly ['jobId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'poll_generation_jobs';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly poll_event_candidates: {
+              columns: {
+                readonly category: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly competitionId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly detectedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly eventAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly eventKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly eventType: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly evidenceData: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly evidenceFingerprint: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly expiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly fixtureId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly fixtureProvider: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly priority: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly providerStatus: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly sport: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['eventKey'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'poll_event_candidates_status_expiresAt_idx_c206f415';
+                  readonly prefix: 'poll_event_candidates_status_expiresAt_idx';
+                  readonly columns: readonly ['status', 'expiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_event_candidates_status_priority_idx_ad7c5cea';
+                  readonly prefix: 'poll_event_candidates_status_priority_idx';
+                  readonly columns: readonly ['status', 'priority'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_event_provider_sport_fixture_idx';
+                  readonly columns: readonly ['fixtureProvider', 'sport', 'fixtureId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
+            readonly poll_generation_jobs: {
+              columns: {
+                readonly attempts: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly category: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly competitionId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly completedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly eventCandidateId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly expiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly fixtureId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly fixtureProvider: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly generatedContent: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly heartbeatAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly imageManifest: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly imageModel: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly jobKey: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly lastErrorCode: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly lockExpiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly lockToken: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly maxAttempts: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 3>;
+                  };
+                };
+                readonly nextRetryAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly priority: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly scheduleDate: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly scheduleSlot: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly scheduledAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly settingsRevision: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly settingsSnapshot: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly sport: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly stage: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                };
+                readonly startedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly startsAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                };
+                readonly textModel: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly verificationData: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['jobKey'] },
+                { readonly columns: readonly ['scheduleDate', 'category', 'scheduleSlot'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'poll_generation_jobs_eventCandidateId_idx_3fbada0d';
+                  readonly prefix: 'poll_generation_jobs_eventCandidateId_idx';
+                  readonly columns: readonly ['eventCandidateId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482';
+                  readonly prefix: 'poll_generation_jobs_status_lockExpiresAt_idx';
+                  readonly columns: readonly ['status', 'lockExpiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_generation_jobs_status_nextRetryAt_idx_58d36316';
+                  readonly prefix: 'poll_generation_jobs_status_nextRetryAt_idx';
+                  readonly columns: readonly ['status', 'nextRetryAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_generation_jobs_status_priority_idx_ad7c5cea';
+                  readonly prefix: 'poll_generation_jobs_status_priority_idx';
+                  readonly columns: readonly ['status', 'priority'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'poll_generation_jobs_status_scheduledAt_idx_62252894';
+                  readonly prefix: 'poll_generation_jobs_status_scheduledAt_idx';
+                  readonly columns: readonly ['status', 'scheduledAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'poll_generation_jobs';
+                    readonly columns: readonly ['eventCandidateId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'poll_event_candidates';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly poll_options: {
               columns: {
                 readonly createdAt: {
@@ -8593,6 +10120,20 @@ type ContractBase = Omit<
             };
             readonly polls: {
               columns: {
+                readonly category: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'GENERAL'>;
+                  };
+                };
+                readonly competitionId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly createdAt: {
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
@@ -8609,6 +10150,16 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: true;
                 };
+                readonly fixtureId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly fixtureProvider: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly id: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -8617,6 +10168,11 @@ type ContractBase = Omit<
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
                   };
+                };
+                readonly imageAttribution: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                 };
                 readonly imageUrl: {
                   readonly nativeType: 'text';
@@ -8632,10 +10188,29 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/int4@1', 10>;
                   };
                 };
+                readonly publishedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
                 readonly question: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                };
+                readonly source: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'MANUAL'>;
+                  };
+                };
+                readonly sport: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                 };
                 readonly startsAt: {
                   readonly nativeType: 'timestamptz';
@@ -8661,9 +10236,33 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'polls_category_status_idx_31341d58';
+                  readonly prefix: 'polls_category_status_idx';
+                  readonly columns: readonly ['category', 'status'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'polls_endsAt_idx_f63d30f0';
                   readonly prefix: 'polls_endsAt_idx';
                   readonly columns: readonly ['endsAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6';
+                  readonly prefix: 'polls_fixtureProvider_sport_fixtureId_idx';
+                  readonly columns: readonly ['fixtureProvider', 'sport', 'fixtureId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'polls_source_idx_c937a07d';
+                  readonly prefix: 'polls_source_idx';
+                  readonly columns: readonly ['source'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'polls_sport_status_idx_8aeed333';
+                  readonly prefix: 'polls_sport_status_idx';
+                  readonly columns: readonly ['sport', 'status'];
                   readonly unique: false;
                 },
                 {
@@ -11165,6 +12764,36 @@ type ContractBase = Omit<
                 'REFERRAL',
               ];
             };
+            readonly PollCategory: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'GENERAL',
+                'SCHEDULED',
+                'BREAKING_NEWS',
+                'PRE_MATCH',
+                'LIVE_MATCH',
+                'POST_MATCH',
+              ];
+            };
+            readonly PollEventCandidateStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'QUEUED', 'PUBLISHED', 'REJECTED', 'EXPIRED'];
+            };
+            readonly PollGenerationJobStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'PENDING',
+                'RUNNING',
+                'RETRY',
+                'COMPLETED',
+                'FAILED',
+                'CANCELLED',
+              ];
+            };
+            readonly PollSource: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['MANUAL', 'AI', 'TEMPLATE'];
+            };
             readonly PollStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['DRAFT', 'ACTIVE', 'CLOSED'];
@@ -11348,6 +12977,34 @@ type ContractBase = Omit<
     readonly point_transactions: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PointTransaction';
+    };
+    readonly poll_automation_publications: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollAutomationPublication';
+    };
+    readonly poll_automation_request_successes: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollAutomationRequestSuccess';
+    };
+    readonly poll_automation_settings: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollAutomationSettings';
+    };
+    readonly poll_automation_usage: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollAutomationUsage';
+    };
+    readonly poll_content_verifications: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollContentVerification';
+    };
+    readonly poll_event_candidates: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollEventCandidate';
+    };
+    readonly poll_generation_jobs: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PollGenerationJob';
     };
     readonly poll_options: {
       readonly namespace: 'public' & NamespaceId;
@@ -14810,6 +16467,14 @@ type ContractBase = Omit<
           };
           readonly Poll: {
             readonly fields: {
+              readonly category: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly competitionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -14828,9 +16493,21 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-string@1';
                 };
               };
+              readonly fixtureId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fixtureProvider: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly imageAttribution: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly imageUrl: {
                 readonly nullable: true;
@@ -14840,8 +16517,23 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly publishedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly question: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly source: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sport: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly startsAt: {
@@ -14864,6 +16556,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly automationPublication: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PollAutomationPublication';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['pollId'];
+                };
+              };
               readonly guestVotes: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -14902,16 +16606,770 @@ type ContractBase = Omit<
               readonly table: 'polls';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly category: { readonly column: 'category' };
+                readonly competitionId: { readonly column: 'competitionId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly description: { readonly column: 'description' };
                 readonly endsAt: { readonly column: 'endsAt' };
+                readonly fixtureId: { readonly column: 'fixtureId' };
+                readonly fixtureProvider: { readonly column: 'fixtureProvider' };
                 readonly id: { readonly column: 'id' };
+                readonly imageAttribution: { readonly column: 'imageAttribution' };
                 readonly imageUrl: { readonly column: 'imageUrl' };
                 readonly pointsReward: { readonly column: 'pointsReward' };
+                readonly publishedAt: { readonly column: 'publishedAt' };
                 readonly question: { readonly column: 'question' };
+                readonly source: { readonly column: 'source' };
+                readonly sport: { readonly column: 'sport' };
                 readonly startsAt: { readonly column: 'startsAt' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly PollAutomationPublication: {
+            readonly fields: {
+              readonly category: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly contentFingerprint: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly jobId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly pollId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly publicationDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly publicationKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly publishedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly job: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PollGenerationJob';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['jobId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly poll: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Poll' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['pollId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'poll_automation_publications';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly category: { readonly column: 'category' };
+                readonly contentFingerprint: { readonly column: 'contentFingerprint' };
+                readonly id: { readonly column: 'id' };
+                readonly jobId: { readonly column: 'jobId' };
+                readonly pollId: { readonly column: 'pollId' };
+                readonly publicationDate: { readonly column: 'publicationDate' };
+                readonly publicationKey: { readonly column: 'publicationKey' };
+                readonly publishedAt: { readonly column: 'publishedAt' };
+              };
+            };
+          };
+          readonly PollAutomationRequestSuccess: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly kind: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly totalTokens: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly usageDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'poll_automation_request_successes';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly kind: { readonly column: 'kind' };
+                readonly requestNumber: { readonly column: 'requestNumber' };
+                readonly totalTokens: { readonly column: 'totalTokens' };
+                readonly usageDate: { readonly column: 'usageDate' };
+              };
+            };
+          };
+          readonly PollAutomationSettings: {
+            readonly fields: {
+              readonly breakingPollsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly footballPriority: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly generateImages: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly liveMatchPollsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly liveMatchPriority: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly maxImageRequestsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly maxTextRequestsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly pointsReward: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly postMatchPollsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly preMatchPollsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly publicationHours: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly revision: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly scheduledPollsPerDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly settingsKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sports: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly timezone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly updatedByAdminId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'poll_automation_settings';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly breakingPollsPerDay: { readonly column: 'breakingPollsPerDay' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly footballPriority: { readonly column: 'footballPriority' };
+                readonly generateImages: { readonly column: 'generateImages' };
+                readonly liveMatchPollsPerDay: { readonly column: 'liveMatchPollsPerDay' };
+                readonly liveMatchPriority: { readonly column: 'liveMatchPriority' };
+                readonly maxImageRequestsPerDay: { readonly column: 'maxImageRequestsPerDay' };
+                readonly maxTextRequestsPerDay: { readonly column: 'maxTextRequestsPerDay' };
+                readonly pointsReward: { readonly column: 'pointsReward' };
+                readonly postMatchPollsPerDay: { readonly column: 'postMatchPollsPerDay' };
+                readonly preMatchPollsPerDay: { readonly column: 'preMatchPollsPerDay' };
+                readonly publicationHours: { readonly column: 'publicationHours' };
+                readonly revision: { readonly column: 'revision' };
+                readonly scheduledPollsPerDay: { readonly column: 'scheduledPollsPerDay' };
+                readonly settingsKey: { readonly column: 'settingsKey' };
+                readonly sports: { readonly column: 'sports' };
+                readonly timezone: { readonly column: 'timezone' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly updatedByAdminId: { readonly column: 'updatedByAdminId' };
+              };
+            };
+          };
+          readonly PollAutomationUsage: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly imageRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly imageTokens: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly successfulImageRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly successfulTextRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly textRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly textTokens: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly usageDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'poll_automation_usage';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly imageRequests: { readonly column: 'imageRequests' };
+                readonly imageTokens: { readonly column: 'imageTokens' };
+                readonly successfulImageRequests: { readonly column: 'successfulImageRequests' };
+                readonly successfulTextRequests: { readonly column: 'successfulTextRequests' };
+                readonly textRequests: { readonly column: 'textRequests' };
+                readonly textTokens: { readonly column: 'textTokens' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly usageDate: { readonly column: 'usageDate' };
+              };
+            };
+          };
+          readonly PollContentVerification: {
+            readonly fields: {
+              readonly contentFingerprint: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly evidenceData: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly jobId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly rejectionCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly verificationData: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly verificationMethod: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly verified: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly verifierModel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly job: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PollGenerationJob';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['jobId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'poll_content_verifications';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly contentFingerprint: { readonly column: 'contentFingerprint' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly evidenceData: { readonly column: 'evidenceData' };
+                readonly id: { readonly column: 'id' };
+                readonly jobId: { readonly column: 'jobId' };
+                readonly rejectionCode: { readonly column: 'rejectionCode' };
+                readonly verificationData: { readonly column: 'verificationData' };
+                readonly verificationMethod: { readonly column: 'verificationMethod' };
+                readonly verified: { readonly column: 'verified' };
+                readonly verifierModel: { readonly column: 'verifierModel' };
+              };
+            };
+          };
+          readonly PollEventCandidate: {
+            readonly fields: {
+              readonly category: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly competitionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly detectedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly eventAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly eventKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly eventType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly evidenceData: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly evidenceFingerprint: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly fixtureId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fixtureProvider: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly priority: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly providerStatus: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sport: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly jobs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PollGenerationJob';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['eventCandidateId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'poll_event_candidates';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly category: { readonly column: 'category' };
+                readonly competitionId: { readonly column: 'competitionId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly detectedAt: { readonly column: 'detectedAt' };
+                readonly eventAt: { readonly column: 'eventAt' };
+                readonly eventKey: { readonly column: 'eventKey' };
+                readonly eventType: { readonly column: 'eventType' };
+                readonly evidenceData: { readonly column: 'evidenceData' };
+                readonly evidenceFingerprint: { readonly column: 'evidenceFingerprint' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly fixtureId: { readonly column: 'fixtureId' };
+                readonly fixtureProvider: { readonly column: 'fixtureProvider' };
+                readonly id: { readonly column: 'id' };
+                readonly priority: { readonly column: 'priority' };
+                readonly providerStatus: { readonly column: 'providerStatus' };
+                readonly sport: { readonly column: 'sport' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly PollGenerationJob: {
+            readonly fields: {
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly category: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly competitionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly completedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly eventCandidateId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly fixtureId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fixtureProvider: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly generatedContent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly heartbeatAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly imageManifest: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly imageModel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly jobKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastErrorCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lockExpiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly lockToken: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly maxAttempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly nextRetryAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly priority: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly scheduleDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly scheduleSlot: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly scheduledAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly settingsRevision: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly settingsSnapshot: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sport: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stage: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly startedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly startsAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly textModel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly verificationData: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly eventCandidate: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PollEventCandidate';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['eventCandidateId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly publication: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PollAutomationPublication';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['jobId'];
+                };
+              };
+              readonly verifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PollContentVerification';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['jobId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'poll_generation_jobs';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attempts: { readonly column: 'attempts' };
+                readonly category: { readonly column: 'category' };
+                readonly competitionId: { readonly column: 'competitionId' };
+                readonly completedAt: { readonly column: 'completedAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly eventCandidateId: { readonly column: 'eventCandidateId' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly fixtureId: { readonly column: 'fixtureId' };
+                readonly fixtureProvider: { readonly column: 'fixtureProvider' };
+                readonly generatedContent: { readonly column: 'generatedContent' };
+                readonly heartbeatAt: { readonly column: 'heartbeatAt' };
+                readonly id: { readonly column: 'id' };
+                readonly imageManifest: { readonly column: 'imageManifest' };
+                readonly imageModel: { readonly column: 'imageModel' };
+                readonly jobKey: { readonly column: 'jobKey' };
+                readonly lastErrorCode: { readonly column: 'lastErrorCode' };
+                readonly lockExpiresAt: { readonly column: 'lockExpiresAt' };
+                readonly lockToken: { readonly column: 'lockToken' };
+                readonly maxAttempts: { readonly column: 'maxAttempts' };
+                readonly nextRetryAt: { readonly column: 'nextRetryAt' };
+                readonly priority: { readonly column: 'priority' };
+                readonly scheduleDate: { readonly column: 'scheduleDate' };
+                readonly scheduleSlot: { readonly column: 'scheduleSlot' };
+                readonly scheduledAt: { readonly column: 'scheduledAt' };
+                readonly settingsRevision: { readonly column: 'settingsRevision' };
+                readonly settingsSnapshot: { readonly column: 'settingsSnapshot' };
+                readonly sport: { readonly column: 'sport' };
+                readonly stage: { readonly column: 'stage' };
+                readonly startedAt: { readonly column: 'startedAt' };
+                readonly startsAt: { readonly column: 'startsAt' };
+                readonly status: { readonly column: 'status' };
+                readonly textModel: { readonly column: 'textModel' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly verificationData: { readonly column: 'verificationData' };
               };
             };
           };
@@ -17719,6 +20177,46 @@ type ContractBase = Omit<
               { readonly name: 'REFERRAL'; readonly value: 'REFERRAL' },
             ];
           };
+          readonly PollCategory: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'GENERAL'; readonly value: 'GENERAL' },
+              { readonly name: 'SCHEDULED'; readonly value: 'SCHEDULED' },
+              { readonly name: 'BREAKING_NEWS'; readonly value: 'BREAKING_NEWS' },
+              { readonly name: 'PRE_MATCH'; readonly value: 'PRE_MATCH' },
+              { readonly name: 'LIVE_MATCH'; readonly value: 'LIVE_MATCH' },
+              { readonly name: 'POST_MATCH'; readonly value: 'POST_MATCH' },
+            ];
+          };
+          readonly PollEventCandidateStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'QUEUED'; readonly value: 'QUEUED' },
+              { readonly name: 'PUBLISHED'; readonly value: 'PUBLISHED' },
+              { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+              { readonly name: 'EXPIRED'; readonly value: 'EXPIRED' },
+            ];
+          };
+          readonly PollGenerationJobStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'RUNNING'; readonly value: 'RUNNING' },
+              { readonly name: 'RETRY'; readonly value: 'RETRY' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+              { readonly name: 'FAILED'; readonly value: 'FAILED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            ];
+          };
+          readonly PollSource: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'MANUAL'; readonly value: 'MANUAL' },
+              { readonly name: 'AI'; readonly value: 'AI' },
+              { readonly name: 'TEMPLATE'; readonly value: 'TEMPLATE' },
+            ];
+          };
           readonly PollStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -17997,6 +20495,42 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'players';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'poll_automation_settings';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'poll_automation_usage';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'poll_event_candidates';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'poll_generation_jobs';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

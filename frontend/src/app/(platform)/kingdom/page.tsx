@@ -206,8 +206,8 @@ export default function MyKingdomPage() {
             <p>
               Turn your passion for sports into exciting opportunities.
               Challenge yourself with trivia, predict match outcomes,
-              earn Fan Points, climb the leaderboard, and redeem
-              exclusive rewards.
+              connect with fellow fans and build your own
+              sports community.
             </p>
 
             <div className="kingdom-guest-actions">
@@ -236,8 +236,8 @@ export default function MyKingdomPage() {
 
           <div>
             <Trophy size={26} />
-            <h3>Earn Fan Points</h3>
-            <p>Get rewarded for eligible fan participation.</p>
+            <h3>Join the Action</h3>
+            <p>Share your passion through exciting fan activities.</p>
           </div>
 
           <div>
@@ -248,8 +248,8 @@ export default function MyKingdomPage() {
 
           <div>
             <Gift size={26} />
-            <h3>Unlock Rewards</h3>
-            <p>Redeem your Fan Points for available rewards.</p>
+            <h3>Discover More</h3>
+            <p>Explore more ways to enjoy your sports community.</p>
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
+import PollFeed from "@/components/polls/poll-feed";
 import { getGuestFan } from "@/lib/guest-fan";
 
 import { useEffect, useRef, useState } from "react";
@@ -100,7 +101,52 @@ type MatchTab =
   | "lineups"
   | "players"
   | "table"
+  | "polls"
   | "fanroom";
+
+const matchPollProviders: Record<string, string> = {
+  football: "API_SPORTS_FOOTBALL",
+  basketball: "API_SPORTS_BASKETBALL",
+  baseball: "API_SPORTS_BASEBALL",
+  rugby: "API_SPORTS_RUGBY",
+  volleyball: "API_SPORTS_VOLLEYBALL",
+};
+
+function MatchPolls({
+  sport,
+  fixtureId,
+}: {
+  sport: string;
+  fixtureId: number;
+}) {
+  const provider = matchPollProviders[sport];
+
+  if (
+    !provider ||
+    !Number.isSafeInteger(fixtureId) ||
+    fixtureId <= 0
+  ) {
+    return (
+      <p className="match-data-message">
+        No match-specific polls are available.
+      </p>
+    );
+  }
+
+  const query = new URLSearchParams({
+    sport,
+    fixtureId: String(fixtureId),
+    fixtureProvider: provider,
+  }).toString();
+
+  return (
+    <PollFeed
+      query={query}
+      title="Match Polls"
+      emptyMessage="No active polls for this match yet. Check back soon."
+    />
+  );
+}
 
 function formatKickoff(date: string) {
   return new Date(date).toLocaleString("en-NG", {
@@ -407,6 +453,7 @@ export default function MatchesPage() {
           ["lineups", "Lineups"],
           ["players", "Player Performance"],
           ["table", "League Table"],
+          ["polls", "Polls"],
           ["fanroom", "Fan Room"],
         ]
       : selectedSport === "basketball" &&
@@ -414,10 +461,12 @@ export default function MatchesPage() {
         ? [
             ["overview", "Overview"],
             ["stats", "Stats"],
+            ["polls", "Polls"],
             ["fanroom", "Fan Room"],
           ]
         : [
             ["overview", "Overview"],
+            ["polls", "Polls"],
             ["fanroom", "Fan Room"],
           ];
 
@@ -523,6 +572,16 @@ export default function MatchesPage() {
                  </div>
 
                 <div className="match-tab-content">
+                  {activeTab === "polls" && (
+                    <MatchPolls
+                      sport={selectedSport}
+                      fixtureId={
+                        selectedMatch.fixtureId ??
+                        selectedMatch.id
+                      }
+                    />
+                  )}
+
                   {activeTab === "fanroom" && (
                   <MatchFanRoom
                     fixtureId={selectedMatch.fixtureId ?? selectedMatch.id}
@@ -530,18 +589,18 @@ export default function MatchesPage() {
                   />
                 )}
 
-                {activeTab !== "fanroom" && detailsLoading && (
+                {activeTab !== "fanroom" && activeTab !== "polls" && detailsLoading && (
                 <div className="match-data-message">
                  <RefreshCw size={17} />
                    Loading match information...
                 </div>
                 )}
 
-  {activeTab !== "fanroom" && !detailsLoading && detailsError && (
+  {activeTab !== "fanroom" && activeTab !== "polls" && !detailsLoading && detailsError && (
     <div className="match-data-message">{detailsError}</div>
   )}
 
-  {activeTab !== "fanroom" &&
+  {activeTab !== "fanroom" && activeTab !== "polls" &&
     !detailsLoading &&
     !detailsError &&
     details && (

@@ -28,7 +28,7 @@ const sections = [
     title: "3. Browsing and participation",
     paragraphs: [
       "Visitors may browse publicly available sections without creating an account.",
-      "Submitting predictions, answering trivia, voting in polls and earning points or rewards requires an eligible registered account.",
+      "Visitors may vote in eligible polls without creating an account. Submitting predictions, submitting trivia answers, and earning points or rewards require an eligible registered account.",
       "Some activities may have additional deadlines, entry limits or eligibility requirements displayed with the activity.",
     ],
   },

@@ -135,11 +135,20 @@ export async function GET() {
 
     return NextResponse.json({
       authenticated,
-      balance,
-      totalPoints,
-      fanLevel,
-      rewards: publicRewards,
-      history,
+      balance: authenticated ? balance : null,
+      totalPoints: authenticated ? totalPoints : null,
+      fanLevel: authenticated ? fanLevel : null,
+      rewards: publicRewards.map(reward => ({
+        ...reward,
+        pointsCost: authenticated
+          ? reward.pointsCost
+          : null,
+      })),
+      history: authenticated ? history : [],
+    }, {
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
     });
   } catch (error) {
     console.error("GET /api/rewards error:", error);

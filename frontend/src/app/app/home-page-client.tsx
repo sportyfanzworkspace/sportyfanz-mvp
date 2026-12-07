@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
+import PollFeed from "@/components/polls/poll-feed";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -711,6 +712,23 @@ useEffect(() => {
        </div>
        </div>
 
+        {/* HOMEPAGE TRENDING POLLS */}
+        <div
+          className="section-block sf-home-trending-polls"
+          style={{
+            minWidth: 0,
+            width: "100%",
+            boxSizing: "border-box",
+          }}
+        >
+          <PollFeed
+            query="featured=true&limit=3"
+            title="Trending Polls"
+            emptyMessage="New polls are coming soon. Check back and share your opinion."
+            viewAllHref="/participate?tab=polls"
+          />
+        </div>
+
         {/* MOBILE SPORTS SELECTOR */}
         <div className="sf-sports-mobile">
         {/* FAN'S SELECTED SPORTS */}
@@ -1149,8 +1167,10 @@ useEffect(() => {
               </strong>
 
               <small>
-                Test your knowledge, answer exciting questions
-                and earn Fan Points.
+                Test your knowledge and answer exciting questions
+                {isAuthenticatedFan
+                  ? " to earn Fan Points."
+                  : "."}
               </small>
             </div>
 
@@ -1302,8 +1322,9 @@ useEffect(() => {
             </h3>
 
             <p>
-              Discuss matches, predictions and rewards
-              with fans.
+              {isAuthenticatedFan
+                ? "Discuss matches, predictions and rewards with fans."
+                : "Discuss matches and predictions with fellow fans."}
             </p>
 
             <Link href="/fanroom">

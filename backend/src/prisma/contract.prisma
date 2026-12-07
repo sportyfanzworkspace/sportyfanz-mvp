@@ -1072,6 +1072,25 @@ model Poll {
   votes        PollVote[]
   guestVotes   GuestPollVote[]
 
+
+  source PollSource @default(MANUAL)
+  category PollCategory @default(GENERAL)
+
+  sport String?
+  fixtureId String?
+  fixtureProvider String?
+  competitionId String?
+
+  imageAttribution String?
+  publishedAt TimestamptzString?
+
+  automationPublication PollAutomationPublication?
+
+  @@index([source])
+  @@index([category, status])
+  @@index([sport, status])
+  @@index([fixtureProvider, sport, fixtureId])
+
   @@index([status])
   @@index([startsAt])
   @@index([endsAt])
@@ -1982,4 +2001,300 @@ model TriviaAutomationPublication {
   @@map("trivia_automation_publications")
 
   @@check(expression: "(\"format\" = 'SINGLE' AND \"questionId\" IS NOT NULL AND \"quizId\" IS NULL AND \"questionCount\" = 1) OR (\"format\" = 'MULTIPLE' AND \"quizId\" IS NOT NULL AND \"questionId\" IS NULL AND \"questionCount\" BETWEEN 2 AND 20)", name: "trivia_publication_target_check")
+}
+enum PollSource {
+  @@type("pg/text@1")
+
+  MANUAL = "MANUAL"
+  AI = "AI"
+  TEMPLATE = "TEMPLATE"
+}
+
+enum PollCategory {
+  @@type("pg/text@1")
+
+  GENERAL = "GENERAL"
+  SCHEDULED = "SCHEDULED"
+  BREAKING_NEWS = "BREAKING_NEWS"
+  PRE_MATCH = "PRE_MATCH"
+  LIVE_MATCH = "LIVE_MATCH"
+  POST_MATCH = "POST_MATCH"
+}
+
+enum PollGenerationJobStatus {
+  @@type("pg/text@1")
+
+  PENDING = "PENDING"
+  RUNNING = "RUNNING"
+  RETRY = "RETRY"
+  COMPLETED = "COMPLETED"
+  FAILED = "FAILED"
+  CANCELLED = "CANCELLED"
+}
+
+enum PollEventCandidateStatus {
+  @@type("pg/text@1")
+
+  PENDING = "PENDING"
+  QUEUED = "QUEUED"
+  PUBLISHED = "PUBLISHED"
+  REJECTED = "REJECTED"
+  EXPIRED = "EXPIRED"
+}
+
+model PollAutomationSettings {
+  settingsKey String @id
+
+  enabled Boolean @default(false)
+
+  scheduledPollsPerDay Int @default(5)
+  breakingPollsPerDay Int @default(2)
+  preMatchPollsPerDay Int @default(3)
+  liveMatchPollsPerDay Int @default(3)
+  postMatchPollsPerDay Int @default(3)
+
+  publicationHours Int @default(24)
+  pointsReward Int @default(2)
+
+  generateImages Boolean @default(true)
+  footballPriority Boolean @default(true)
+  liveMatchPriority Boolean @default(true)
+
+  sports String
+  timezone String @default("Africa/Lagos")
+
+  maxTextRequestsPerDay Int @default(40)
+  maxImageRequestsPerDay Int @default(16)
+
+  revision Int @default(1)
+  updatedByAdminId Int?
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@map("poll_automation_settings")
+
+  @@check(expression: "\"scheduledPollsPerDay\" BETWEEN 0 AND 5", name: "poll_auto_scheduled_check")
+  @@check(expression: "\"breakingPollsPerDay\" BETWEEN 0 AND 2", name: "poll_auto_breaking_check")
+  @@check(expression: "\"preMatchPollsPerDay\" BETWEEN 0 AND 3", name: "poll_auto_pre_match_check")
+  @@check(expression: "\"liveMatchPollsPerDay\" BETWEEN 0 AND 3", name: "poll_auto_live_match_check")
+  @@check(expression: "\"postMatchPollsPerDay\" BETWEEN 0 AND 3", name: "poll_auto_post_match_check")
+  @@check(expression: "\"publicationHours\" = 24", name: "poll_auto_duration_check")
+  @@check(expression: "\"pointsReward\" = 2", name: "poll_auto_reward_check")
+  @@check(expression: "\"maxTextRequestsPerDay\" BETWEEN 0 AND 40", name: "poll_auto_text_limit_check")
+  @@check(expression: "\"maxImageRequestsPerDay\" BETWEEN 0 AND 16", name: "poll_auto_image_limit_check")
+  @@check(expression: "\"revision\" >= 1", name: "poll_auto_revision_check")
+}
+
+model PollEventCandidate {
+  id Int @id @default(autoincrement())
+
+  eventKey String @unique
+  category PollCategory
+
+  sport String?
+  fixtureProvider String?
+  fixtureId String?
+  competitionId String?
+
+  eventType String
+  providerStatus String?
+  priority Int @default(0)
+
+  evidenceData String
+  evidenceFingerprint String
+
+  status PollEventCandidateStatus @default(PENDING)
+
+  detectedAt TimestamptzString @default(now())
+  eventAt TimestamptzString?
+  expiresAt TimestamptzString
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  jobs PollGenerationJob[]
+
+  @@index([status, priority])
+  @@index([status, expiresAt])
+  @@index([fixtureProvider, sport, fixtureId], map: "poll_event_provider_sport_fixture_idx")
+
+  @@map("poll_event_candidates")
+
+  @@check(expression: "\"priority\" >= 0", name: "poll_event_priority_check")
+  @@check(expression: "\"expiresAt\" > \"detectedAt\"", name: "poll_event_expiry_check")
+  @@check(expression: "\"category\" IN ('BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')", name: "poll_event_category_check")
+}
+
+model PollGenerationJob {
+  id Int @id @default(autoincrement())
+
+  jobKey String @unique
+  category PollCategory
+
+  scheduleDate String
+  scheduleSlot Int
+
+  settingsRevision Int
+  settingsSnapshot String
+
+  eventCandidateId Int?
+  eventCandidate PollEventCandidate? @relation(fields: [eventCandidateId], references: [id])
+
+  sport String?
+  fixtureProvider String?
+  fixtureId String?
+  competitionId String?
+
+  status PollGenerationJobStatus @default(PENDING)
+  stage String @default("PENDING")
+
+  priority Int @default(0)
+
+  attempts Int @default(0)
+  maxAttempts Int @default(3)
+
+  generatedContent String?
+  verificationData String?
+  imageManifest String?
+
+  textModel String?
+  imageModel String?
+
+  scheduledAt TimestamptzString @default(now())
+  startsAt TimestamptzString
+  expiresAt TimestamptzString
+
+  startedAt TimestamptzString?
+  completedAt TimestamptzString?
+  nextRetryAt TimestamptzString?
+
+  lockToken String?
+  lockExpiresAt TimestamptzString?
+  heartbeatAt TimestamptzString?
+
+  lastErrorCode String?
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  verifications PollContentVerification[]
+  publication PollAutomationPublication?
+
+  @@unique([scheduleDate, category, scheduleSlot])
+  @@index([status, scheduledAt])
+  @@index([status, nextRetryAt])
+  @@index([status, lockExpiresAt])
+  @@index([status, priority])
+  @@index([eventCandidateId])
+
+  @@map("poll_generation_jobs")
+
+  @@check(expression: "\"category\" IN ('SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')", name: "poll_job_category_check")
+  @@check(expression: "\"scheduleSlot\" >= 0", name: "poll_job_slot_check")
+  @@check(expression: "\"priority\" >= 0", name: "poll_job_priority_check")
+  @@check(expression: "\"expiresAt\" > \"startsAt\"", name: "poll_job_expiry_check")
+  @@check(expression: "\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"", name: "poll_job_attempts_check")
+  @@check(expression: "\"settingsRevision\" >= 1", name: "poll_job_revision_check")
+}
+
+model PollContentVerification {
+  id Int @id @default(autoincrement())
+
+  jobId Int
+  job PollGenerationJob @relation(fields: [jobId], references: [id])
+
+  contentFingerprint String
+  verified Boolean @default(false)
+
+  verificationMethod String
+  evidenceData String
+  verificationData String
+
+  rejectionCode String?
+  verifierModel String?
+
+  createdAt TimestamptzString @default(now())
+
+  @@unique([jobId, contentFingerprint])
+  @@index([verified])
+
+  @@map("poll_content_verifications")
+}
+
+model PollAutomationPublication {
+  id Int @id @default(autoincrement())
+
+  jobId Int @unique
+  job PollGenerationJob @relation(fields: [jobId], references: [id])
+
+  pollId Int @unique
+  poll Poll @relation(fields: [pollId], references: [id])
+
+  publicationKey String @unique
+  contentFingerprint String
+
+  category PollCategory
+  publicationDate String
+
+  publishedAt TimestamptzString @default(now())
+
+  @@index([publishedAt])
+  @@index([publicationDate, category], map: "poll_pub_pub_date_category_idx")
+  @@index([contentFingerprint])
+
+  @@map("poll_automation_publications")
+
+  @@check(expression: "\"category\" IN ('SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')", name: "poll_publication_category_check")
+}
+
+model PollAutomationUsage {
+  usageDate String @id
+
+  textRequests Int @default(0)
+  imageRequests Int @default(0)
+
+  textTokens Int @default(0)
+  imageTokens Int @default(0)
+
+  successfulTextRequests Int @default(0)
+  successfulImageRequests Int @default(0)
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@map("poll_automation_usage")
+
+  @@check(expression: "\"textRequests\" >= 0 AND \"imageRequests\" >= 0", name: "poll_usage_requests_check")
+  @@check(expression: "\"textTokens\" >= 0 AND \"imageTokens\" >= 0", name: "poll_usage_tokens_check")
+  @@check(expression: "\"successfulTextRequests\" BETWEEN 0 AND \"textRequests\" AND \"successfulImageRequests\" BETWEEN 0 AND \"imageRequests\"", name: "poll_usage_success_check")
+}
+
+model PollAutomationRequestSuccess {
+  usageDate String
+  kind String
+  requestNumber Int
+  totalTokens Int @default(0)
+
+  createdAt TimestamptzString @default(now())
+
+  @@id([usageDate, kind, requestNumber])
+  @@map("poll_automation_request_successes")
+
+  @@check(expression: "\"kind\" IN ('TEXT', 'IMAGE')", name: "poll_request_success_kind_check")
+  @@check(expression: "\"requestNumber\" >= 1", name: "poll_request_success_number_check")
+  @@check(expression: "\"totalTokens\" >= 0", name: "poll_request_success_tokens_check")
+}
+
+model PollAutomationWorkerLease {
+  workerKey String @id
+
+  lockToken String
+  lockExpiresAt TimestamptzString
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@index([lockExpiresAt])
+  @@map("poll_automation_worker_leases")
 }

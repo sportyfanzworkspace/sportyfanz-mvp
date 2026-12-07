@@ -123,7 +123,7 @@ function VerifyEmailContent() {
             <div className="auth-benefit-icon">
               <MailCheck size={16} />
             </div>
-            Earn 40 progression points after verification
+            Verify your email to activate your fan account
           </div>
         </div>
       </section>

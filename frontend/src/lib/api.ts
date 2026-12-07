@@ -1,3 +1,7 @@
+import {
+  notifyPollAuthChanged,
+} from "./poll-synchronisation";
+
 const API_BASE_URL =
   process.env.NODE_ENV === "development"
     ? ""
@@ -19,8 +23,24 @@ export function apiFetch(
   path: string,
   options: RequestInit = {}
 ): Promise<Response> {
-  return fetch(apiUrl(path), {
+  const url = apiUrl(path);
+
+  return fetch(url, {
     ...options,
     credentials: options.credentials ?? "include",
+  }).then(response => {
+    if (
+      typeof window !== "undefined" &&
+      response.ok &&
+      options.method?.toUpperCase() === "POST" &&
+      (
+        path === "/api/auth/login" ||
+        path === "/api/auth/logout"
+      )
+    ) {
+      notifyPollAuthChanged();
+    }
+
+    return response;
   });
 }
