@@ -286,7 +286,7 @@ export async function schedulePollEventJobs() {
           LEAST(
             e."expiresAt",
             (
-              ($2::date + 1)::timestamp
+              ($2::text::date + 1)::timestamp
               AT TIME ZONE 'Africa/Lagos'
             )
           ),
@@ -302,7 +302,7 @@ export async function schedulePollEventJobs() {
             'YYYY-MM-DD'
           ) = $2
           AND (
-            ($2::date + 1)::timestamp
+            ($2::text::date + 1)::timestamp
             AT TIME ZONE 'Africa/Lagos'
           ) > stamp.ts + INTERVAL '2 minutes'
         ON CONFLICT DO NOTHING

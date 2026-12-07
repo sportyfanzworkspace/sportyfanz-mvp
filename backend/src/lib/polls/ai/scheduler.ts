@@ -109,7 +109,7 @@ export async function scheduleDailyPollJobs() {
       const inserted = await client.query(`
         WITH target AS (
           SELECT (
-            $1::date::timestamp
+            $1::text::date::timestamp
             + make_interval(mins => $2::integer)
           ) AT TIME ZONE 'Africa/Lagos'
             AS "startsAt"
