@@ -607,11 +607,20 @@ export default function AIPollsAutomation() {
       display: "grid",
       gap: 16,
       marginBottom: 24,
+      padding: "clamp(12px, 2vw, 24px)",
+      background: "#10121B",
       color: "#f5f6fa",
+      colorScheme: "dark",
+      borderRadius: 12,
+      boxSizing: "border-box",
+      minWidth: 0,
     }}>
       <div style={line}>
         <div>
-          <h2 style={{ margin: "0 0 6px" }}>
+          <h2 style={{
+            margin: "0 0 6px",
+            color: "#f5f6fa",
+          }}>
             AI Polls Automation
           </h2>
           <span style={{ color: muted }}>

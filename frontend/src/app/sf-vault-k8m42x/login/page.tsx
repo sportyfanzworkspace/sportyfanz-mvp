@@ -5,11 +5,13 @@ import { apiFetch } from "@/lib/api";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -137,16 +139,56 @@ export default function AdminLoginPage() {
             Password
           </label>
 
-          <input
-            id="admin-password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Enter your password"
-            style={inputStyle}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              id="admin-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
+              style={{
+                ...inputStyle,
+                paddingRight: 52,
+              }}
+            />
+
+            <button
+              type="button"
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
+              aria-pressed={showPassword}
+              aria-controls="admin-password"
+              title={
+                showPassword ? "Hide password" : "Show password"
+              }
+              onClick={() => setShowPassword(current => !current)}
+              style={{
+                position: "absolute",
+                top: "50%",
+                right: 4,
+                transform: "translateY(-50%)",
+                width: 44,
+                height: 44,
+                display: "grid",
+                placeItems: "center",
+                border: 0,
+                borderRadius: 8,
+                background: "transparent",
+                color: "#A9AEC1",
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              {showPassword ? (
+                <EyeOff size={20} aria-hidden="true" />
+              ) : (
+                <Eye size={20} aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
           {error && (
             <p
