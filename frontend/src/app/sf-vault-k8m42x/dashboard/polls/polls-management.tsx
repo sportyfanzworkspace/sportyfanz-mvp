@@ -1432,13 +1432,28 @@ export default function PollsManagement() {
     useState<"manual" | "automation">("manual");
 
   return (
-    <div style={{ minWidth: 0 }}>
+    <div
+      style={{
+        minWidth: 0,
+        minHeight: "100vh",
+        width: "100%",
+        boxSizing: "border-box",
+        background: "#10121b",
+        color: "#f5f6fa",
+        colorScheme: "dark",
+        fontFamily: "Lato, Arial, sans-serif",
+      }}
+    >
       <div
         style={{
           display: "flex",
           flexWrap: "wrap",
           gap: 10,
-          marginBottom: 20,
+          padding: "16px clamp(12px, 3vw, 28px)",
+          marginBottom: 0,
+          background: "#10121b",
+          borderBottom: "1px solid #303447",
+          boxSizing: "border-box",
         }}
       >
         <button
