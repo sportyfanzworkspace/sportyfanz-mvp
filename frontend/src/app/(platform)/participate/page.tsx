@@ -89,6 +89,32 @@ type TriviaImageAttribution =
   import("@/components/trivia/trivia-image-credit")
     .TriviaImageAttribution;
 
+type TriviaParticipationMode =
+  | "STANDARD"
+  | "PERSONALISED";
+
+function getTriviaQuestionKey(
+  questionId: number,
+  participationMode: TriviaParticipationMode = "STANDARD",
+  quizId?: number
+): string {
+  if (participationMode === "PERSONALISED") {
+    if (
+      typeof quizId !== "number" ||
+      !Number.isSafeInteger(quizId) ||
+      quizId <= 0
+    ) {
+      throw new Error(
+        "Personalised Trivia requires a quiz identifier."
+      );
+    }
+
+    return `PERSONALISED:${quizId}:${questionId}`;
+  }
+
+  return `QUESTION:${questionId}`;
+}
+
 type TriviaOption = {
   value: "A" | "B" | "C" | "D";
   label: string;
@@ -96,6 +122,11 @@ type TriviaOption = {
 
 type TriviaQuestion = Partial<TriviaCountdownFields> & {
   id: number;
+  participationMode?: TriviaParticipationMode;
+  activityType?: "SINGLE";
+  questionCount?: number;
+  previewTitle?: string;
+  contentRevealed?: boolean;
   question: string;
   imageUrl: string | null;
   imageAttribution?: TriviaImageAttribution | null;
@@ -116,6 +147,9 @@ type TriviaResponse = {
 };
 
 type TriviaAnswerResponse = {
+  participationMode?: TriviaParticipationMode;
+  recovered?: boolean;
+  feedbackAvailable?: boolean;
   viewerUserId: number | null;
   success: boolean;
   message: string;
@@ -136,12 +170,14 @@ type TriviaAnswerResponse = {
   questionId: number;
   attemptId: number;
   sessionCompleted?: boolean;
+  individualQuizQuestion?: boolean;
   sessionStatus?: TriviaSessionStatus;
   sessionExpiresAt?: string | null;
   serverNow?: string;
 };
 
 type TriviaSessionResponse = {
+  participationMode?: TriviaParticipationMode;
   viewerUserId: number | null;
   status: TriviaSessionStatus;
   durationSeconds: number | null;
@@ -157,6 +193,7 @@ type LocalTriviaSession = TriviaCountdownFields & {
 
 type TriviaQuizSummary = TriviaCountdownFields & {
   id: number;
+  participationMode?: TriviaParticipationMode;
   title: string;
   description: string | null;
   coverImageUrl: string | null;
@@ -166,6 +203,9 @@ type TriviaQuizSummary = TriviaCountdownFields & {
   questionCount: number;
   maxPoints: number | null;
   rewardMode?: "PROPORTIONAL" | "PER_QUESTION";
+  timingMode?: "LEGACY_SHARED" | "INDIVIDUAL_QUESTION";
+  questionDurationSeconds?: number | null;
+  maximumAnsweringSeconds?: number;
   completedCount: number | null;
   earnedPoints: number | null;
   isCompleted: boolean | null;
@@ -179,12 +219,16 @@ type TriviaQuizzesResponse = {
 };
 
 type TriviaQuizQuestion = TriviaQuestion & {
+  resolved?: boolean;
+  timedOut?: boolean;
+  isNextQuestion?: boolean;
   questionOrder: number;
   imageUrl: string | null;
   earnedPoints: number | null;
 };
 
 type TriviaQuizDetailsResponse = {
+  participationMode?: TriviaParticipationMode;
   viewerUserId: number | null;
   success: boolean;
   serverNow: string;
@@ -199,11 +243,23 @@ type TriviaQuizDetailsResponse = {
     | "endsAt"
     | "questionCount"
     | "maxPoints" | "rewardMode"
+    | "timingMode"
+    | "participationMode"
+    | "questionDurationSeconds"
+    | "maximumAnsweringSeconds"
   >;
   progress: {
     completedCount: number;
     earnedPoints: number;
     isCompleted: boolean;
+    answeredCount?: number;
+    correctAnswers?: number;
+    incorrectAnswers?: number;
+    timedOutCount?: number;
+    resolvedCount?: number;
+    totalQuestions?: number;
+    nextQuestionId?: number | null;
+    nextQuestionPosition?: number | null;
   } | null;
   questions: TriviaQuizQuestion[];
 };
@@ -314,10 +370,14 @@ export default function ParticipatePage() {
 
     triviaStartLock.current = false;
     triviaSubmitLock.current = false;
+    triviaQuizOpenLock.current = false;
+    triviaRevealLock.current = false;
+    triviaDataRevision.current += 1;
 
     setStartingTriviaKey(null);
     setTriviaSubmittingId(null);
     setSelectedTriviaQuizLoading(false);
+    setOpeningTriviaQuizId(null);
     setTriviaLoading(false);
     setTriviaQuizzesLoading(false);
 
@@ -504,16 +564,16 @@ const [triviaLoading, setTriviaLoading] =
   useState(false);
 
 const [triviaSubmittingId, setTriviaSubmittingId] =
-  useState<number | null>(null);
+  useState<string | null>(null);
 
 const [triviaAnswers, setTriviaAnswers] =
-  useState<Record<number, TriviaOption["value"]>>({});
+  useState<Record<string, TriviaOption["value"]>>({});
 
 const [triviaResults, setTriviaResults] =
-  useState<Record<number, TriviaAnswerResponse>>({});
+  useState<Record<string, TriviaAnswerResponse>>({});
 
 const triviaResultsRef =
-  useRef<Record<number, TriviaAnswerResponse>>({});
+  useRef<Record<string, TriviaAnswerResponse>>({});
 
 /*
  * ============================================================
@@ -533,6 +593,9 @@ const [selectedTriviaQuiz, setSelectedTriviaQuiz] =
 const [selectedTriviaQuizLoading, setSelectedTriviaQuizLoading] =
   useState(false);
 
+const [openingTriviaQuizId, setOpeningTriviaQuizId] =
+  useState<number | null>(null);
+
 const [quizQuestionIndex, setQuizQuestionIndex] =
   useState(0);
 
@@ -544,6 +607,9 @@ const localTriviaSessionsRef =
 
 const triviaStartLock = useRef(false);
 const triviaSubmitLock = useRef(false);
+const triviaQuizOpenLock = useRef(false);
+const triviaRevealLock = useRef(false);
+const triviaDataRevision = useRef(0);
 
 const [startingTriviaKey, setStartingTriviaKey] =
   useState<string | null>(null);
@@ -731,6 +797,10 @@ function recoverQuizSessions(data: TriviaQuizzesResponse) {
   const capturedAt = performance.now();
 
   for (const quiz of data.quizzes) {
+    if (quiz.timingMode === "INDIVIDUAL_QUESTION") {
+      continue;
+    }
+
     saveTriviaSession(
       `QUIZ:${quiz.id}`,
       quiz,
@@ -741,16 +811,69 @@ function recoverQuizSessions(data: TriviaQuizzesResponse) {
   }
 }
 
-function getTriviaActivityKey(questionId: number) {
+function recoverIndividualQuizSessions(
+  data: TriviaQuizDetailsResponse
+) {
   if (
-    selectedTriviaQuiz?.questions.some(
+    data.quiz.timingMode !== "INDIVIDUAL_QUESTION" ||
+    participationAuthRef.current !== "authenticated"
+  ) {
+    return;
+  }
+
+  const capturedAt = performance.now();
+
+  for (const question of data.questions) {
+    saveTriviaSession(
+      getTriviaQuestionKey(
+        question.id,
+        data.quiz.participationMode ?? "STANDARD",
+        data.quiz.id
+      ),
+      {
+        durationSeconds:
+          question.durationSeconds ??
+          data.quiz.questionDurationSeconds ??
+          null,
+        sessionStatus:
+          question.sessionStatus ?? null,
+        session: question.session ?? null,
+        remainingSeconds:
+          question.remainingSeconds ?? null,
+      },
+      data.serverNow,
+      capturedAt,
+      data.quiz.endsAt
+    );
+  }
+}
+
+function getTriviaActivityKey(
+  questionId: number,
+  quizContext: TriviaQuizDetailsResponse | null =
+    selectedTriviaQuiz
+) {
+  if (
+    quizContext?.questions.some(
       (question) => question.id === questionId
     )
   ) {
-    return `QUIZ:${selectedTriviaQuiz.quiz.id}`;
+    if (
+      quizContext.quiz.timingMode ===
+      "INDIVIDUAL_QUESTION"
+    ) {
+      return getTriviaQuestionKey(
+        questionId,
+        quizContext.quiz.participationMode ??
+          "STANDARD",
+        quizContext.quiz.id
+      );
+    }
+
+    return `QUIZ:${quizContext.quiz.id}`;
   }
 
-  return `QUESTION:${questionId}`;
+  return getTriviaQuestionKey(questionId);
 }
 
 function getTriviaActivity(
@@ -805,23 +928,37 @@ function isTriviaSubmissionBlocked(key: string) {
 
 async function startTriviaActivity(
   kind: "QUESTION" | "QUIZ",
-  id: number
+  id: number,
+  parentQuizId?: number,
+  participationMode: TriviaParticipationMode =
+    "STANDARD"
 ) {
-  if (participationAuth === "guest") {
+  if (participationAuthRef.current === "guest") {
     setParticipationPrompt("trivia");
     return;
   }
 
-  if (participationAuth !== "authenticated") {
+  if (participationAuthRef.current !== "authenticated") {
     setError("Unable to verify your sign-in status.");
     return;
   }
 
-  if (triviaStartLock.current) return;
+  if (
+    triviaStartLock.current ||
+    triviaSubmitLock.current
+  ) {
+    return;
+  }
 
   triviaStartLock.current = true;
 
-  const key = `${kind}:${id}`;
+  const key = kind === "QUESTION"
+    ? getTriviaQuestionKey(
+        id,
+        participationMode,
+        parentQuizId
+      )
+    : `QUIZ:${id}`;
 
   setStartingTriviaKey(key);
   setError("");
@@ -831,7 +968,9 @@ async function startTriviaActivity(
 
   try {
     const response = await apiFetch(
-      "/api/trivia/session",
+      parentQuizId !== undefined
+        ? "/api/trivia/quiz-question-session"
+        : "/api/trivia/session",
       {
         method: "POST",
         cache: "no-store",
@@ -840,9 +979,15 @@ async function startTriviaActivity(
         "X-Trivia-Viewer": String(participationUserIdRef.current),
         },
         body: JSON.stringify(
-          kind === "QUESTION"
-            ? { questionId: id }
-            : { quizId: id }
+          parentQuizId !== undefined
+            ? {
+                quizId: parentQuizId,
+                questionId: id,
+                participationMode,
+              }
+            : kind === "QUESTION"
+              ? { questionId: id }
+              : { quizId: id }
         ),
       }
     );
@@ -878,6 +1023,28 @@ async function startTriviaActivity(
 
     const data = result as TriviaSessionResponse;
 
+    if (
+      (data.participationMode ?? "STANDARD") !==
+      participationMode
+    ) {
+      throw new Error(
+        "Trivia participation mode changed. Please reopen the quiz."
+      );
+    }
+
+    if (
+      participationMode === "PERSONALISED" &&
+      (
+        result.quizId !== parentQuizId ||
+        result.questionId !== id ||
+        data.session?.questionId !== id
+      )
+    ) {
+      throw new Error(
+        "Invalid personalised Trivia session."
+      );
+    }
+
     saveTriviaSession(
       key,
       {
@@ -900,6 +1067,8 @@ async function startTriviaActivity(
           : "This Trivia activity is closed."
       );
     }
+
+    return data;
   } catch (err) {
     if (
       requestEpoch !== participationAuthEpoch.current
@@ -926,9 +1095,18 @@ function renderTriviaCountdown(
   kind: "QUESTION" | "QUIZ",
   id: number,
   fallback: Partial<TriviaCountdownFields>,
-  completed = false
+  completed = false,
+  participationMode: TriviaParticipationMode =
+    "STANDARD",
+  parentQuizId?: number
 ) {
-  const key = `${kind}:${id}`;
+  const key = kind === "QUESTION"
+    ? getTriviaQuestionKey(
+        id,
+        participationMode,
+        parentQuizId
+      )
+    : `QUIZ:${id}`;
   const activity = getTriviaActivity(key, fallback);
 
   const status = completed
@@ -936,12 +1114,6 @@ function renderTriviaCountdown(
     : participationAuth === "guest"
       ? null
       : activity.sessionStatus;
-
-  const canStart =
-    !completed &&
-    activity.durationSeconds !== null &&
-    participationAuth === "authenticated" &&
-    status === "NOT_STARTED";
 
   return (
     <div className="sf-trivia-timing-controls">
@@ -953,22 +1125,7 @@ function renderTriviaCountdown(
         />
       </div>
 
-      {canStart && (
-        <button
-          type="button"
-          className="sf-trivia-quiz-button"
-          disabled={startingTriviaKey !== null}
-          onClick={() =>
-            void startTriviaActivity(kind, id)
-          }
-        >
-          {startingTriviaKey === key
-            ? "Starting..."
-            : kind === "QUESTION"
-              ? "Start Trivia"
-              : "Start Quiz"}
-        </button>
-      )}
+
     </div>
   );
 }
@@ -978,6 +1135,13 @@ function renderTriviaCountdown(
    * GLOBAL UI STATE
    * ============================================================
    */
+
+  const [guestTriviaReveals, setGuestTriviaReveals] =
+    useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    setGuestTriviaReveals({});
+  }, [participationIdentityVersion, participationAuth]);
 
   const [error, setError] = useState("");
 
@@ -1212,6 +1376,36 @@ async function loadPolls(afterVote = false) {
  * ============================================================
  */
 
+function getQuizCatalogueStatus(
+  quiz: TriviaQuizSummary
+) {
+  if (participationAuth !== "authenticated") {
+    return null;
+  }
+
+  if (quiz.isCompleted) {
+    return "COMPLETED";
+  }
+
+  if (
+    quiz.timingMode === "INDIVIDUAL_QUESTION"
+  ) {
+    if (
+      quiz.endsAt &&
+      Date.parse(quiz.endsAt) <= Date.now()
+    ) {
+      return "CLOSED";
+    }
+
+    return quiz.sessionStatus;
+  }
+
+  return getTriviaActivity(
+    `QUIZ:${quiz.id}`,
+    quiz
+  ).sessionStatus;
+}
+
 async function loadTriviaQuizzes() {
   const requestEpoch =
     participationAuthEpoch.current;
@@ -1277,59 +1471,450 @@ async function loadTriviaQuizzes() {
  * ============================================================
  */
 
-async function openTriviaQuiz(quizId: number) {
+async function fetchTriviaQuizDetails(
+  quizId: number,
+  requestEpoch: number
+): Promise<TriviaQuizDetailsResponse | null> {
+  const response = await apiFetch(
+    `/api/trivia/quizzes/${quizId}`,
+    { cache: "no-store" }
+  );
+
+  const result = await response.json();
+
+  if (
+    requestEpoch !== participationAuthEpoch.current
+  ) {
+    return null;
+  }
+
+  if (
+    !validateTriviaResponseIdentity(
+      result,
+      requestEpoch
+    )
+  ) {
+    return null;
+  }
+
+  if (response.status === 401) {
+    setParticipationAuth("guest");
+    setParticipationPrompt("trivia");
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result.error || "Unable to load this Trivia quiz."
+    );
+  }
+
+  const data = result as TriviaQuizDetailsResponse;
+
+  if (
+    data.success !== true ||
+    data.quiz?.id !== quizId ||
+    !Array.isArray(data.questions)
+  ) {
+    throw new Error(
+      "Unable to verify the requested Trivia quiz."
+    );
+  }
+
+  if (
+    (data.participationMode ?? "STANDARD") !==
+    (data.quiz.participationMode ?? "STANDARD")
+  ) {
+    throw new Error(
+      "Invalid Trivia participation mode."
+    );
+  }
+
+  if (
+    data.quiz.participationMode === "PERSONALISED" &&
+    (
+      participationAuthRef.current !== "authenticated" ||
+      data.quiz.timingMode !== "INDIVIDUAL_QUESTION" ||
+      data.questions.length !== data.quiz.questionCount ||
+      !data.progress
+    )
+  ) {
+    throw new Error(
+      "Invalid personalised Trivia assignment."
+    );
+  }
+
+  recoverIndividualQuizSessions(data);
+
+  return data;
+}
+
+async function activateNextQuizQuestion(
+  data: TriviaQuizDetailsResponse,
+  requestEpoch: number
+): Promise<TriviaQuizDetailsResponse | null> {
+  if (
+    participationAuthRef.current !== "authenticated" ||
+    data.quiz.timingMode !== "INDIVIDUAL_QUESTION"
+  ) {
+    return data;
+  }
+
+  if (data.progress?.isCompleted) {
+    return data;
+  }
+
+  const nextQuestionId =
+    data.progress?.nextQuestionId;
+
+  if (!nextQuestionId) {
+    throw new Error(
+      "Unable to identify the next Trivia question."
+    );
+  }
+
+  const nextQuestion = data.questions.find(
+    (question) => question.id === nextQuestionId
+  );
+
+  if (!nextQuestion) {
+    throw new Error(
+      "The next Trivia question is unavailable."
+    );
+  }
+
+  // Resume an existing active session without
+  // creating or restarting its countdown.
+  const existingActivity =
+    localTriviaSessionsRef.current[
+      getTriviaQuestionKey(
+        nextQuestionId,
+        data.quiz.participationMode ?? "STANDARD",
+        data.quiz.id
+      )
+    ];
+
+  if (
+    nextQuestion.contentRevealed &&
+    nextQuestion.sessionStatus === "ACTIVE" &&
+    canSubmitTriviaAnswer(
+      existingActivity?.sessionStatus ?? null,
+      existingActivity?.clock ?? null,
+      performance.now()
+    )
+  ) {
+    return data;
+  }
+
+  if (
+    nextQuestion.sessionStatus === "ACTIVE" &&
+    existingActivity &&
+    !canSubmitTriviaAnswer(
+      existingActivity.sessionStatus,
+      existingActivity.clock,
+      performance.now()
+    )
+  ) {
+    return await fetchTriviaQuizDetails(
+      data.quiz.id,
+      requestEpoch
+    );
+  }
+
+  await startTriviaActivity(
+    "QUESTION",
+    nextQuestionId,
+    data.quiz.id,
+    data.quiz.participationMode ?? "STANDARD"
+  );
+
+  if (
+    requestEpoch !== participationAuthEpoch.current ||
+    participationAuthRef.current !== "authenticated"
+  ) {
+    return null;
+  }
+
+  // Recover server state after either successful activation
+  // or a lost activation response. Never restart the timer.
+  const recovered = await fetchTriviaQuizDetails(
+    data.quiz.id,
+    requestEpoch
+  );
+
+  if (
+    recovered &&
+    (
+      recovered.progress?.isCompleted ||
+      recovered.progress?.nextQuestionId !== nextQuestionId ||
+      recovered.questions.some(
+        (question) =>
+          question.id === nextQuestionId &&
+          question.contentRevealed &&
+          question.sessionStatus === "ACTIVE"
+      )
+    )
+  ) {
+    setError("");
+  }
+
+  return recovered;
+}
+
+const autoAdvanceQuestion =
+  selectedTriviaQuiz?.questions[quizQuestionIndex];
+
+const autoAdvanceAnswerKey =
+  selectedTriviaQuiz && autoAdvanceQuestion
+    ? getTriviaQuestionKey(
+        autoAdvanceQuestion.id,
+        selectedTriviaQuiz.quiz.participationMode ?? "STANDARD",
+        selectedTriviaQuiz.quiz.id
+      )
+    : null;
+
+const autoAdvanceExpired =
+  Boolean(
+    selectedTriviaQuiz &&
+    autoAdvanceQuestion &&
+    selectedTriviaQuiz.quiz.timingMode === "INDIVIDUAL_QUESTION" &&
+    !autoAdvanceQuestion.attempted &&
+    (
+      autoAdvanceQuestion.timedOut ||
+      getTriviaActivity(
+        getTriviaActivityKey(
+          autoAdvanceQuestion.id,
+          selectedTriviaQuiz
+        ),
+        autoAdvanceQuestion
+      ).sessionStatus === "EXPIRED"
+    )
+  );
+
+const autoAdvanceReady =
+  activeTab === "trivia" &&
+  participationAuth === "authenticated" &&
+  Boolean(selectedTriviaQuiz && autoAdvanceQuestion) &&
+  !selectedTriviaQuizLoading &&
+  triviaSubmittingId === null &&
+  startingTriviaKey === null &&
+  (
+    Boolean(
+      autoAdvanceAnswerKey &&
+      triviaResults[autoAdvanceAnswerKey]
+    ) ||
+    autoAdvanceExpired
+  );
+
+const autoAdvanceQuizId =
+  selectedTriviaQuiz?.quiz.id ?? null;
+
+const autoAdvanceQuestionId =
+  autoAdvanceQuestion?.id ?? null;
+
+const [quizReviewFinished, setQuizReviewFinished] =
+  useState(false);
+
+useEffect(() => {
+  if (
+    !autoAdvanceReady ||
+    autoAdvanceQuizId === null ||
+    autoAdvanceQuestionId === null ||
+    !selectedTriviaQuiz
+  ) {
+    return;
+  }
+
+  const requestEpoch = participationAuthEpoch.current;
+  const quiz = selectedTriviaQuiz;
+  const questionIndex = quizQuestionIndex;
+  let cancelled = false;
+
+  setQuizReviewFinished(false);
+
+  const timeout = window.setTimeout(() => {
+    if (
+      cancelled ||
+      requestEpoch !== participationAuthEpoch.current ||
+      participationAuthRef.current !== "authenticated" ||
+      triviaSubmitLock.current ||
+      triviaStartLock.current ||
+      triviaQuizOpenLock.current ||
+      triviaRevealLock.current
+    ) {
+      return;
+    }
+
+    setQuizReviewFinished(true);
+
+    if (quiz.quiz.timingMode === "INDIVIDUAL_QUESTION") {
+      void continueIndividualQuiz(quiz.quiz.id);
+      return;
+    }
+
+    const nextIndex = quiz.questions.findIndex(
+      (item, index) =>
+        index > questionIndex && !item.attempted
+    );
+
+    const firstUnansweredIndex = quiz.questions.findIndex(
+      (item) => !item.attempted
+    );
+
+    setQuizQuestionIndex(
+      nextIndex >= 0
+        ? nextIndex
+        : firstUnansweredIndex >= 0
+          ? firstUnansweredIndex
+          : quiz.questions.length
+    );
+  }, 5000);
+
+  return () => {
+    cancelled = true;
+    window.clearTimeout(timeout);
+  };
+}, [
+  autoAdvanceReady,
+  autoAdvanceQuizId,
+  autoAdvanceQuestionId,
+  participationIdentityVersion,
+]);
+
+async function continueIndividualQuiz(
+  quizId: number
+) {
+  if (
+    triviaStartLock.current ||
+    triviaSubmitLock.current ||
+    selectedTriviaQuizLoading
+  ) {
+    return;
+  }
+
+  await openTriviaQuiz(quizId, true);
+}
+
+async function openTriviaQuiz(
+  quizId: number,
+  activateSession = false,
+) {
+  if (
+    triviaQuizOpenLock.current ||
+    triviaRevealLock.current ||
+    triviaStartLock.current ||
+    triviaSubmitLock.current ||
+    (
+      participationAuthRef.current !== "authenticated" &&
+      participationAuthRef.current !== "guest"
+    )
+  ) {
+    return;
+  }
+
+  triviaQuizOpenLock.current = true;
+  triviaDataRevision.current += 1;
+
   const requestEpoch =
     participationAuthEpoch.current;
 
   try {
     setSelectedTriviaQuizLoading(true);
+    setOpeningTriviaQuizId(quizId);
     setError("");
     setMessage("");
 
-    const response = await apiFetch(
-      `/api/trivia/quizzes/${quizId}`,
-      { cache: "no-store" }
+    let data = await fetchTriviaQuizDetails(
+      quizId,
+      requestEpoch
     );
 
-    const result = await response.json();
-
     if (
-      requestEpoch !== participationAuthEpoch.current
+      requestEpoch !== participationAuthEpoch.current ||
+      !data
     ) {
       return;
     }
 
     if (
-      !validateTriviaResponseIdentity(
-        result,
+      activateSession &&
+      participationAuthRef.current === "authenticated" &&
+      data.quiz.timingMode === "INDIVIDUAL_QUESTION"
+    ) {
+      const activated = await activateNextQuizQuestion(
+        data,
         requestEpoch
-      )
-    ) {
-      return;
+      );
+
+      if (
+        requestEpoch !== participationAuthEpoch.current ||
+        !activated
+      ) {
+        return;
+      }
+
+      data = activated;
     }
 
-    if (!response.ok) {
-      throw new Error(
-        result.error || "Unable to open this Trivia quiz."
+    if (
+      data.quiz.timingMode !== "INDIVIDUAL_QUESTION"
+    ) {
+      saveTriviaSession(
+        `QUIZ:${data.quiz.id}`,
+        data.quiz,
+        data.serverNow,
+        performance.now(),
+        data.quiz.endsAt
       );
     }
 
-    const data = result as TriviaQuizDetailsResponse;
+    if (
+      activateSession &&
+      participationAuthRef.current === "authenticated" &&
+      data.quiz.timingMode !== "INDIVIDUAL_QUESTION" &&
+      data.quiz.sessionStatus === "NOT_STARTED"
+    ) {
+      const started = await startTriviaActivity(
+        "QUIZ",
+        quizId
+      );
 
-    saveTriviaSession(
-      `QUIZ:${data.quiz.id}`,
-      data.quiz,
-      data.serverNow,
-      performance.now(),
-      data.quiz.endsAt
-    );
+      if (
+        requestEpoch !== participationAuthEpoch.current ||
+        !started
+      ) {
+        return;
+      }
+
+      if (
+        started.status !== "ACTIVE" &&
+        started.status !== "UNTIMED" &&
+        started.status !== "COMPLETED"
+      ) {
+        return;
+      }
+
+      data.quiz = {
+        ...data.quiz,
+        durationSeconds: started.durationSeconds,
+        sessionStatus: started.status,
+        session: started.session,
+        remainingSeconds: started.remainingSeconds,
+      };
+    }
 
     setSelectedTriviaQuiz(data);
 
     const firstUnansweredIndex =
-      data.questions.findIndex(
-        (question) => !question.attempted
-      );
+      data.quiz.timingMode === "INDIVIDUAL_QUESTION" &&
+      participationAuthRef.current === "authenticated"
+        ? data.questions.findIndex(
+            (question) =>
+              question.id === data.progress?.nextQuestionId
+          )
+        : data.questions.findIndex(
+            (question) => !question.attempted
+          );
 
     setQuizQuestionIndex(
       firstUnansweredIndex >= 0
@@ -1353,7 +1938,10 @@ async function openTriviaQuiz(quizId: number) {
     if (
       requestEpoch === participationAuthEpoch.current
     ) {
+      triviaQuizOpenLock.current = false;
+      triviaDataRevision.current += 1;
       setSelectedTriviaQuizLoading(false);
+      setOpeningTriviaQuizId(null);
     }
   }
 }
@@ -1364,22 +1952,168 @@ async function openTriviaQuiz(quizId: number) {
  * ============================================================
  */
 
+async function revealSingleTrivia(questionId: number) {
+  if (
+    triviaRevealLock.current ||
+    triviaQuizOpenLock.current ||
+    triviaStartLock.current ||
+    triviaSubmitLock.current
+  ) {
+    return;
+  }
+
+  if (participationAuthRef.current === "guest") {
+    setGuestTriviaReveals((current) => ({
+      ...current,
+      [questionId]: true,
+    }));
+    return;
+  }
+
+  if (
+    participationAuthRef.current !== "authenticated" ||
+    triviaStartLock.current
+  ) {
+    return;
+  }
+
+  const requestEpoch = participationAuthEpoch.current;
+
+  triviaRevealLock.current = true;
+  triviaDataRevision.current += 1;
+
+  try {
+  const started = await startTriviaActivity(
+    "QUESTION",
+    questionId
+  );
+
+  if (
+    requestEpoch !== participationAuthEpoch.current ||
+    participationAuthRef.current !== "authenticated"
+  ) {
+    return;
+  }
+
+  if (
+    started &&
+    !["ACTIVE", "UNTIMED"].includes(started.status)
+  ) {
+    return;
+  }
+
+  // A missing activation response does not prove that
+  // the backend failed to create the session.
+  // Retrieve authoritative question state before retrying.
+
+  {
+    const response = await apiFetch(
+      "/api/trivia?presentation=card",
+      { cache: "no-store" }
+    );
+
+    const result = await response.json();
+
+    if (
+      requestEpoch !== participationAuthEpoch.current ||
+      !validateTriviaResponseIdentity(result, requestEpoch)
+    ) {
+      return;
+    }
+
+    if (response.status === 401) {
+      setParticipationAuth("guest");
+      setParticipationPrompt("trivia");
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "Unable to reveal this question."
+      );
+    }
+
+    const incoming = result as TriviaResponse;
+    recoverSingleSessions(incoming);
+
+    const revealed = incoming.questions.find(
+      (item) => item.id === questionId
+    );
+
+    if (!revealed) {
+      throw new Error(
+        "This Trivia question is no longer available."
+      );
+    }
+
+    if (!revealed.contentRevealed) {
+      throw new Error(
+        revealed.sessionStatus === "EXPIRED"
+          ? "Time is up! This countdown has expired."
+          : "Unable to reveal this question. Please try again."
+      );
+    }
+
+    setError("");
+
+    setTriviaData((current) =>
+      current
+        ? {
+            ...current,
+            questions: current.questions.map((item) =>
+              item.id === questionId ? revealed : item
+            ),
+          }
+        : incoming
+    );
+  }
+  } catch (err) {
+    if (requestEpoch === participationAuthEpoch.current) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to reveal this question."
+      );
+    }
+  } finally {
+    if (
+      requestEpoch === participationAuthEpoch.current
+    ) {
+      triviaRevealLock.current = false;
+      triviaDataRevision.current += 1;
+    }
+  }
+}
+
 async function loadTrivia() {
+  if (
+    triviaRevealLock.current ||
+    triviaQuizOpenLock.current ||
+    triviaStartLock.current ||
+    triviaSubmitLock.current
+  ) {
+    return;
+  }
+
   const requestEpoch =
     participationAuthEpoch.current;
+
+  const requestRevision =
+    ++triviaDataRevision.current;
 
   try {
     setTriviaLoading(true);
     setError("");
 
-    const response = await apiFetch("/api/trivia", {
+    const response = await apiFetch("/api/trivia?presentation=card", {
       cache: "no-store",
     });
 
     const result = await response.json();
 
     if (
-      requestEpoch !== participationAuthEpoch.current
+      requestEpoch !== participationAuthEpoch.current ||
+      requestRevision !== triviaDataRevision.current
     ) {
       return;
     }
@@ -1401,10 +2135,11 @@ async function loadTrivia() {
 
     recoverSingleSessions(result as TriviaResponse);
     setTriviaData(result);
-    setTriviaAnswers({});
+    // Preserve selections for questions still being answered.
   } catch (err) {
     if (
-      requestEpoch !== participationAuthEpoch.current
+      requestEpoch !== participationAuthEpoch.current ||
+      requestRevision !== triviaDataRevision.current
     ) {
       return;
     }
@@ -1585,7 +2320,19 @@ useEffect(() => {
     const requestEpoch =
       participationAuthEpoch.current;
 
-    if (requestInProgress || cancelled) return;
+    if (
+      requestInProgress ||
+      cancelled ||
+      triviaRevealLock.current ||
+      triviaQuizOpenLock.current ||
+      triviaStartLock.current ||
+      triviaSubmitLock.current
+    ) {
+      return;
+    }
+
+    const requestRevision =
+      triviaDataRevision.current;
 
     requestInProgress = true;
 
@@ -1595,7 +2342,7 @@ useEffect(() => {
     }
 
     try {
-      const response = await apiFetch("/api/trivia", {
+      const response = await apiFetch("/api/trivia?presentation=card", {
         cache: "no-store",
       });
 
@@ -1603,7 +2350,8 @@ useEffect(() => {
 
       if (
         cancelled ||
-        requestEpoch !== participationAuthEpoch.current
+        requestEpoch !== participationAuthEpoch.current ||
+        requestRevision !== triviaDataRevision.current
       ) {
         return;
       }
@@ -1625,7 +2373,8 @@ useEffect(() => {
 
       if (
         !cancelled &&
-        requestEpoch === participationAuthEpoch.current
+        requestEpoch === participationAuthEpoch.current &&
+        requestRevision === triviaDataRevision.current
       ) {
         const incoming = result as TriviaResponse;
 
@@ -1641,7 +2390,7 @@ useEffect(() => {
 
           const preservedQuestions = current.questions.filter(
             (question) =>
-              triviaResultsRef.current[question.id] &&
+              triviaResultsRef.current[getTriviaQuestionKey(question.id)] &&
               !incomingIds.has(question.id)
           );
 
@@ -1654,12 +2403,13 @@ useEffect(() => {
           };
         });
 
-        setError("");
+        // Background refresh must not clear interaction errors.
       }
     } catch (err) {
       if (
         !cancelled &&
-        requestEpoch === participationAuthEpoch.current
+        requestEpoch === participationAuthEpoch.current &&
+        requestRevision === triviaDataRevision.current
       ) {
         setError(
           err instanceof Error
@@ -1861,27 +2611,149 @@ async function submitExistingPollVote(
  * ============================================================
  */
 
-async function handleTriviaAnswer(questionId: number) {
-  if (participationAuth === "checking") {
+async function recoverRecordedTriviaAnswer(
+  questionId: number,
+  requestEpoch: number,
+  participationMode: TriviaParticipationMode =
+    "STANDARD",
+  quizId?: number
+): Promise<TriviaAnswerResponse | null> {
+  if (
+    requestEpoch !== participationAuthEpoch.current ||
+    participationAuthRef.current !== "authenticated"
+  ) {
+    return null;
+  }
+
+  const params = new URLSearchParams({
+    questionId: String(questionId),
+    participationMode,
+  });
+
+  if (participationMode === "PERSONALISED") {
+    if (quizId === undefined) {
+      throw new Error(
+        "Personalised Trivia requires a quiz identifier."
+      );
+    }
+
+    params.set("quizId", String(quizId));
+  }
+
+  const response = await apiFetch(
+    `/api/trivia/answer?${params.toString()}`,
+    {
+      cache: "no-store",
+      headers: {
+        "X-Trivia-Viewer": String(
+          participationUserIdRef.current
+        ),
+      },
+    }
+  );
+
+  const result = await response.json();
+
+  if (
+    requestEpoch !== participationAuthEpoch.current ||
+    !validateTriviaResponseIdentity(result, requestEpoch)
+  ) {
+    return null;
+  }
+
+  if (response.status === 401) {
+    setParticipationAuth("guest");
+    setParticipationPrompt("trivia");
+    return null;
+  }
+
+  if (
+    response.status === 404 &&
+    (
+      result.code === "TRIVIA_ATTEMPT_NOT_FOUND" ||
+      result.code === "TRIVIA_ANSWER_NOT_FOUND"
+    )
+  ) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result.error ||
+      "Unable to confirm your recorded answer."
+    );
+  }
+
+  if (
+    result.success !== true ||
+    result.questionId !== questionId ||
+    result.recovered !== true ||
+    (result.participationMode ?? "STANDARD") !==
+      participationMode ||
+    !Number.isSafeInteger(result.attemptId) ||
+    result.attemptId <= 0
+  ) {
+    throw new Error(
+      "Unable to verify your recovered Trivia answer."
+    );
+  }
+
+  return result as TriviaAnswerResponse;
+}
+
+
+async function handleTriviaAnswer(
+  questionId: number,
+  quizContext: TriviaQuizDetailsResponse | null = null
+) {
+  const participationMode =
+    quizContext?.quiz.participationMode ?? "STANDARD";
+
+  const recoveryQuizId =
+    quizContext?.quiz.id ?? null;
+
+  const answerKey = getTriviaQuestionKey(
+    questionId,
+    participationMode,
+    recoveryQuizId ?? undefined
+  );
+  if (participationAuthRef.current === "checking") {
     setError("Checking your sign-in status. Please try again.");
     return;
   }
 
-  if (participationAuth === "guest") {
+  if (participationAuthRef.current === "guest") {
     setParticipationPrompt("trivia");
     return;
   }
 
-  if (participationAuth === "error") {
+  if (participationAuthRef.current === "error") {
     setError(
       "Unable to verify your sign-in status. Please try again."
     );
     return;
   }
 
-  if (triviaSubmitLock.current) return;
+  if (
+    triviaSubmitLock.current ||
+    triviaStartLock.current ||
+    triviaQuizOpenLock.current ||
+    triviaRevealLock.current
+  ) {
+    return;
+  }
 
-  const activityKey = getTriviaActivityKey(questionId);
+  if (
+    participationAuthRef.current !== "authenticated" ||
+    triviaResultsRef.current[answerKey]
+  ) {
+    return;
+  }
+
+  const activityKey = getTriviaActivityKey(
+    questionId,
+    quizContext
+  );
 
   const activity =
     localTriviaSessionsRef.current[activityKey];
@@ -1901,7 +2773,7 @@ async function handleTriviaAnswer(questionId: number) {
     return;
   }
 
-  const selectedOption = triviaAnswers[questionId];
+  const selectedOption = triviaAnswers[answerKey];
 
   if (!selectedOption) {
     setError("Please select an answer first.");
@@ -1909,28 +2781,89 @@ async function handleTriviaAnswer(questionId: number) {
   }
 
   triviaSubmitLock.current = true;
+  triviaDataRevision.current += 1;
 
   const requestEpoch =
     participationAuthEpoch.current;
 
   try {
-    setTriviaSubmittingId(questionId);
+    setTriviaSubmittingId(answerKey);
     setError("");
     setMessage("");
 
-    const response = await apiFetch("/api/trivia/answer", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Trivia-Viewer": String(participationUserIdRef.current),
-      },
-      body: JSON.stringify({
-        questionId,
-        selectedOption,
-      }),
-    });
+    let response: Response | undefined;
+    let result: any;
 
-    const result = await response.json();
+    try {
+      response = await apiFetch("/api/trivia/answer", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Trivia-Viewer": String(
+            participationUserIdRef.current
+          ),
+        },
+        body: JSON.stringify({
+          questionId,
+          selectedOption,
+          participationMode,
+          ...(participationMode === "PERSONALISED"
+            ? { quizId: recoveryQuizId }
+            : {}),
+        }),
+      });
+
+      result = await response.json();
+    } catch {
+      // The POST may have committed before its response
+      // was lost. Never automatically submit it again.
+      response = undefined;
+    }
+
+    if (
+      requestEpoch !== participationAuthEpoch.current
+    ) {
+      return;
+    }
+
+    if (
+      !response ||
+      response.status >= 500 ||
+      result?.code === "ALREADY_ATTEMPTED" ||
+      result?.code === "TRIVIA_SESSION_COMPLETED" ||
+      result?.code === "TRIVIA_SESSION_EXPIRED" ||
+      result?.code === "TRIVIA_QUESTION_OUT_OF_SEQUENCE"
+    ) {
+      const recovered = await recoverRecordedTriviaAnswer(
+        questionId,
+        requestEpoch,
+        participationMode,
+        recoveryQuizId ?? undefined
+      );
+
+      if (
+        requestEpoch !== participationAuthEpoch.current ||
+        participationAuthRef.current !== "authenticated"
+      ) {
+        return;
+      }
+
+      if (recovered) {
+        result = recovered;
+        response = new Response(null, { status: 200 });
+      } else if (!response || response.status >= 500) {
+        throw new Error(
+          "Your answer could not be confirmed. " +
+          "Please check your connection and countdown."
+        );
+      }
+    }
+
+    if (!response) {
+      throw new Error(
+        "Unable to confirm your Trivia submission."
+      );
+    }
 
     if (
       requestEpoch !== participationAuthEpoch.current
@@ -1989,6 +2922,19 @@ async function handleTriviaAnswer(questionId: number) {
     const answerResult =
       result as TriviaAnswerResponse;
 
+    if (
+      answerResult.success !== true ||
+      answerResult.questionId !== questionId ||
+      (answerResult.participationMode ?? "STANDARD") !==
+        participationMode ||
+      !Number.isSafeInteger(answerResult.attemptId) ||
+      answerResult.attemptId <= 0
+    ) {
+      throw new Error(
+        "Unable to verify your Trivia answer result."
+      );
+    }
+
     const currentActivity =
       localTriviaSessionsRef.current[activityKey];
 
@@ -2008,20 +2954,6 @@ async function handleTriviaAnswer(questionId: number) {
       setLocalTriviaSessions(updated);
     }
 
-    setMessage(
-      answerResult.isCorrect
-        ? answerResult.quizRewardSummary
-          ? `Correct! Quiz reward: ${formatPoints(
-              answerResult.quizRewardSummary.earnedReward
-            )} of ${formatPoints(
-              answerResult.quizRewardSummary.maximumReward
-            )} Fan Points earned.`
-          : `Correct! You earned ${formatPoints(
-              answerResult.pointsAwarded
-            )} Fan Points.`
-        : "Not quite! No points were awarded."
-    );
-
     setTriviaData((current) =>
       current
         ? {
@@ -2034,7 +2966,7 @@ async function handleTriviaAnswer(questionId: number) {
 
     const updatedResults = {
       ...triviaResultsRef.current,
-      [questionId]: answerResult,
+      [answerKey]: answerResult,
     };
 
     triviaResultsRef.current = updatedResults;
@@ -2043,7 +2975,15 @@ async function handleTriviaAnswer(questionId: number) {
     // Update continuous quiz progress only after a successful
     // backend submission. Independent Trivia is unaffected.
     setSelectedTriviaQuiz((current) => {
-      if (!current) return current;
+      if (
+        !current ||
+        recoveryQuizId === null ||
+        current.quiz.id !== recoveryQuizId ||
+        (current.quiz.participationMode ?? "STANDARD") !==
+          participationMode
+      ) {
+        return current;
+      }
 
       const question = current.questions.find(
         (item) => item.id === questionId
@@ -2058,13 +2998,15 @@ async function handleTriviaAnswer(questionId: number) {
           ? {
               ...item,
               attempted: true,
+              resolved: true,
+              timedOut: false,
               earnedPoints: answerResult.pointsAwarded,
             }
           : item
       );
 
       const completedCount = questions.filter(
-        (item) => item.attempted
+        (item) => item.attempted || item.resolved
       ).length;
 
       const earnedPoints = questions.reduce(
@@ -2072,18 +3014,83 @@ async function handleTriviaAnswer(questionId: number) {
         0
       );
 
+      const nextQuestion = questions.find(
+        (item) => !item.attempted && !item.resolved
+      );
+
       return {
         ...current,
         questions,
         progress: {
+          ...current.progress,
           completedCount,
           earnedPoints,
+          resolvedCount: completedCount,
+          ...(participationMode === "PERSONALISED"
+            ? {
+                nextQuestionId: nextQuestion?.id ?? null,
+                nextQuestionPosition:
+                  nextQuestion?.questionOrder ?? null,
+              }
+            : {}),
+          answeredCount: questions.filter(
+            (item) => item.attempted
+          ).length,
+          correctAnswers:
+            (current.progress?.correctAnswers ?? 0) +
+            (answerResult.isCorrect ? 1 : 0),
+          incorrectAnswers:
+            (current.progress?.incorrectAnswers ?? 0) +
+            (answerResult.isCorrect ? 0 : 1),
+          timedOutCount: questions.filter(
+            (item) => item.timedOut
+          ).length,
+          totalQuestions: questions.length,
           isCompleted:
             completedCount === questions.length &&
             questions.length > 0,
         },
       };
     });
+    if (
+      recoveryQuizId !== null &&
+      (
+        participationMode === "PERSONALISED" ||
+        answerResult.recovered
+      )
+    ) {
+      try {
+        const recoveredQuiz = await fetchTriviaQuizDetails(
+          recoveryQuizId,
+          requestEpoch
+        );
+
+        if (
+          recoveredQuiz &&
+          requestEpoch === participationAuthEpoch.current &&
+          participationAuthRef.current === "authenticated"
+        ) {
+          setSelectedTriviaQuiz((current) =>
+            current?.quiz.id === recoveryQuizId &&
+            (current.quiz.participationMode ?? "STANDARD") ===
+              participationMode &&
+            (recoveredQuiz.quiz.participationMode ?? "STANDARD") ===
+              participationMode
+              ? recoveredQuiz
+              : current
+          );
+        }
+      } catch {
+        if (
+          requestEpoch === participationAuthEpoch.current
+        ) {
+          setMessage(
+            "Your answer has been recorded. " +
+            "Continue to refresh your quiz progress."
+          );
+        }
+      }
+    }
   } catch (err) {
     if (
       requestEpoch !== participationAuthEpoch.current
@@ -2101,6 +3108,7 @@ async function handleTriviaAnswer(questionId: number) {
       requestEpoch === participationAuthEpoch.current
     ) {
       triviaSubmitLock.current = false;
+      triviaDataRevision.current += 1;
       setTriviaSubmittingId(null);
     }
   }
@@ -2894,12 +3902,34 @@ async function handleTriviaAnswer(questionId: number) {
 
 
 
-      {triviaQuizzesLoading ? (
+      {selectedTriviaQuiz ? null : triviaQuizzesLoading ? (
         <p>Loading available quizzes...</p>
       ) : triviaQuizzes.length > 0 ? (
         <div className="sf-trivia-quiz-grid">
           {triviaQuizzes.map((quiz) => (
-            <article className="sf-trivia-quiz-card" key={quiz.id}>
+            <article
+              className="sf-trivia-quiz-card sf-trivia-tappable-card"
+              key={quiz.id}
+              onClick={(event) => {
+                if (
+                  event.target instanceof Element &&
+                  event.target.closest(
+                    "button, a, input, label, select, textarea"
+                  )
+                ) {
+                  return;
+                }
+
+                const action =
+                  event.currentTarget.querySelector<HTMLButtonElement>(
+                    ".sf-trivia-quiz-button"
+                  );
+
+                if (action && !action.disabled) {
+                  action.click();
+                }
+              }}
+            >
               <div className="sf-trivia-quiz-cover">
                 {quiz.coverImageUrl ? (
                   <img
@@ -2922,6 +3952,10 @@ async function handleTriviaAnswer(questionId: number) {
               )}
 
               <div className="sf-trivia-quiz-content">
+                <span className="question-label">
+                  MULTIPLE QUESTIONS
+                </span>
+
                 <div className="sf-trivia-quiz-heading">
                   <h3>{quiz.title}</h3>
 
@@ -2933,21 +3967,13 @@ async function handleTriviaAnswer(questionId: number) {
                     }
                   >
                     {quiz.isCompleted ||
-                    getTriviaActivity(
-                      `QUIZ:${quiz.id}`, quiz
-                    ).sessionStatus === "COMPLETED"
+                    getQuizCatalogueStatus(quiz) === "COMPLETED"
                       ? "Completed"
-                      : getTriviaActivity(
-                          `QUIZ:${quiz.id}`, quiz
-                        ).sessionStatus === "EXPIRED"
+                      : getQuizCatalogueStatus(quiz) === "EXPIRED"
                         ? "Expired"
-                        : getTriviaActivity(
-                            `QUIZ:${quiz.id}`, quiz
-                          ).sessionStatus === "ACTIVE"
+                        : getQuizCatalogueStatus(quiz) === "ACTIVE"
                           ? "In Progress"
-                          : getTriviaActivity(
-                              `QUIZ:${quiz.id}`, quiz
-                            ).sessionStatus === "CLOSED"
+                          : getQuizCatalogueStatus(quiz) === "CLOSED"
                             ? "Closed"
                             : "Available"}
                   </span>
@@ -2965,13 +3991,16 @@ async function handleTriviaAnswer(questionId: number) {
                     quiz.maxPoints !== null && (
                     <>
                       <span aria-hidden="true"> · </span>
-                      {quiz.rewardMode === "PROPORTIONAL"
-                        ? "Up to "
-                        : ""}
-                      {formatPoints(quiz.maxPoints)} Fan Points
+                      {formatPoints(quiz.maxPoints)} Points
                     </>
                   )}
-                  {quiz.durationSeconds !== null && (
+                  {quiz.timingMode === "INDIVIDUAL_QUESTION" ? (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      {quiz.questionDurationSeconds ?? 30}
+                      {" seconds per question"}
+                    </>
+                  ) : quiz.durationSeconds !== null && (
                     <>
                       <span aria-hidden="true"> · </span>
                       {formatTriviaDuration(quiz.durationSeconds)}
@@ -2988,23 +4017,39 @@ async function handleTriviaAnswer(questionId: number) {
                 <button
                   type="button"
                   className="sf-trivia-quiz-button"
-                  disabled={selectedTriviaQuizLoading}
-                  onClick={() => void openTriviaQuiz(quiz.id)}
+                  disabled={
+                    selectedTriviaQuizLoading ||
+                    startingTriviaKey !== null ||
+                    triviaSubmittingId !== null ||
+                    (
+                      participationAuth !== "authenticated" &&
+                      participationAuth !== "guest"
+                    ) ||
+                    Boolean(quiz.isCompleted) ||
+                    ["COMPLETED", "EXPIRED", "CLOSED"].includes(
+                      getQuizCatalogueStatus(quiz) ?? ""
+                    )
+                  }
+                  onClick={() =>
+                    void openTriviaQuiz(quiz.id, true)
+                  }
                 >
-                  {selectedTriviaQuizLoading
+                  {selectedTriviaQuizLoading &&
+                    openingTriviaQuizId === quiz.id
                     ? "Opening..."
-                    : quiz.isCompleted
-                      ? "Review Quiz"
-                      : getTriviaActivity(
-                          `QUIZ:${quiz.id}`, quiz
-                        ).sessionStatus === "EXPIRED"
-                        ? "View Quiz"
-                        : getTriviaActivity(
-                            `QUIZ:${quiz.id}`, quiz
-                          ).sessionStatus === "ACTIVE" ||
+                    : quiz.isCompleted ||
+                      getQuizCatalogueStatus(quiz) === "COMPLETED"
+                      ? "Completed"
+                      : getQuizCatalogueStatus(quiz) === "EXPIRED"
+                        ? "Time's Up"
+                        : getQuizCatalogueStatus(quiz) === "CLOSED"
+                          ? "Closed"
+                        : getQuizCatalogueStatus(quiz) === "ACTIVE" ||
                           quiz.completedCount
                           ? "Resume Quiz"
-                          : "View Quiz"}
+                          : participationAuth === "authenticated"
+                            ? "Tap to Start Challenge"
+                            : "Tap to Explore Quiz"}
                 </button>
               </div>
             </article>
@@ -3020,10 +4065,17 @@ async function handleTriviaAnswer(questionId: number) {
       <section className="question-block sf-trivia-compact-card" style={{ marginTop: 12 }}>
         <button
           type="button"
+          className="sf-trivia-back-button"
+          disabled={
+            triviaSubmittingId !== null ||
+            startingTriviaKey !== null ||
+            selectedTriviaQuizLoading
+          }
           onClick={() => {
             setSelectedTriviaQuiz(null);
             setQuizQuestionIndex(0);
             setMessage("");
+            void loadTriviaQuizzes();
           }}
         >
           Back to Quizzes
@@ -3031,18 +4083,43 @@ async function handleTriviaAnswer(questionId: number) {
 
         <div className="sf-trivia-card-header">
           <span className="question-label">
-            CONTINUOUS QUIZ
+            MULTIPLE QUESTIONS
           </span>
 
-          {renderTriviaCountdown(
-            "QUIZ",
-            selectedTriviaQuiz.quiz.id,
-            selectedTriviaQuiz.quiz,
-            Boolean(selectedTriviaQuiz.progress?.isCompleted)
-          )}
+          {selectedTriviaQuiz.quiz.timingMode ===
+            "INDIVIDUAL_QUESTION" ? (
+              quizQuestionIndex <
+                selectedTriviaQuiz.questions.length &&
+              renderTriviaCountdown(
+                "QUESTION",
+                selectedTriviaQuiz.questions[
+                  quizQuestionIndex
+                ].id,
+                selectedTriviaQuiz.questions[
+                  quizQuestionIndex
+                ],
+                Boolean(
+                  selectedTriviaQuiz.questions[
+                    quizQuestionIndex
+                  ].attempted
+                ),
+                selectedTriviaQuiz.quiz
+                  .participationMode ?? "STANDARD",
+                selectedTriviaQuiz.quiz.id
+              )
+            ) : (
+              renderTriviaCountdown(
+                "QUIZ",
+                selectedTriviaQuiz.quiz.id,
+                selectedTriviaQuiz.quiz,
+                Boolean(
+                  selectedTriviaQuiz.progress?.isCompleted
+                )
+              )
+            )}
         </div>
 
-        <div className="sf-trivia-quiz-heading">
+        <div className="sf-trivia-active-heading">
           <h2>{selectedTriviaQuiz.quiz.title}</h2>
           {selectedTriviaQuiz.quiz.description && (
             <p>{selectedTriviaQuiz.quiz.description}</p>
@@ -3050,42 +4127,187 @@ async function handleTriviaAnswer(questionId: number) {
         </div>
 
         {quizQuestionIndex >= selectedTriviaQuiz.questions.length ? (
-          <div style={{ marginTop: 20 }}>
-            <h3>
-              {selectedTriviaQuiz.progress?.isCompleted
-                ? "Quiz Complete!"
-                : "Quiz Questions"}
-            </h3>
-            <p>
-              {selectedTriviaQuiz.progress?.isCompleted
-                ? "You have completed every question in this quiz."
-                : "You have reached the end of the available questions."}
-            </p>
-            {selectedTriviaQuiz.progress && (
-              <p>
-                Questions completed:{" "}
-                {selectedTriviaQuiz.progress.completedCount}
-                {" / "}
-                {selectedTriviaQuiz.quiz.questionCount}
-                {participationAuth === "authenticated" && (
+          (() => {
+            const progress = selectedTriviaQuiz.progress;
+
+            const total =
+              progress?.totalQuestions ??
+              selectedTriviaQuiz.quiz.questionCount;
+
+            const correct =
+              progress?.correctAnswers ?? 0;
+
+            const incorrect =
+              progress?.incorrectAnswers ?? 0;
+
+            const timedOut =
+              progress?.timedOutCount ?? 0;
+
+            const percentage =
+              total > 0
+                ? Math.round((correct / total) * 100)
+                : 0;
+
+            const completed =
+              participationAuth === "authenticated" &&
+              Boolean(progress?.isCompleted);
+
+            const hasScore =
+              completed &&
+              typeof progress?.correctAnswers === "number" &&
+              typeof progress?.incorrectAnswers === "number";
+
+            const headline =
+              percentage === 100
+                ? "Perfect Score, Champion!"
+                : percentage >= 80
+                  ? "Well Done, Champion!"
+                  : percentage >= 50
+                    ? "Great Effort, Fan!"
+                    : "Keep Going, Champion!";
+
+            return (
+              <div className="sf-trivia-final-score">
+                <div
+                  className="sf-trivia-final-trophy"
+                  aria-hidden="true"
+                >
+                  {completed ? "🏆" : "🏁"}
+                </div>
+
+                <h2>
+                  {hasScore
+                    ? headline
+                    : completed
+                      ? "Quiz Complete!"
+                      : "Quiz Questions"}
+                </h2>
+
+                <p className="sf-trivia-final-description">
+                  {completed
+                    ? "You've completed the challenge."
+                    : "You have reached the end of the available questions."}
+                </p>
+
+                {hasScore && (
                   <>
-                    {" · "}
-                    Points earned:{" "}
-                    {formatPoints(selectedTriviaQuiz.progress.earnedPoints)}
+                    <div
+                      className="sf-trivia-score-ring"
+                      style={{
+                        background: `conic-gradient(
+                          #91d981 ${percentage}%,
+                          #354153 0
+                        )`,
+                      }}
+                      role="img"
+                      aria-label={`${percentage}% score`}
+                    >
+                      <div className="sf-trivia-score-ring-inner">
+                        <strong>{correct}/{total}</strong>
+                        <span>{percentage}% SCORE</span>
+                      </div>
+                    </div>
+
+                    <div className="sf-trivia-final-stats">
+                      <div className="is-correct">
+                        <strong>{correct}</strong>
+                        <span>Correct</span>
+                      </div>
+
+                      <div className="is-incorrect">
+                        <strong>{incorrect}</strong>
+                        <span>Incorrect</span>
+                      </div>
+
+                      <div className="is-timeout">
+                        <strong>{timedOut}</strong>
+                        <span>Timed out</span>
+                      </div>
+                    </div>
                   </>
                 )}
-              </p>
-            )}
-          </div>
+
+                {completed && progress && (
+                  <div className="sf-trivia-final-reward">
+                    <span>Fan Points earned</span>
+                    <strong>
+                      +{formatPoints(progress.earnedPoints)}
+                      {" Fan Points"}
+                    </strong>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="sf-trivia-submit-button"
+                  disabled={
+                    selectedTriviaQuizLoading ||
+                    triviaSubmittingId !== null ||
+                    startingTriviaKey !== null
+                  }
+                  onClick={() => {
+                    setSelectedTriviaQuiz(null);
+                    setQuizQuestionIndex(0);
+                    setMessage("");
+                    setError("");
+                    void loadTriviaQuizzes();
+                  }}
+                >
+                  Back to Trivia Arena
+                </button>
+              </div>
+            );
+          })()
         ) : (
           (() => {
             const question =
               selectedTriviaQuiz.questions[quizQuestionIndex];
 
+            const individualMode =
+              participationAuth === "authenticated" &&
+              selectedTriviaQuiz.quiz.timingMode ===
+                "INDIVIDUAL_QUESTION";
+
+            const activityKey =
+              getTriviaActivityKey(
+                question.id,
+                selectedTriviaQuiz
+              );
+
+            const answerKey = getTriviaQuestionKey(
+              question.id,
+              selectedTriviaQuiz.quiz.participationMode ??
+                "STANDARD",
+              selectedTriviaQuiz.quiz.id
+            );
+
+            const questionStatus =
+              getTriviaActivity(
+                activityKey,
+                question
+              ).sessionStatus;
+
+            const questionExpired =
+              individualMode &&
+              !question.attempted &&
+              !triviaResults[answerKey] &&
+              (
+                question.timedOut ||
+                questionStatus === "EXPIRED"
+              );
+
+            const awaitingActivation =
+              individualMode &&
+              !questionExpired &&
+              !question.attempted &&
+              question.contentRevealed === false;
+
             return (
               <div className="sf-trivia-quiz-question">
 
-                {question.imageUrl && (
+                {question.imageUrl &&
+                  !questionExpired &&
+                  !awaitingActivation && (
                   <img
                     src={question.imageUrl}
                     alt=""
@@ -3100,7 +4322,9 @@ async function handleTriviaAnswer(questionId: number) {
                   />
                 )}
 
-                {question.imageUrl && (
+                {question.imageUrl &&
+                  !questionExpired &&
+                  !awaitingActivation && (
                   <TriviaImageCredit
                     attribution={question.imageAttribution}
                   />
@@ -3114,22 +4338,34 @@ async function handleTriviaAnswer(questionId: number) {
 
                   {participationAuth === "authenticated" &&
                     selectedTriviaQuiz.quiz.maxPoints !== null &&
-                    question.pointsReward !== null && (
+                    (
+                      selectedTriviaQuiz.quiz.rewardMode ===
+                        "PROPORTIONAL" ||
+                      question.pointsReward !== null
+                    ) && (
                     <div className="sf-trivia-reward-chip">
-                      ★ {selectedTriviaQuiz.quiz.rewardMode === "PROPORTIONAL"
-                        ? `Up to ${formatPoints(selectedTriviaQuiz.quiz.maxPoints)} Fan Points / quiz`
-                        : `${formatPoints(question.pointsReward)} Fan Points`}
+                      {selectedTriviaQuiz.quiz.rewardMode === "PROPORTIONAL"
+                        ? `${formatPoints(selectedTriviaQuiz.quiz.maxPoints)} Points`
+                        : `${formatPoints(question.pointsReward ?? 0)} Points`}
                     </div>
                   )}
                 </div>
 
-                <h3>{question.question}</h3>
+                <h3>
+                  {!questionExpired &&
+                    !awaitingActivation
+                    ? question.question
+                    : ""}
+                </h3>
 
                 <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
-                  {question.options.map((option) => (
+                  {(!questionExpired && !awaitingActivation
+                    ? question.options
+                    : []
+                  ).map((option) => (
                     <label
                       className={`sf-trivia-answer-option ${
-                        triviaAnswers[question.id] === option.value
+                        triviaAnswers[answerKey] === option.value
                           ? "is-selected"
                           : ""
                       }`}
@@ -3147,20 +4383,18 @@ async function handleTriviaAnswer(questionId: number) {
                         type="radio"
                         name={`quiz-${question.id}`}
                         checked={
-                          triviaAnswers[question.id] === option.value
+                          triviaAnswers[answerKey] === option.value
                         }
                         disabled={
                           question.attempted ||
-                          Boolean(triviaResults[question.id]) ||
+                          Boolean(triviaResults[answerKey]) ||
                           triviaSubmittingId !== null ||
-                          isTriviaSubmissionBlocked(
-                            `QUIZ:${selectedTriviaQuiz.quiz.id}`
-                          )
+                          isTriviaSubmissionBlocked(activityKey)
                         }
                         onChange={() =>
                           setTriviaAnswers((current) => ({
                             ...current,
-                            [question.id]: option.value,
+                            [answerKey]: option.value,
                           }))
                         }
                       />
@@ -3172,46 +4406,44 @@ async function handleTriviaAnswer(questionId: number) {
                   ))}
                 </div>
 
-                {triviaResults[question.id] ? (
+                {triviaResults[answerKey] ? (
                   <div
                     role="status"
-                    style={{
-                      marginTop: 16,
-                      padding: 16,
-                      borderRadius: 12,
-                      background: triviaResults[question.id].isCorrect
-                        ? "#ecfdf5"
-                        : "#fef2f2",
-                      border: "1px solid #e5e7eb",
-                    }}
+                    className={`sf-trivia-feedback ${
+                      triviaResults[answerKey].isCorrect
+                        ? "is-correct"
+                        : "is-incorrect"
+                    }`}
                   >
                     <strong>
-                      {triviaResults[question.id].isCorrect
-                        ? "Correct answer!"
-                        : "Incorrect answer"}
+                      {triviaResults[answerKey].isCorrect
+                        ? "Spot on, Champion!"
+                        : "Incorrect — keep going!"}
                     </strong>
 
-                    <p style={{ marginTop: 10 }}>
-                      Correct answer:{" "}
-                      <strong>
-                        {triviaResults[question.id].correctOption}.
-                        {" "}
-                        {triviaResults[question.id].correctAnswer}
-                      </strong>
-                    </p>
+                    {!triviaResults[answerKey].isCorrect && (
+                      <p className="sf-trivia-correct-answer">
+                        Correct answer:{" "}
+                        <strong>
+                          {triviaResults[answerKey].feedbackAvailable === false
+                          ? "Original answer details unavailable"
+                          : triviaResults[answerKey].correctAnswer}
+                        </strong>
+                      </p>
+                    )}
 
                     <p>
-                      {triviaResults[question.id]
+                      {triviaResults[answerKey]
                         .quizRewardSummary ? (
                         <>
                           Quiz Fan Points earned:{" "}
                           {formatPoints(
-                            triviaResults[question.id]
+                            triviaResults[answerKey]
                               .quizRewardSummary!.earnedReward
                           )}{" "}
                           /{" "}
                           {formatPoints(
-                            triviaResults[question.id]
+                            triviaResults[answerKey]
                               .quizRewardSummary!.maximumReward
                           )}
                         </>
@@ -3219,18 +4451,48 @@ async function handleTriviaAnswer(questionId: number) {
                         <>
                           Points earned:{" "}
                           {formatPoints(
-                            triviaResults[question.id].pointsAwarded
+                            triviaResults[answerKey].pointsAwarded
                           )}
                         </>
                       )}
                     </p>
 
-                    {triviaResults[question.id].explanation && (
+                    {triviaResults[answerKey].explanation && (
                       <p style={{ marginTop: 10 }}>
-                        {triviaResults[question.id].explanation}
+                        {triviaResults[answerKey].explanation}
                       </p>
                     )}
                   </div>
+                ) : questionExpired ? (
+                  <div
+                    role="status"
+                    className="sf-trivia-feedback is-incorrect"
+                  >
+                    <strong>Time is up!</strong>
+                    <p>
+                      Keep going, Champion!
+                      Your next question will open automatically.
+                    </p>
+                  </div>
+                ) : awaitingActivation ? (
+                  <button
+                    type="button"
+                    className="sf-trivia-submit-button"
+                    disabled={
+                      selectedTriviaQuizLoading ||
+                      startingTriviaKey !== null ||
+                      triviaSubmittingId !== null
+                    }
+                    onClick={() =>
+                      void continueIndividualQuiz(
+                        selectedTriviaQuiz.quiz.id
+                      )
+                    }
+                  >
+                    {selectedTriviaQuizLoading
+                      ? "Opening question..."
+                      : "Next"}
+                  </button>
                 ) : question.attempted ? (
                   <p style={{ marginTop: 16 }}>
                     You have already answered this question.
@@ -3239,52 +4501,58 @@ async function handleTriviaAnswer(questionId: number) {
                   <button
                     type="button" className="sf-trivia-submit-button"
                     disabled={
-                      !triviaAnswers[question.id] ||
+                      !triviaAnswers[answerKey] ||
                       triviaSubmittingId !== null ||
-                      isTriviaSubmissionBlocked(
-                        `QUIZ:${selectedTriviaQuiz.quiz.id}`
-                      )
+                      isTriviaSubmissionBlocked(activityKey)
                     }
                     onClick={() =>
-                      void handleTriviaAnswer(question.id)
+                      void handleTriviaAnswer(question.id, selectedTriviaQuiz)
                     }
                     style={{ marginTop: 16 }}
                   >
-                    {triviaSubmittingId === question.id
+                    {triviaSubmittingId === answerKey
                       ? "Submitting..."
                       : "Submit Answer"}
                   </button>
                 )}
 
                 {(question.attempted ||
-                  triviaResults[question.id]) && (
-                  <button
-                    type="button"
-                    style={{ marginTop: 16 }}
-                    onClick={() => {
-                      const nextIndex =
-                        selectedTriviaQuiz.questions.findIndex(
-                          (item, index) =>
-                            index > quizQuestionIndex &&
-                            !item.attempted
-                        );
-
-                      const firstUnansweredIndex =
-                        selectedTriviaQuiz.questions.findIndex(
-                          (item) => !item.attempted
-                        );
-
-                      setQuizQuestionIndex(
-                        nextIndex >= 0
-                          ? nextIndex
-                          : firstUnansweredIndex >= 0
-                            ? firstUnansweredIndex
-                            : selectedTriviaQuiz.questions.length
-                      );
+                  triviaResults[answerKey] ||
+                  questionExpired) && (
+                  <div
+                    role="status"
+                    style={{
+                      marginTop: 16,
+                      textAlign: "center",
+                      fontSize: 13,
+                      fontWeight: 600,
                     }}
                   >
-                    Next Question
-                  </button>
+                    {selectedTriviaQuizLoading
+                      ? null
+                      : autoAdvanceReady &&
+                        !quizReviewFinished
+                        ? null
+                        : (
+                          <button
+                            type="button"
+                            className="sf-trivia-submit-button"
+                            disabled={
+                              selectedTriviaQuizLoading ||
+                              startingTriviaKey !== null ||
+                              triviaSubmittingId !== null
+                            }
+                            onClick={() =>
+                              void openTriviaQuiz(
+                                selectedTriviaQuiz.quiz.id,
+                                true
+                              )
+                            }
+                          >
+                            Continue Challenge
+                          </button>
+                        )}
+                  </div>
                 )}
               </div>
             );
@@ -3293,7 +4561,7 @@ async function handleTriviaAnswer(questionId: number) {
       </section>
     )}
 
-    {triviaLoading ? (
+    {selectedTriviaQuiz ? null : triviaLoading ? (
       <div
         style={{
           display: "flex",
@@ -3304,29 +4572,71 @@ async function handleTriviaAnswer(questionId: number) {
         <Loader2 size={24} className="animate-spin" />
       </div>
     ) : triviaData?.questions.length ? (
-      triviaData.questions.map((question, index) => (
+      triviaData.questions.map((question) => (
         <div
-          className="question-block sf-trivia-compact-card"
-        key={question.id}
+          className={`question-block sf-trivia-compact-card${
+            (
+              participationAuth === "guest"
+                ? !guestTriviaReveals[question.id]
+                : question.contentRevealed === false
+            ) && !triviaResults[getTriviaQuestionKey(question.id)]
+              ? " sf-trivia-tappable-card"
+              : ""
+          }`}
+          key={question.id}
           style={{ marginTop: "20px" }}
+          onClick={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(
+                "button, a, input, label, select, textarea"
+              )
+            ) {
+              return;
+            }
+
+            const action =
+              event.currentTarget.querySelector<HTMLButtonElement>(
+                ".sf-trivia-reveal-card"
+              );
+
+            if (action && !action.disabled) {
+              action.click();
+            }
+          }}
         >
           <div className="sf-trivia-card-header">
             <span className="question-label">
-              SPORTY TRIVIA
+              SINGLE QUESTION
             </span>
 
             {renderTriviaCountdown(
               "QUESTION",
               question.id,
               question,
-              Boolean(triviaResults[question.id])
+              Boolean(triviaResults[getTriviaQuestionKey(question.id)])
             )}
           </div>
 
-          {question.imageUrl && (
+          {question.imageUrl &&
+            (
+              Boolean(triviaResults[getTriviaQuestionKey(question.id)]) ||
+              (
+                participationAuth === "guest"
+                  ? Boolean(guestTriviaReveals[question.id])
+                  : participationAuth === "authenticated" &&
+                    question.contentRevealed !== false &&
+                    ["ACTIVE", "UNTIMED"].includes(
+                      getTriviaActivity(
+                        `QUESTION:${question.id}`,
+                        question
+                      ).sessionStatus ?? ""
+                    )
+              )
+            ) && (
             <img
               src={question.imageUrl}
-              alt={`Image for trivia question: ${question.question}`}
+              alt="Sports Trivia challenge"
               loading="lazy"
               style={{
                 display: "block",
@@ -3340,7 +4650,22 @@ async function handleTriviaAnswer(questionId: number) {
             />
           )}
 
-          {question.imageUrl && (
+          {question.imageUrl &&
+            (
+              Boolean(triviaResults[getTriviaQuestionKey(question.id)]) ||
+              (
+                participationAuth === "guest"
+                  ? Boolean(guestTriviaReveals[question.id])
+                  : participationAuth === "authenticated" &&
+                    question.contentRevealed !== false &&
+                    ["ACTIVE", "UNTIMED"].includes(
+                      getTriviaActivity(
+                        `QUESTION:${question.id}`,
+                        question
+                      ).sessionStatus ?? ""
+                    )
+              )
+            ) && (
             <TriviaImageCredit
               attribution={question.imageAttribution}
             />
@@ -3348,18 +4673,85 @@ async function handleTriviaAnswer(questionId: number) {
 
           <div className="sf-trivia-question-meta">
             <span className="question-label">
-              QUESTION {index + 1} OF{" "}
-              {triviaData.questions.length}
+              QUICK TRIVIA
             </span>
 
             {participationAuth === "authenticated" &&
               question.pointsReward !== null && (
               <div className="sf-trivia-reward-chip">
-                ★ {formatPoints(question.pointsReward)} Fan Points
+                ★ {formatPoints(question.pointsReward)} Points
               </div>
             )}
           </div>
 
+          {(
+            participationAuth === "guest"
+              ? !guestTriviaReveals[question.id]
+              : participationAuth !== "authenticated" ||
+                question.contentRevealed === false ||
+                !["ACTIVE", "UNTIMED"].includes(
+                  getTriviaActivity(
+                    `QUESTION:${question.id}`,
+                    question
+                  ).sessionStatus ?? ""
+                )
+          ) && !triviaResults[getTriviaQuestionKey(question.id)] ? (
+            <button
+              type="button"
+              className="sf-trivia-reveal-card"
+              disabled={
+                startingTriviaKey !== null ||
+                triviaSubmittingId !== null ||
+                selectedTriviaQuizLoading ||
+                (
+                  participationAuth !== "authenticated" &&
+                  participationAuth !== "guest"
+                ) ||
+                ["EXPIRED", "COMPLETED", "CLOSED"].includes(
+                  getTriviaActivity(
+                    `QUESTION:${question.id}`,
+                    question
+                  ).sessionStatus ?? ""
+                )
+              }
+              onClick={() =>
+                void revealSingleTrivia(question.id)
+              }
+            >
+              <strong>
+                {question.previewTitle || "Quick Sports Trivia"}
+              </strong>
+
+              <span>
+                1 question
+                {question.durationSeconds
+                  ? ` · ${question.durationSeconds} seconds`
+                  : ""}
+              </span>
+
+              <span className="sf-trivia-reveal-action">
+                {startingTriviaKey === `QUESTION:${question.id}`
+                  ? "Opening..."
+                  : getTriviaActivity(
+                      `QUESTION:${question.id}`,
+                      question
+                    ).sessionStatus === "EXPIRED"
+                    ? "Time's Up"
+                    : getTriviaActivity(
+                        `QUESTION:${question.id}`,
+                        question
+                      ).sessionStatus === "COMPLETED"
+                      ? "Completed"
+                      : getTriviaActivity(
+                          `QUESTION:${question.id}`,
+                          question
+                        ).sessionStatus === "CLOSED"
+                        ? "Closed"
+                        : "Tap to Reveal Question"}
+              </span>
+            </button>
+          ) : (
+          <>
           <h2>{question.question}</h2>
 
           <div
@@ -3372,7 +4764,7 @@ async function handleTriviaAnswer(questionId: number) {
             {question.options.map((option) => (
               <label
                       className={`sf-trivia-answer-option ${
-                        triviaAnswers[question.id] === option.value
+                        triviaAnswers[getTriviaQuestionKey(question.id)] === option.value
                           ? "is-selected"
                           : ""
                       }`}
@@ -3384,7 +4776,7 @@ async function handleTriviaAnswer(questionId: number) {
                   padding: "12px 14px",
                   border: "1px solid #e5e7eb",
                   borderRadius: "10px",
-                  cursor: triviaSubmittingId === question.id
+                  cursor: triviaSubmittingId === getTriviaQuestionKey(question.id)
                     ? "not-allowed"
                     : "pointer",
                 }}
@@ -3394,12 +4786,12 @@ async function handleTriviaAnswer(questionId: number) {
                   name={`trivia-${question.id}`}
                   value={option.value}
                   checked={
-                    triviaAnswers[question.id] ===
+                    triviaAnswers[getTriviaQuestionKey(question.id)] ===
                     option.value
                   }
                   disabled={
                     triviaSubmittingId !== null ||
-                    Boolean(triviaResults[question.id]) ||
+                    Boolean(triviaResults[getTriviaQuestionKey(question.id)]) ||
                     isTriviaSubmissionBlocked(
                       `QUESTION:${question.id}`
                     )
@@ -3407,7 +4799,7 @@ async function handleTriviaAnswer(questionId: number) {
                   onChange={() =>
                     setTriviaAnswers((current) => ({
                       ...current,
-                      [question.id]: option.value,
+                      [getTriviaQuestionKey(question.id)]: option.value,
                     }))
                   }
                 />
@@ -3420,49 +4812,50 @@ async function handleTriviaAnswer(questionId: number) {
             ))}
           </div>
 
-          {triviaResults[question.id] ? (
+          {triviaResults[getTriviaQuestionKey(question.id)] ? (
             <div
               role="status"
-              style={{
-                marginTop: 16,
-                padding: 16,
-                borderRadius: 12,
-                background: triviaResults[question.id].isCorrect
-                  ? "#ecfdf5"
-                  : "#fef2f2",
-                border: `1px solid ${
-                  triviaResults[question.id].isCorrect
-                    ? "#86efac"
-                    : "#fca5a5"
-                }`,
-                color: "#172033",
-              }}
+              className={`sf-trivia-feedback ${
+                triviaResults[getTriviaQuestionKey(question.id)].isCorrect
+                  ? "is-correct"
+                  : "is-incorrect"
+              }`}
             >
               <strong>
-                {triviaResults[question.id].isCorrect
+                {triviaResults[getTriviaQuestionKey(question.id)].isCorrect
                   ? `Correct! +${formatPoints(
-                      triviaResults[question.id].pointsAwarded
+                      triviaResults[getTriviaQuestionKey(question.id)].pointsAwarded
                     )} Fan Points`
-                  : "Incorrect answer. +0 Fan Points"}
+                  : "Incorrect — keep going!"}
               </strong>
 
-              <p style={{ marginTop: 10 }}>
-                Correct answer:{" "}
-                <strong>
-                  {triviaResults[question.id].correctOption}.{" "}
-                  {triviaResults[question.id].correctAnswer}
-                </strong>
-              </p>
+              {!triviaResults[getTriviaQuestionKey(question.id)].isCorrect && (
+                <p className="sf-trivia-correct-answer">
+                  Correct answer:{" "}
+                  <strong>
+                    {triviaResults[getTriviaQuestionKey(question.id)].feedbackAvailable === false
+                          ? "Original answer details unavailable"
+                          : triviaResults[getTriviaQuestionKey(question.id)].correctAnswer}
+                  </strong>
+                </p>
+              )}
+
+              {triviaResults[getTriviaQuestionKey(question.id)].explanation && (
+                <p className="sf-trivia-explanation">
+                  {triviaResults[getTriviaQuestionKey(question.id)].explanation}
+                </p>
+              )}
 
               <button
                 type="button"
+                className="sf-trivia-submit-button"
                 style={{ marginTop: 12 }}
                 onClick={() => {
                   const next = {
                     ...triviaResultsRef.current,
                   };
 
-                  delete next[question.id];
+                  delete next[getTriviaQuestionKey(question.id)];
 
                   triviaResultsRef.current = next;
                   setTriviaResults(next);
@@ -3488,7 +4881,7 @@ async function handleTriviaAnswer(questionId: number) {
             <button
               type="button" className="sf-trivia-submit-button"
               disabled={
-                !triviaAnswers[question.id] ||
+                !triviaAnswers[getTriviaQuestionKey(question.id)] ||
                 triviaSubmittingId !== null ||
                 isTriviaSubmissionBlocked(
                   `QUESTION:${question.id}`
@@ -3499,10 +4892,12 @@ async function handleTriviaAnswer(questionId: number) {
               }
               style={{ marginTop: "16px" }}
             >
-              {triviaSubmittingId === question.id
+              {triviaSubmittingId === getTriviaQuestionKey(question.id)
                 ? "Submitting..."
                 : "Submit Answer"}
             </button>
+          )}
+          </>
           )}
         </div>
       ))
@@ -3575,72 +4970,69 @@ async function handleTriviaAnswer(questionId: number) {
               borderRadius: 16,
               background: "#ffffff",
               color: "#062f49",
+              position: "relative",
               boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
             }}
           >
+            <button
+              type="button"
+              aria-label="Close participation dialog"
+              onClick={() => setParticipationPrompt(null)}
+              style={{
+                position: "absolute",
+                top: 10,
+                right: 10,
+                width: 36,
+                height: 36,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "none",
+                borderRadius: 8,
+                background: "transparent",
+                color: "#062f49",
+                fontSize: 28,
+                lineHeight: 1,
+                cursor: "pointer",
+              }}
+            >
+              ×
+            </button>
+
             <h2
               id="participation-auth-title"
-              style={{ marginBottom: 12 }}
+              style={{
+                marginBottom: 12,
+                paddingTop: 10,
+                paddingRight: 28,
+              }}
             >
-              Join SportyFanz to Submit
+              Join the Action!
             </h2>
 
             <p style={{ lineHeight: 1.6, marginBottom: 22 }}>
               {participationPrompt === "prediction"
-                ? "Sign in or create an account to submit your prediction."
-                : "Sign in or create an account to submit your Trivia answer."}
+                ? "Join SportyFanz to submit your prediction."
+                : "Join SportyFanz to submit your Trivia answer."}
             </p>
 
-            <div
+            <Link
+              href="/onboarding"
               style={{
-                display: "flex",
-                gap: 12,
-                flexWrap: "wrap",
+                display: "block",
+                width: "100%",
+                boxSizing: "border-box",
+                padding: "12px 20px",
+                borderRadius: 8,
+                background: "#062f49",
+                color: "#ffffff",
+                textDecoration: "none",
+                textAlign: "center",
+                fontWeight: 600,
               }}
             >
-              <Link
-                href="/login"
-                style={{
-                  padding: "12px 20px",
-                  borderRadius: 8,
-                  background: "#062f49",
-                  color: "#ffffff",
-                  textDecoration: "none",
-                  fontWeight: 600,
-                }}
-              >
-                Sign In
-              </Link>
-
-              <Link
-                href="/register"
-                style={{
-                  padding: "12px 20px",
-                  borderRadius: 8,
-                  background: "#7ccf72",
-                  color: "#062f49",
-                  textDecoration: "none",
-                  fontWeight: 600,
-                }}
-              >
-                Create Account
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => setParticipationPrompt(null)}
-                style={{
-                  padding: "12px 16px",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 8,
-                  background: "#ffffff",
-                  color: "#062f49",
-                  cursor: "pointer",
-                }}
-              >
-                Close
-              </button>
-            </div>
+              Join
+            </Link>
           </div>
         </div>
       )}

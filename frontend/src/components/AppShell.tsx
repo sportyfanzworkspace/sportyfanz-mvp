@@ -1,5 +1,6 @@
 "use client";
 
+import SessionInactivityController from "./SessionInactivityController";
 import { apiFetch } from "@/lib/api";
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -110,58 +111,11 @@ export default function SportyFanzShell({
   };
  }, [pathname]);
 
-    useEffect(() => {
-    const INACTIVITY_LIMIT = 10 * 60 * 1000;
-    let timeout: ReturnType<typeof setTimeout>;
 
-    if (!isAuthenticated) return;
-
-    const logoutForInactivity = async () => {
-      try {
-        await apiFetch("/api/auth/logout", {
-          method: "POST",
-        });
-      } finally {
-        window.location.replace("/?reason=timeout");
-      }
-    };
-
-    const resetTimer = () => {
-      clearTimeout(timeout);
-      timeout = setTimeout(
-        () => void logoutForInactivity(),
-        INACTIVITY_LIMIT
-      );
-    };
-
-    const activityEvents = [
-      "mousedown",
-      "mousemove",
-      "keydown",
-      "scroll",
-      "touchstart",
-      "click",
-    ] as const;
-
-    activityEvents.forEach((event) => {
-      window.addEventListener(event, resetTimer, {
-        passive: true,
-      });
-    });
-
-    resetTimer();
-
-    return () => {
-      clearTimeout(timeout);
-
-      activityEvents.forEach((event) => {
-        window.removeEventListener(event, resetTimer);
-      });
-    };
-  }, [isAuthenticated]);
 
   return (
     <main className="sf-app">
+      <SessionInactivityController kind="fan" enabled={isAuthenticated} />
       {/* MOBILE SIDEBAR BACKDROP */}
       {mobileMenuOpen && (
         <button

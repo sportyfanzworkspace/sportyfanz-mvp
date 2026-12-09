@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import {
+  assertStandardQuizParticipation,
+} from "@/lib/trivia/standard-participation-guard";
+
+import {
   isTriviaQuizFullyAvailable,
 } from "@/lib/trivia/quiz-availability";
 import { getCurrentUserId } from "@/lib/auth";
@@ -198,6 +202,14 @@ async function handleSession(
         throw new Error("TRIVIA_NOT_FOUND");
       }
 
+      if (target.kind === "QUIZ") {
+        await assertStandardQuizParticipation(
+          tx,
+          userId,
+          target.id
+        );
+      }
+
       const quizQuestions = target.kind === "QUIZ"
         ? await tx.orm.public.TriviaQuestion
             .where({ quizId: target.id })
@@ -260,6 +272,18 @@ async function handleSession(
         now,
         alreadyCompleted
       );
+
+      // New quizzes use individual question sessions.
+      // Existing shared sessions retain their original deadlines.
+      if (
+        start &&
+        target.kind === "QUIZ" &&
+        !session
+      ) {
+        throw new Error(
+          "TRIVIA_INDIVIDUAL_SESSION_REQUIRED"
+        );
+      }
 
       // Never replace, extend or restart an existing session.
       if (
@@ -327,7 +351,11 @@ async function handleSession(
       string,
       { message: string; status: number }
     > = {
-      USER_NOT_ACTIVE: {
+      PERSONALISED_TRIVIA_REQUIRED: {
+          message: "Continue with your personalised Trivia quiz.",
+          status: 409,
+        },
+        USER_NOT_ACTIVE: {
         message: "Your account is not active.",
         status: 403,
       },
@@ -343,6 +371,10 @@ async function handleSession(
         message: "This Trivia activity is not available.",
         status: 409,
       },
+      TRIVIA_INDIVIDUAL_SESSION_REQUIRED: {
+        message: "Start your next individual quiz question.",
+        status: 409,
+      },
       INVALID_TRIVIA_DURATION: {
         message: "This Trivia activity has an invalid time limit.",
         status: 409,
@@ -356,6 +388,9 @@ async function handleSession(
     if (known) {
       return json({
         error: known.message,
+        code: error instanceof Error
+          ? error.message
+          : undefined,
       }, known.status);
     }
 

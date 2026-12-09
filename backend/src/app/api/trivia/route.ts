@@ -131,31 +131,54 @@ export async function GET() {
       totalPoints: profile?.totalPoints ?? null,
       serverNow: new Date(responseTime).toISOString(),
       roundSize: unansweredQuestions.length,
-      questions: unansweredQuestions.map((question) => ({
+      questions: unansweredQuestions.map((question) => {
+        const timing = buildTriviaSessionResponse(
+          question,
+          sessionsByQuestion.get(question.id) ?? null,
+          responseTime,
+          Boolean(userId)
+        );
+
+        // Registered fans may only receive question
+        // content while their activity accepts answers.
+        // Public guest browsing remains available.
+        const contentRevealed =
+          !userId ||
+          timing.sessionStatus === "ACTIVE" ||
+          timing.sessionStatus === "UNTIMED";
+
+        return {
         id: question.id,
-        question: question.question,
-        options: [
-          { value: "A", label: question.optionA },
-          { value: "B", label: question.optionB },
-          { value: "C", label: question.optionC },
-          { value: "D", label: question.optionD },
-        ],
+        activityType: "SINGLE",
+        questionCount: 1,
+        previewTitle: "Quick Sports Trivia",
+        contentRevealed,
+        question: contentRevealed
+          ? question.question
+          : "",
+        options: contentRevealed
+          ? [
+              { value: "A", label: question.optionA },
+              { value: "B", label: question.optionB },
+              { value: "C", label: question.optionC },
+              { value: "D", label: question.optionD },
+            ]
+          : [],
         pointsReward: userId
           ? question.pointsReward
           : null,
         quizId: question.quizId,
         questionOrder: question.questionOrder,
-        imageUrl: question.imageUrl,
-        imageAttribution:
-          imageCredits.get(question.id) ?? null,
+        imageUrl: contentRevealed
+          ? question.imageUrl
+          : null,
+        imageAttribution: contentRevealed
+          ? imageCredits.get(question.id) ?? null
+          : null,
         attempted: false,
-        ...buildTriviaSessionResponse(
-          question,
-          sessionsByQuestion.get(question.id) ?? null,
-          responseTime,
-          Boolean(userId)
-        ),
-      })),
+        ...timing,
+        };
+      }),
       attemptedCount: attempts.length,
     }, {
       headers: {

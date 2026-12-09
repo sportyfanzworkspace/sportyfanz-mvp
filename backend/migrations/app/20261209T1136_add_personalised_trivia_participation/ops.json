@@ -1,0 +1,254 @@
+[
+  {
+    "id": "column.public.trivia_quiz_assignment_questions.answeredAt",
+    "label": "Add column \"answeredAt\" to \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "answeredAt",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"answeredAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "answeredAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"answeredAt\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD COLUMN \"answeredAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"answeredAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "answeredAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.trivia_quiz_assignment_questions.expiresAt",
+    "label": "Add column \"expiresAt\" to \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "expiresAt",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"expiresAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "expiresAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"expiresAt\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD COLUMN \"expiresAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"expiresAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "expiresAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.trivia_quiz_assignment_questions.isCorrect",
+    "label": "Add column \"isCorrect\" to \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "isCorrect",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"isCorrect\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "isCorrect"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"isCorrect\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD COLUMN \"isCorrect\" bool"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"isCorrect\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "isCorrect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.trivia_quiz_assignment_questions.pointsAwarded",
+    "label": "Add column \"pointsAwarded\" to \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pointsAwarded",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pointsAwarded\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "pointsAwarded"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pointsAwarded\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD COLUMN \"pointsAwarded\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pointsAwarded\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "pointsAwarded"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.trivia_quiz_assignment_questions.selectedOption",
+    "label": "Add column \"selectedOption\" to \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "selectedOption",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"selectedOption\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "selectedOption"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"selectedOption\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD COLUMN \"selectedOption\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"selectedOption\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "selectedOption"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.trivia_quiz_assignment_questions.startedAt",
+    "label": "Add column \"startedAt\" to \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "startedAt",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"startedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "startedAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"startedAt\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD COLUMN \"startedAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"startedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "trivia_quiz_assignment_questions",
+          "startedAt"
+        ]
+      }
+    ]
+  }
+]

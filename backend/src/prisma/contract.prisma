@@ -199,6 +199,7 @@ enum PredictionStatus {
 // USER & FAN KINGDOM
 // ============================================================
 model User {
+  triviaQuizAssignments TriviaQuizAssignment[]
   id                      Int                        @id @default(autoincrement())
   email                   String                     @unique
   username                String?                    @unique
@@ -258,6 +259,8 @@ model User {
 
   @@index([status])
   @@index([createdAt])
+  authenticationSessions AuthenticationSession[]
+
   @@map("users")
 }
 
@@ -1161,6 +1164,7 @@ enum TriviaStatus {
 }
 
 model TriviaQuiz {
+  fanAssignments TriviaQuizAssignment[]
   automationPublication TriviaAutomationPublication?
 
   id          Int               @id @default(autoincrement())
@@ -1184,6 +1188,8 @@ model TriviaQuiz {
 }
 
 model TriviaQuestion {
+  personalisedAssignments TriviaQuizAssignmentQuestion[]
+  bankEntry TriviaQuestionBank?
   automationVerification TriviaQuestionVerification?
   automationPublication TriviaAutomationPublication?
 
@@ -1279,6 +1285,8 @@ model AdminUser {
   lastLoginAt        TimestamptzString?
   createdAt          TimestamptzString          @default(now())
   updatedAt          temporal.updatedAtString()
+
+  authenticationSessions AuthenticationSession[]
 
   @@map("admin_users")
 }
@@ -2297,4 +2305,140 @@ model PollAutomationWorkerLease {
 
   @@index([lockExpiresAt])
   @@map("poll_automation_worker_leases")
+}
+
+model AuthenticationSession {
+  id             String              @id
+
+  userId         Int?
+  adminUserId    Int?
+
+  user           User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adminUser      AdminUser?          @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  createdAt      TimestamptzString   @default(now())
+  lastActivityAt TimestamptzString
+  idleExpiresAt  TimestamptzString
+  expiresAt      TimestamptzString
+  revokedAt      TimestamptzString?
+
+  @@index([userId])
+  @@index([adminUserId])
+  @@index([idleExpiresAt])
+  @@index([expiresAt])
+
+  @@map("authentication_sessions")
+
+  @@check(expression: "(\"userId\" IS NOT NULL AND \"adminUserId\" IS NULL) OR (\"userId\" IS NULL AND \"adminUserId\" IS NOT NULL)", name: "auth_session_owner_check")
+  @@check(expression: "\"lastActivityAt\" >= \"createdAt\"", name: "auth_session_activity_check")
+  @@check(expression: "\"expiresAt\" > \"createdAt\" AND \"idleExpiresAt\" > \"lastActivityAt\" AND \"idleExpiresAt\" <= \"expiresAt\" AND \"idleExpiresAt\" <= \"lastActivityAt\" + INTERVAL '10 minutes' AND \"expiresAt\" <= \"createdAt\" + INTERVAL '168 hours'", name: "auth_session_expiry_check")
+  @@check(expression: "\"revokedAt\" IS NULL OR \"revokedAt\" >= \"createdAt\"", name: "auth_session_revocation_check")
+}
+
+
+// Reusable verified Trivia question eligibility.
+model TriviaQuestionBank {
+  id Int @id @default(autoincrement())
+
+  questionId Int @unique
+  question TriviaQuestion @relation(fields: [questionId], references: [id])
+
+  fingerprint String @unique
+
+  sport String
+  difficulty String
+  topic String
+
+  isActive Boolean @default(true)
+
+  verifiedAt TimestamptzString
+  reusableUntil TimestamptzString
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  assignments TriviaQuizAssignmentQuestion[]
+
+  @@index([isActive, reusableUntil])
+  @@index([sport, difficulty])
+  @@map("trivia_question_bank")
+
+  @@check(expression: "\"reusableUntil\" > \"verifiedAt\"", name: "trivia_bank_freshness_check")
+}
+
+// One persistent personalised assignment per fan and quiz.
+model TriviaQuizAssignment {
+  id Int @id @default(autoincrement())
+
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  quizId Int
+  quiz TriviaQuiz @relation(fields: [quizId], references: [id])
+
+  questionCount Int
+  maximumReward Int
+  questionDurationSeconds Int @default(30)
+
+  createdAt TimestamptzString @default(now())
+
+  questions TriviaQuizAssignmentQuestion[]
+
+  @@unique([userId, quizId])
+  @@index([quizId])
+  @@map("trivia_quiz_assignments")
+
+  @@check(expression: "\"questionCount\" BETWEEN 2 AND 20", name: "trivia_assignment_count_check")
+  @@check(expression: "\"maximumReward\" BETWEEN 0 AND 100", name: "trivia_assignment_reward_check")
+  @@check(expression: "\"questionDurationSeconds\" = 30", name: "trivia_assignment_timer_check")
+}
+
+// Immutable question selection and answer ordering.
+model TriviaQuizAssignmentQuestion {
+  id Int @id @default(autoincrement())
+
+  assignmentId Int
+  assignment TriviaQuizAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  bankQuestionId Int
+  bankQuestion TriviaQuestionBank @relation(fields: [bankQuestionId], references: [id])
+
+  questionId Int
+  question TriviaQuestion @relation(fields: [questionId], references: [id])
+
+  position Int
+
+  questionText String
+  optionA String
+  optionB String
+  optionC String
+  optionD String
+  correctOption String
+
+  explanation String?
+  imageUrl String?
+
+  createdAt TimestamptzString @default(now())
+
+
+  startedAt       TimestamptzString?
+  expiresAt       TimestamptzString?
+  answeredAt      TimestamptzString?
+  selectedOption  String?
+  isCorrect       Boolean?
+  pointsAwarded   Int @default(0)
+
+  @@unique([assignmentId, position])
+  @@unique([assignmentId, bankQuestionId])
+  @@unique([assignmentId, questionId])
+  @@index([bankQuestionId])
+  @@index([questionId])
+  @@map("trivia_quiz_assignment_questions")
+
+  @@check(expression: "\"position\" BETWEEN 1 AND 20", name: "trivia_assigned_position_check")
+  @@check(expression: "\"correctOption\" IN ('A', 'B', 'C', 'D')", name: "trivia_assigned_option_check")
+  @@check(expression: "( \"startedAt\" IS NULL AND \"expiresAt\" IS NULL ) OR ( \"startedAt\" IS NOT NULL AND \"expiresAt\" IS NOT NULL AND \"expiresAt\" > \"startedAt\" AND \"expiresAt\" <= \"startedAt\" + INTERVAL '30 seconds' )", name: "trivia_assigned_countdown_check")
+  @@check(expression: "( \"answeredAt\" IS NULL AND \"selectedOption\" IS NULL AND \"isCorrect\" IS NULL AND \"pointsAwarded\" = 0 ) OR ( \"answeredAt\" IS NOT NULL AND \"startedAt\" IS NOT NULL AND \"expiresAt\" IS NOT NULL AND \"selectedOption\" IS NOT NULL AND \"selectedOption\" IN ('A', 'B', 'C', 'D') AND \"isCorrect\" IS NOT NULL AND \"answeredAt\" >= \"startedAt\" AND \"answeredAt\" < \"expiresAt\" )", name: "trivia_assigned_answer_state_check")
+  @@check(expression: "\"answeredAt\" IS NULL OR \"isCorrect\" = (\"selectedOption\" = \"correctOption\")", name: "trivia_assigned_correctness_check")
+  @@check(expression: "\"pointsAwarded\" BETWEEN 0 AND 100 AND ( \"pointsAwarded\" = 0 OR \"isCorrect\" IS TRUE )", name: "trivia_assigned_reward_check")
 }

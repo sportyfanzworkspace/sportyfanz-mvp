@@ -3,6 +3,14 @@ import {
   getTriviaImageAttributions,
 } from "@/lib/trivia/ai/image-attribution-service";
 import { db } from "@/lib/prisma";
+
+import {
+  ensurePersonalisedTriviaAssignment,
+} from "@/lib/trivia/personalised-assignment-service";
+
+import {
+  personalisedParticipation,
+} from "@/lib/trivia/personalised-participation-service";
 import {
   getAIQuizRewards,
 } from "@/lib/trivia/ai/quiz-reward-service";
@@ -11,6 +19,13 @@ import {
 } from "@/lib/trivia/quiz-availability";
 import { getCurrentUserId } from "@/lib/auth";
 import { buildTriviaSessionResponse } from "@/lib/trivia/session-response";
+import {
+  getQuizQuestionProgression,
+} from "@/lib/trivia/quiz-question-progression";
+import {
+  getQuizQuestionDurationSeconds,
+  getQuizMaximumAnsweringSeconds,
+} from "@/lib/trivia/question-timing-policy";
 
 type RouteContext = {
   params: Promise<{ quizId: string }>;
@@ -26,7 +41,8 @@ export async function GET(
 
     if (
       !Number.isSafeInteger(quizId) ||
-      quizId <= 0
+      quizId <= 0 ||
+      quizId > 2147483647
     ) {
       return NextResponse.json(
         { error: "Invalid quiz ID." },
@@ -65,6 +81,300 @@ export async function GET(
         return NextResponse.json(
           { error: "Your account is not active." },
           { status: 403 }
+        );
+      }
+    }
+
+    if (userId) {
+      const assignmentResult =
+        await ensurePersonalisedTriviaAssignment(
+          userId,
+          quizId
+        );
+
+      if (
+        assignmentResult.mode === "INSUFFICIENT_BANK"
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: "INSUFFICIENT_FRESH_TRIVIA_QUESTIONS",
+            error:
+              "Fresh Trivia questions are temporarily unavailable. Please try again later.",
+          },
+          {
+            status: 503,
+            headers: {
+              "Cache-Control": "private, no-store",
+            },
+          }
+        );
+      }
+
+      if (
+        assignmentResult.mode === "PERSONALISED"
+      ) {
+        const result =
+          await personalisedParticipation({
+            userId,
+            quizId,
+            action: "READ",
+          });
+
+        if (!("questions" in result)) {
+          throw new Error(
+            "INVALID_PERSONALISED_READ_RESPONSE"
+          );
+        }
+
+        if (!result.available) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: "TRIVIA_ACTIVITY_CLOSED",
+              error: "This Trivia quiz has closed.",
+            },
+            {
+              status: 404,
+              headers: {
+                "Cache-Control": "private, no-store",
+              },
+            }
+          );
+        }
+
+        const assignedQuestions =
+          await db.orm.public.TriviaQuizAssignmentQuestion
+            .where({
+              assignmentId: result.assignmentId,
+            })
+            .all();
+
+        const sourceByAssignedId = new Map(
+          assignedQuestions.map(item => [
+            item.id,
+            item.questionId,
+          ])
+        );
+
+        const [imageCredits, coverCredits] =
+          await Promise.all([
+            getTriviaImageAttributions(
+              result.questions.flatMap(item => {
+                const sourceId =
+                  sourceByAssignedId.get(item.id);
+
+                return item.revealed &&
+                  item.imageUrl &&
+                  sourceId !== undefined
+                  ? [{
+                      id: sourceId,
+                      imageUrl: item.imageUrl,
+                    }]
+                  : [];
+              }),
+              "QUESTION"
+            ),
+            getTriviaImageAttributions(
+              [{
+                id: quiz.id,
+                imageUrl: quiz.coverImageUrl,
+              }],
+              "QUIZ_COVER"
+            ),
+          ]);
+
+        const responseTime = Date.now();
+
+        if (
+          quiz.endsAt &&
+          Date.parse(quiz.endsAt) <= responseTime
+        ) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: "TRIVIA_ACTIVITY_CLOSED",
+              error: "This Trivia quiz has closed.",
+            },
+            {
+              status: 404,
+              headers: {
+                "Cache-Control": "private, no-store",
+              },
+            }
+          );
+        }
+
+        const progressByQuestion = new Map(
+          result.progress.questions.map(item => [
+            item.questionId,
+            item,
+          ])
+        );
+
+        return NextResponse.json(
+          {
+            success: true,
+            viewerUserId: userId,
+            participationMode: "PERSONALISED",
+            serverNow:
+              new Date(responseTime).toISOString(),
+
+            quiz: {
+              ...buildTriviaSessionResponse(
+                quiz,
+                null,
+                responseTime,
+                true,
+                result.progress.isCompleted
+              ),
+
+              participationMode: "PERSONALISED",
+              timingMode: "INDIVIDUAL_QUESTION",
+
+              id: quiz.id,
+              title: quiz.title,
+              description: quiz.description,
+              coverImageUrl: quiz.coverImageUrl,
+              coverImageAttribution:
+                coverCredits.get(quiz.id) ?? null,
+
+              startsAt: quiz.startsAt,
+              endsAt: quiz.endsAt,
+
+              questionCount:
+                result.progress.totalQuestions,
+
+              rewardMode: "PROPORTIONAL",
+              maxPoints: result.maximumReward,
+
+              questionDurationSeconds:
+                result.questionDurationSeconds,
+
+              maximumAnsweringSeconds:
+                result.progress.totalQuestions *
+                result.questionDurationSeconds,
+            },
+
+            progress: {
+              ...result.progress,
+              completedCount:
+                result.progress.resolvedCount,
+            },
+
+            questions: result.questions.map(item => {
+              const progress =
+                progressByQuestion.get(item.id);
+
+              const sourceId =
+                sourceByAssignedId.get(item.id);
+
+              const session =
+                item.startedAt && item.expiresAt
+                  ? {
+                      id: item.id,
+                      questionId: item.id,
+                      quizId: null,
+                      durationSeconds:
+                        result.questionDurationSeconds,
+                      startedAt: item.startedAt,
+                      expiresAt: item.expiresAt,
+                      completedAt: item.answeredAt,
+                    }
+                  : null;
+
+              const timing =
+                buildTriviaSessionResponse(
+                  {
+                    ...quiz,
+                    durationSeconds:
+                      result.questionDurationSeconds,
+                  },
+                  session,
+                  responseTime,
+                  true,
+                  item.attempted
+                );
+
+              const contentRevealed =
+                item.revealed &&
+                (
+                  item.attempted ||
+                  timing.sessionStatus === "ACTIVE"
+                );
+
+              const timedOut =
+                !item.attempted &&
+                item.expiresAt !== null &&
+                Date.parse(item.expiresAt) <=
+                  responseTime;
+
+              return {
+                ...timing,
+
+                participationMode: "PERSONALISED",
+                id: item.id,
+                questionOrder: item.questionOrder,
+
+                contentRevealed,
+                resolved:
+                  item.attempted || timedOut,
+                timedOut,
+
+                isNextQuestion:
+                  !timedOut &&
+                  result.progress.nextQuestionId ===
+                    item.id,
+
+                question: contentRevealed
+                  ? item.question ?? ""
+                  : "",
+
+                imageUrl: contentRevealed
+                  ? item.imageUrl
+                  : null,
+
+                imageAttribution:
+                  contentRevealed &&
+                  sourceId !== undefined
+                    ? imageCredits.get(sourceId) ?? null
+                    : null,
+
+                options: contentRevealed
+                  ? [
+                      {
+                        value: "A",
+                        label: item.optionA ?? "",
+                      },
+                      {
+                        value: "B",
+                        label: item.optionB ?? "",
+                      },
+                      {
+                        value: "C",
+                        label: item.optionC ?? "",
+                      },
+                      {
+                        value: "D",
+                        label: item.optionD ?? "",
+                      },
+                    ]
+                  : [],
+
+                pointsReward: null,
+                attempted: item.attempted,
+
+                earnedPoints: item.attempted
+                  ? item.pointsAwarded
+                  : null,
+              };
+            }),
+          },
+          {
+            headers: {
+              "Cache-Control": "private, no-store",
+            },
+          }
         );
       }
     }
@@ -129,6 +439,25 @@ export async function GET(
           .first()
       : null;
 
+    const individualQuestionMode =
+      Boolean(userId) && !session;
+
+    const individualSessions =
+      userId && individualQuestionMode
+        ? (
+            await db.orm.public.TriviaSession
+              .where({
+                userId,
+                quizId: null,
+              })
+              .all()
+          ).filter(
+            (item) =>
+              item.questionId !== null &&
+              quizQuestionIds.has(item.questionId)
+          )
+        : [];
+
     const aiRewards = await getAIQuizRewards(
       [quizId]
     );
@@ -143,15 +472,6 @@ export async function GET(
         "INVALID_AI_TRIVIA_QUESTION_COUNT"
       );
     }
-
-    const responseTime = Date.now();
-
-    const completedCount = quizAttempts.length;
-
-    const earnedPoints = quizAttempts.reduce(
-      (sum, attempt) => sum + attempt.pointsAwarded,
-      0
-    );
 
     const [imageCredits, coverCredits] =
       await Promise.all([
@@ -168,6 +488,69 @@ export async function GET(
         ),
       ]);
 
+    const responseTime = Date.now();
+
+    if (
+      (quiz.endsAt &&
+        Date.parse(quiz.endsAt) <= responseTime) ||
+      !isTriviaQuizFullyAvailable(
+        availableQuestions,
+        responseTime
+      )
+    ) {
+      return NextResponse.json(
+        {
+          error: "This Trivia quiz is not currently available.",
+        },
+        {
+          status: 404,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
+
+    const progression = individualQuestionMode
+      ? getQuizQuestionProgression(
+          availableQuestions,
+          quizAttempts,
+          individualSessions,
+          responseTime
+        )
+      : null;
+
+    const individualSessionsByQuestion = new Map(
+      individualSessions.map(
+        (item) => [item.questionId, item]
+      )
+    );
+
+    const progressionByQuestion = new Map(
+      (progression?.questions ?? []).map(
+        (item) => [item.questionId, item]
+      )
+    );
+
+    const completedCount =
+      progression?.resolvedCount ??
+      quizAttempts.length;
+
+    const earnedPoints =
+      progression?.earnedPoints ??
+      quizAttempts.reduce(
+        (sum, attempt) =>
+          sum + attempt.pointsAwarded,
+        0
+      );
+
+    const isCompleted =
+      progression?.isCompleted ??
+      (
+        availableQuestions.length > 0 &&
+        completedCount === availableQuestions.length
+      );
+
     return NextResponse.json({
       success: true,
       viewerUserId: userId ?? null,
@@ -178,9 +561,19 @@ export async function GET(
           session ?? null,
           responseTime,
           Boolean(userId),
-          availableQuestions.length > 0 &&
-            completedCount === availableQuestions.length
+          isCompleted
         ),
+        timingMode: session
+          ? "LEGACY_SHARED"
+          : "INDIVIDUAL_QUESTION",
+        questionDurationSeconds: session
+          ? null
+          : getQuizQuestionDurationSeconds(),
+        maximumAnsweringSeconds: session
+          ? session.durationSeconds
+          : getQuizMaximumAnsweringSeconds(
+              availableQuestions.length
+            ),
         id: quiz.id,
         title: quiz.title,
         description: quiz.description,
@@ -208,30 +601,102 @@ export async function GET(
         ? {
             completedCount,
             earnedPoints,
-            isCompleted:
-              availableQuestions.length > 0 &&
-              completedCount === availableQuestions.length,
+            isCompleted,
+            answeredCount:
+              progression?.answeredCount ??
+              quizAttempts.length,
+            correctAnswers:
+              progression?.correctAnswers ??
+              quizAttempts.filter(
+                (attempt) => attempt.isCorrect
+              ).length,
+            incorrectAnswers:
+              progression?.incorrectAnswers ??
+              quizAttempts.filter(
+                (attempt) => !attempt.isCorrect
+              ).length,
+            timedOutCount:
+              progression?.timedOutCount ?? 0,
+            resolvedCount: completedCount,
+            totalQuestions:
+              availableQuestions.length,
+            nextQuestionId:
+              progression?.nextQuestionId ?? null,
+            nextQuestionPosition:
+              progression?.nextQuestionPosition ?? null,
           }
         : null,
       questions: availableQuestions.map((question) => {
         const attempt = attemptsByQuestion.get(question.id);
 
+        const questionProgress =
+          progressionByQuestion.get(question.id);
+
+        const individualSession =
+          individualSessionsByQuestion.get(question.id) ??
+          null;
+
+        const individualTiming =
+          individualQuestionMode
+            ? buildTriviaSessionResponse(
+                {
+                  ...question,
+                  durationSeconds:
+                    getQuizQuestionDurationSeconds(),
+                  endsAt: question.endsAt,
+                },
+                individualSession,
+                responseTime,
+                Boolean(userId),
+                Boolean(attempt)
+              )
+            : {};
+
+        const contentRevealed =
+          !individualQuestionMode ||
+          Boolean(attempt) ||
+          (
+            progression?.nextQuestionId === question.id &&
+            individualSession !== null &&
+            individualSession.completedAt === null &&
+            Date.parse(individualSession.startedAt) <=
+              responseTime &&
+            Date.parse(individualSession.expiresAt) >
+              responseTime
+          );
+
         return {
+          ...individualTiming,
+          contentRevealed,
+          resolved:
+            questionProgress?.resolved ??
+            Boolean(attempt),
+          timedOut:
+            questionProgress?.timedOut ?? false,
+          isNextQuestion:
+            progression?.nextQuestionId === question.id,
           id: question.id,
           questionOrder: question.questionOrder,
-          question: question.question,
-          imageUrl: question.imageUrl,
-          imageAttribution:
-            imageCredits.get(question.id) ?? null,
+          question: contentRevealed
+            ? question.question
+            : "",
+          imageUrl: contentRevealed
+            ? question.imageUrl
+            : null,
+          imageAttribution: contentRevealed
+            ? imageCredits.get(question.id) ?? null
+            : null,
           pointsReward: userId
             ? question.pointsReward
             : null,
-          options: [
-            { value: "A", label: question.optionA },
-            { value: "B", label: question.optionB },
-            { value: "C", label: question.optionC },
-            { value: "D", label: question.optionD },
-          ],
+          options: contentRevealed
+            ? [
+                { value: "A", label: question.optionA },
+                { value: "B", label: question.optionB },
+                { value: "C", label: question.optionC },
+                { value: "D", label: question.optionD },
+              ]
+            : [],
           attempted: Boolean(attempt),
           earnedPoints: attempt
             ? attempt.pointsAwarded

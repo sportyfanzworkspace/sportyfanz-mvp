@@ -1,6 +1,11 @@
 import "server-only";
 
 import {
+  registerVerifiedTriviaBankQuestion,
+} from "./question-bank-service";
+
+
+import {
   getDiscoveryPool,
 } from "@/lib/discovery/sync/database";
 
@@ -449,6 +454,11 @@ export async function publishGeneratedTrivia(
         insertedId,
         verification.verifiedAt,
       ]);
+
+      await registerVerifiedTriviaBankQuestion(
+        client,
+        insertedId
+      );
     }
 
     const publication =

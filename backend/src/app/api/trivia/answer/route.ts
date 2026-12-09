@@ -1,5 +1,14 @@
+import { getQuizPublicationDeadline } from "@/lib/trivia/quiz-publication-deadline";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
+
+import {
+  personalisedParticipation,
+} from "@/lib/trivia/personalised-participation-service";
+import {
+  assertStandardQuizParticipation,
+} from "@/lib/trivia/standard-participation-guard";
+
 import {
   calculateTriviaQuizReward,
 } from "@/lib/trivia/ai/reward-calculator";
@@ -13,8 +22,414 @@ import {
   type TriviaActivityTiming,
 } from "@/lib/trivia/session-timing";
 
+import {
+  getQuizQuestionDurationSeconds,
+} from "@/lib/trivia/question-timing-policy";
+import {
+  getQuizQuestionProgression,
+} from "@/lib/trivia/quiz-question-progression";
+
+function isValidTriviaId(
+  value: unknown
+): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= 2147483647
+  );
+}
+
+async function respondToPersonalisedAnswer(
+  userId: number,
+  quizId: number,
+  questionId: number,
+  action: "ANSWER" | "RECOVER",
+  selectedOption?: string
+) {
+  const respond = (
+    body: Record<string, unknown>,
+    status = 200
+  ) =>
+    NextResponse.json(body, {
+      status,
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    });
+
+  try {
+    const result = await personalisedParticipation({
+      userId,
+      quizId,
+      questionId,
+      action,
+      selectedOption,
+    });
+
+    if (!("isCorrect" in result)) {
+      throw new Error(
+        "INVALID_PERSONALISED_ANSWER_RESPONSE"
+      );
+    }
+
+    const profile = await db.orm.public.FanProfile
+      .where({ userId })
+      .first();
+
+    if (!profile) {
+      throw new Error("PROFILE_NOT_FOUND");
+    }
+
+    return respond({
+      ...result,
+
+      success: true,
+      viewerUserId: userId,
+      participationMode: "PERSONALISED",
+      recovered: action === "RECOVER",
+      feedbackAvailable: true,
+
+      message: result.isCorrect
+        ? `Correct answer! You earned ${result.pointsAwarded} Fan Points.`
+        : "Not quite! No points were awarded.",
+
+      balance: profile.currentPoints,
+      totalPoints: profile.totalPoints,
+
+      questionId,
+      attemptId: questionId,
+
+      individualQuizQuestion: true,
+      sessionCompleted: true,
+      sessionStatus: "COMPLETED",
+      sessionExpiresAt: null,
+      serverNow: new Date().toISOString(),
+    });
+
+  } catch (error) {
+    const code =
+      error instanceof Error
+        ? error.message
+        : "TRIVIA_ANSWER_FAILED";
+
+    const errors: Record<
+      string,
+      { message: string; status: number }
+    > = {
+      USER_NOT_ACTIVE: {
+        message: "Your account is not active.",
+        status: 403,
+      },
+      PROFILE_NOT_FOUND: {
+        message: "Fan profile not found.",
+        status: 404,
+      },
+      QUIZ_NOT_AVAILABLE: {
+        message: "Trivia quiz unavailable.",
+        status: 404,
+      },
+      QUESTION_NOT_AVAILABLE: {
+        message: "Trivia question unavailable.",
+        status: 404,
+      },
+      INVALID_TRIVIA_TARGET: {
+        message: "Invalid Trivia question.",
+        status: 400,
+      },
+      INVALID_TRIVIA_OPTION: {
+        message: "Select a valid answer.",
+        status: 400,
+      },
+      TRIVIA_ANSWER_NOT_FOUND: {
+        message: "No recorded answer was found.",
+        status: 404,
+      },
+      ALREADY_ATTEMPTED: {
+        message: "You have already answered this question.",
+        status: 409,
+      },
+      TRIVIA_ACTIVITY_CLOSED: {
+        message: "This Trivia quiz has closed.",
+        status: 409,
+      },
+      TRIVIA_SESSION_REQUIRED: {
+        message: "Start the question before answering.",
+        status: 409,
+      },
+      TRIVIA_SESSION_EXPIRED: {
+        message: "Your answering time has expired.",
+        status: 409,
+      },
+      TRIVIA_QUESTION_OUT_OF_SEQUENCE: {
+        message: "Continue with the next available question.",
+        status: 409,
+      },
+      TRIVIA_SESSION_CHANGED: {
+        message: "Your Trivia session has changed.",
+        status: 409,
+      },
+    };
+
+    const mapped = errors[code];
+
+    if (mapped) {
+      return respond({
+        success: false,
+        code,
+        error: mapped.message,
+      }, mapped.status);
+    }
+
+    console.error(
+      "Personalised Trivia answer failed:",
+      error
+    );
+
+    return respond({
+      success: false,
+      code: "TRIVIA_ANSWER_FAILED",
+      error:
+        "Unable to process your Trivia answer.",
+    }, 500);
+  }
+}
+
 const VALID_OPTIONS = ["A", "B", "C", "D"] as const;
 type TriviaOption = (typeof VALID_OPTIONS)[number];
+
+/*
+ * Recover a previously recorded Trivia answer.
+ *
+ * This endpoint is read-only. It must never create attempts,
+ * award points, modify balances or extend Trivia sessions.
+ */
+export async function GET(request: Request) {
+  const respond = (
+    body: Record<string, unknown>,
+    status = 200
+  ) =>
+    NextResponse.json(body, {
+      status,
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    });
+
+  try {
+    const userId = await getCurrentUserId();
+
+    if (!userId) {
+      return respond({
+        error: "Please log in to recover your Trivia answer.",
+        code: "AUTH_REQUIRED",
+      }, 401);
+    }
+
+    const expectedViewer =
+      request.headers.get("X-Trivia-Viewer");
+
+    if (
+      expectedViewer !== null &&
+      expectedViewer !== String(userId)
+    ) {
+      return respond({
+        error: "Your signed-in account has changed.",
+        code: "TRIVIA_IDENTITY_CHANGED",
+      }, 409);
+    }
+
+    const params =
+      new URL(request.url).searchParams;
+
+    const participationMode =
+      params.get("participationMode") ?? "STANDARD";
+
+    if (
+      participationMode !== "STANDARD" &&
+      participationMode !== "PERSONALISED"
+    ) {
+      return respond({
+        code: "INVALID_PARTICIPATION_MODE",
+        error: "Invalid Trivia participation mode.",
+      }, 400);
+    }
+
+    const rawQuestionId =
+      params.get("questionId");
+
+    const questionId = Number(rawQuestionId);
+
+    if (
+      !rawQuestionId ||
+      !/^[0-9]+$/.test(rawQuestionId) ||
+      !Number.isSafeInteger(questionId) ||
+      questionId <= 0 ||
+      questionId > 2147483647
+    ) {
+      return respond({
+        error: "Invalid Trivia question.",
+        code: "INVALID_QUESTION_ID",
+      }, 400);
+    }
+
+    if (participationMode === "PERSONALISED") {
+      const rawQuizId = params.get("quizId");
+      const quizId = Number(rawQuizId);
+
+      if (
+        !rawQuizId ||
+        !/^[0-9]+$/.test(rawQuizId) ||
+        !isValidTriviaId(quizId)
+      ) {
+        return respond({
+          code: "INVALID_QUIZ_ID",
+          error: "Invalid Trivia quiz.",
+        }, 400);
+      }
+
+      return respondToPersonalisedAnswer(
+        userId,
+        quizId,
+        questionId,
+        "RECOVER"
+      );
+    }
+
+    const user = await db.orm.public.User
+      .where({ id: userId })
+      .first();
+
+    if (!user || user.status !== "ACTIVE") {
+      return respond({
+        error: "Your account is not active.",
+        code: "USER_NOT_ACTIVE",
+      }, 403);
+    }
+
+    // Never reveal answer information unless this fan
+    // has an existing recorded attempt.
+    const attempt = await db.orm.public.TriviaAttempt
+      .where({ questionId, userId })
+      .first();
+
+    if (!attempt) {
+      return respond({
+        error: "No recorded answer was found.",
+        code: "TRIVIA_ATTEMPT_NOT_FOUND",
+      }, 404);
+    }
+
+    // Recovery remains available if the activity has
+    // subsequently closed or its countdown has expired.
+    const question = await db.orm.public.TriviaQuestion
+      .where({ id: questionId })
+      .first();
+
+    if (!question) {
+      return respond({
+        error: "The recorded question is unavailable.",
+        code: "TRIVIA_QUESTION_NOT_FOUND",
+      }, 404);
+    }
+
+    const profile = await db.orm.public.FanProfile
+      .where({ userId })
+      .first();
+
+    if (!profile) {
+      return respond({
+        error: "Fan profile not found.",
+        code: "PROFILE_NOT_FOUND",
+      }, 404);
+    }
+
+    const legacySession =
+      question.quizId !== null
+        ? await db.orm.public.TriviaSession
+            .where({
+              userId,
+              questionId: null,
+              quizId: question.quizId,
+            })
+            .first()
+        : null;
+
+    const individualQuizQuestion =
+      question.quizId !== null && !legacySession;
+
+    const session =
+      legacySession ??
+      await db.orm.public.TriviaSession
+        .where({
+          userId,
+          questionId,
+          quizId: null,
+        })
+        .first();
+
+    const correctAnswers: Record<string, string> = {
+      A: question.optionA,
+      B: question.optionB,
+      C: question.optionC,
+      D: question.optionD,
+    };
+
+    // Recorded correctness and awarded points are authoritative.
+    // Suppress current answer details if they contradict the
+    // original recorded correctness.
+    const feedbackConsistent =
+      (
+        question.correctOption === attempt.selectedOption
+      ) === attempt.isCorrect;
+
+    const sessionCompleted =
+      question.quizId === null ||
+      individualQuizQuestion ||
+      Boolean(session?.completedAt);
+
+    return respond({
+      success: true,
+      recovered: true,
+      viewerUserId: userId,
+      message: attempt.isCorrect
+        ? `Correct answer! You earned ${attempt.pointsAwarded} Fan Points.`
+        : "Not quite! No points were awarded.",
+      isCorrect: attempt.isCorrect,
+      selectedOption: attempt.selectedOption,
+      correctOption: feedbackConsistent
+        ? question.correctOption
+        : "",
+      correctAnswer: feedbackConsistent
+        ? correctAnswers[question.correctOption] ?? ""
+        : "",
+      explanation: feedbackConsistent
+        ? question.explanation
+        : null,
+      feedbackAvailable: feedbackConsistent,
+      pointsAwarded: attempt.pointsAwarded,
+      quizRewardSummary: null,
+      balance: profile.currentPoints,
+      totalPoints: profile.totalPoints,
+      questionId: attempt.questionId,
+      attemptId: attempt.id,
+      sessionCompleted,
+      individualQuizQuestion,
+      sessionStatus: sessionCompleted
+        ? "COMPLETED"
+        : undefined,
+      sessionExpiresAt: session?.expiresAt ?? null,
+      serverNow: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Trivia answer recovery failed:", error);
+
+    return respond({
+      error: "Unable to recover your recorded Trivia answer.",
+      code: "TRIVIA_RECOVERY_FAILED",
+    }, 500);
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -88,6 +503,54 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Select a valid answer." },
         { status: 400 }
+      );
+    }
+
+    const participationMode =
+      input.participationMode ?? "STANDARD";
+
+    if (
+      participationMode !== "STANDARD" &&
+      participationMode !== "PERSONALISED"
+    ) {
+      return NextResponse.json(
+        {
+          code: "INVALID_PARTICIPATION_MODE",
+          error: "Invalid Trivia participation mode.",
+        },
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
+
+    if (participationMode === "PERSONALISED") {
+      const quizId = input.quizId;
+
+      if (!isValidTriviaId(quizId)) {
+        return NextResponse.json(
+          {
+            code: "INVALID_QUIZ_ID",
+            error: "Invalid Trivia quiz.",
+          },
+          {
+            status: 400,
+            headers: {
+              "Cache-Control": "private, no-store",
+            },
+          }
+        );
+      }
+
+      return respondToPersonalisedAnswer(
+        userId,
+        quizId,
+        questionId,
+        "ANSWER",
+        selectedOption
       );
     }
 
@@ -173,6 +636,14 @@ export async function POST(request: Request) {
         }
       }
 
+      if (question.quizId !== null) {
+        await assertStandardQuizParticipation(
+          tx,
+          userId,
+          question.quizId
+        );
+      }
+
       let activity: TriviaActivityTiming = question;
 
       // Recheck all deadlines after acquiring the required locks.
@@ -219,8 +690,39 @@ export async function POST(request: Request) {
         throw new Error("ALREADY_ATTEMPTED");
       }
 
+      const legacyQuizSession =
+        question.quizId !== null
+          ? await tx.orm.public.TriviaSession
+              .where({
+                userId,
+                questionId: null,
+                quizId: question.quizId,
+              })
+              .first()
+          : null;
+
+      const individualQuizQuestion =
+        question.quizId !== null &&
+        !legacyQuizSession;
+
+      if (individualQuizQuestion) {
+        const publicationDeadline =
+          getQuizPublicationDeadline(
+            activity.endsAt,
+            question.endsAt
+          );
+
+        activity = {
+          ...question,
+          durationSeconds:
+            getQuizQuestionDurationSeconds(),
+          endsAt: publicationDeadline,
+        };
+      }
+
       const sessionTarget =
-        question.quizId === null
+        question.quizId === null ||
+        individualQuizQuestion
           ? {
               questionId: question.id,
               quizId: null,
@@ -286,6 +788,23 @@ export async function POST(request: Request) {
               .all()
           : [];
 
+      const progressionAttempts =
+        individualQuizQuestion
+          ? await tx.orm.public.TriviaAttempt
+              .where({ userId })
+              .all()
+          : [];
+
+      const progressionSessions =
+        individualQuizQuestion
+          ? await tx.orm.public.TriviaSession
+              .where({
+                userId,
+                quizId: null,
+              })
+              .all()
+          : [];
+
       // Capture acceptance time after all required
       // session and quiz availability reads.
       // Never trust a client-provided timestamp.
@@ -313,6 +832,36 @@ export async function POST(request: Request) {
         )
       ) {
         throw new Error("TRIVIA_ACTIVITY_CLOSED");
+      }
+
+      if (individualQuizQuestion) {
+        if (!currentSession) {
+          throw new Error("TRIVIA_SESSION_REQUIRED");
+        }
+
+        const progression =
+          getQuizQuestionProgression(
+            quizQuestions,
+            progressionAttempts,
+            progressionSessions,
+            acceptedAt
+          );
+
+        const target = progression.questions.find(
+          (item) => item.questionId === question.id
+        );
+
+        if (target?.timedOut) {
+          throw new Error("TRIVIA_SESSION_EXPIRED");
+        }
+
+        if (
+          progression.nextQuestionId !== question.id
+        ) {
+          throw new Error(
+            "TRIVIA_QUESTION_OUT_OF_SEQUENCE"
+          );
+        }
       }
 
       const sessionStatus = getTriviaSessionStatus(
@@ -504,9 +1053,12 @@ export async function POST(request: Request) {
       let sessionCompleted = false;
 
       if (currentSession) {
-        if (question.quizId === null) {
-          // A standalone question is completed once answered,
-          // whether the selected answer is correct or incorrect.
+        if (
+          question.quizId === null ||
+          individualQuizQuestion
+        ) {
+          // Standalone and individually timed quiz
+          // question sessions finish after one answer.
           sessionCompleted = true;
         } else {
           const quizQuestions =
@@ -576,6 +1128,7 @@ export async function POST(request: Request) {
         questionId: question.id,
         attemptId: attempt.id,
         sessionCompleted,
+        individualQuizQuestion,
         sessionStatus: sessionCompleted
           ? "COMPLETED"
           : sessionStatus,
@@ -605,6 +1158,10 @@ export async function POST(request: Request) {
         string,
         { message: string; status: number }
       > = {
+        PERSONALISED_TRIVIA_REQUIRED: {
+          message: "Continue with your personalised Trivia quiz.",
+          status: 409,
+        },
         USER_NOT_ACTIVE: {
           message: "Your account is not active.",
           status: 403,
@@ -631,6 +1188,10 @@ export async function POST(request: Request) {
         },
         TRIVIA_SESSION_REQUIRED: {
           message: "Start this Trivia activity before submitting an answer.",
+          status: 409,
+        },
+        TRIVIA_QUESTION_OUT_OF_SEQUENCE: {
+          message: "Continue with your next available question.",
           status: 409,
         },
         TRIVIA_SESSION_EXPIRED: {

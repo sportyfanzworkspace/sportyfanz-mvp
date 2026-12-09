@@ -77,8 +77,15 @@ export function proxy(request: NextRequest) {
     normalizedPath === "/api/predictions" &&
     unsafeMethod;
 
+  const fanSessionMutation =
+    unsafeMethod &&
+    (
+      normalizedPath === "/api/auth/session" ||
+      normalizedPath === "/api/auth/logout"
+    );
+
   if (
-    (staffMutation || predictionMutation) &&
+    (staffMutation || predictionMutation || fanSessionMutation) &&
     !csrfExemptPaths.has(normalizedPath) &&
     !cronAuthorized
   ) {

@@ -16,6 +16,10 @@
       "model": "AdminUser",
       "namespace": "public"
     },
+    "authentication_sessions": {
+      "model": "AuthenticationSession",
+      "namespace": "public"
+    },
     "challenge_participations": {
       "model": "ChallengeParticipation",
       "namespace": "public"
@@ -240,12 +244,24 @@
       "model": "TriviaGenerationJob",
       "namespace": "public"
     },
+    "trivia_question_bank": {
+      "model": "TriviaQuestionBank",
+      "namespace": "public"
+    },
     "trivia_question_verifications": {
       "model": "TriviaQuestionVerification",
       "namespace": "public"
     },
     "trivia_questions": {
       "model": "TriviaQuestion",
+      "namespace": "public"
+    },
+    "trivia_quiz_assignment_questions": {
+      "model": "TriviaQuizAssignmentQuestion",
+      "namespace": "public"
+    },
+    "trivia_quiz_assignments": {
+      "model": "TriviaQuizAssignment",
       "namespace": "public"
     },
     "trivia_quizzes": {
@@ -1298,7 +1314,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "authenticationSessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "adminUserId"
+                  ]
+                },
+                "to": {
+                  "model": "AuthenticationSession",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "createdAt": {
@@ -1343,6 +1375,130 @@
               },
               "namespaceId": "public",
               "table": "admin_users"
+            }
+          },
+          "AuthenticationSession": {
+            "fields": {
+              "adminUserId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "idleExpiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastActivityAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "adminUser": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "adminUserId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "AdminUser",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "adminUserId": {
+                  "column": "adminUserId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "idleExpiresAt": {
+                  "column": "idleExpiresAt"
+                },
+                "lastActivityAt": {
+                  "column": "lastActivityAt"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "authentication_sessions"
             }
           },
           "Challenge": {
@@ -10842,6 +10998,37 @@
                   "namespace": "public"
                 }
               },
+              "bankEntry": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "questionId"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuestionBank",
+                  "namespace": "public"
+                }
+              },
+              "personalisedAssignments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "questionId"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuizAssignmentQuestion",
+                  "namespace": "public"
+                }
+              },
               "quiz": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -10933,6 +11120,159 @@
               },
               "namespaceId": "public",
               "table": "trivia_questions"
+            }
+          },
+          "TriviaQuestionBank": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "difficulty": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fingerprint": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "questionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "reusableUntil": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "sport": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "topic": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "verifiedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "assignments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "bankQuestionId"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuizAssignmentQuestion",
+                  "namespace": "public"
+                }
+              },
+              "question": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "questionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuestion",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "difficulty": {
+                  "column": "difficulty"
+                },
+                "fingerprint": {
+                  "column": "fingerprint"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "questionId": {
+                  "column": "questionId"
+                },
+                "reusableUntil": {
+                  "column": "reusableUntil"
+                },
+                "sport": {
+                  "column": "sport"
+                },
+                "topic": {
+                  "column": "topic"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "verifiedAt": {
+                  "column": "verifiedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "trivia_question_bank"
             }
           },
           "TriviaQuestionVerification": {
@@ -11235,6 +11575,21 @@
                   "namespace": "public"
                 }
               },
+              "fanAssignments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "quizId"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuizAssignment",
+                  "namespace": "public"
+                }
+              },
               "questions": {
                 "cardinality": "1:N",
                 "on": {
@@ -11301,6 +11656,395 @@
               },
               "namespaceId": "public",
               "table": "trivia_quizzes"
+            }
+          },
+          "TriviaQuizAssignment": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "maximumReward": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "questionCount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "questionDurationSeconds": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "quizId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "questions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "assignmentId"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuizAssignmentQuestion",
+                  "namespace": "public"
+                }
+              },
+              "quiz": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "quizId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuiz",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "maximumReward": {
+                  "column": "maximumReward"
+                },
+                "questionCount": {
+                  "column": "questionCount"
+                },
+                "questionDurationSeconds": {
+                  "column": "questionDurationSeconds"
+                },
+                "quizId": {
+                  "column": "quizId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "trivia_quiz_assignments"
+            }
+          },
+          "TriviaQuizAssignmentQuestion": {
+            "fields": {
+              "answeredAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "assignmentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "bankQuestionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "correctOption": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "explanation": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "imageUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isCorrect": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "optionA": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "optionB": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "optionC": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "optionD": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "pointsAwarded": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "questionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "questionText": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "selectedOption": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "startedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "assignment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "assignmentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuizAssignment",
+                  "namespace": "public"
+                }
+              },
+              "bankQuestion": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "bankQuestionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuestionBank",
+                  "namespace": "public"
+                }
+              },
+              "question": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "questionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuestion",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "answeredAt": {
+                  "column": "answeredAt"
+                },
+                "assignmentId": {
+                  "column": "assignmentId"
+                },
+                "bankQuestionId": {
+                  "column": "bankQuestionId"
+                },
+                "correctOption": {
+                  "column": "correctOption"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "explanation": {
+                  "column": "explanation"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "imageUrl": {
+                  "column": "imageUrl"
+                },
+                "isCorrect": {
+                  "column": "isCorrect"
+                },
+                "optionA": {
+                  "column": "optionA"
+                },
+                "optionB": {
+                  "column": "optionB"
+                },
+                "optionC": {
+                  "column": "optionC"
+                },
+                "optionD": {
+                  "column": "optionD"
+                },
+                "pointsAwarded": {
+                  "column": "pointsAwarded"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "questionId": {
+                  "column": "questionId"
+                },
+                "questionText": {
+                  "column": "questionText"
+                },
+                "selectedOption": {
+                  "column": "selectedOption"
+                },
+                "startedAt": {
+                  "column": "startedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "trivia_quiz_assignment_questions"
             }
           },
           "TriviaSession": {
@@ -11613,6 +12357,21 @@
                   "namespace": "public"
                 }
               },
+              "authenticationSessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "AuthenticationSession",
+                  "namespace": "public"
+                }
+              },
               "challengeParticipations": {
                 "cardinality": "1:N",
                 "on": {
@@ -11911,6 +12670,21 @@
                 },
                 "to": {
                   "model": "TriviaAttempt",
+                  "namespace": "public"
+                }
+              },
+              "triviaQuizAssignments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "TriviaQuizAssignment",
                   "namespace": "public"
                 }
               },
@@ -12655,6 +13429,152 @@
                   ]
                 }
               ]
+            },
+            "authentication_sessions": {
+              "checks": [
+                {
+                  "expression": "\"lastActivityAt\" >= \"createdAt\"",
+                  "name": "auth_session_activity_check_aec2e696",
+                  "prefix": "auth_session_activity_check"
+                },
+                {
+                  "expression": "\"expiresAt\" > \"createdAt\" AND \"idleExpiresAt\" > \"lastActivityAt\" AND \"idleExpiresAt\" <= \"expiresAt\" AND \"idleExpiresAt\" <= \"lastActivityAt\" + INTERVAL '10 minutes' AND \"expiresAt\" <= \"createdAt\" + INTERVAL '168 hours'",
+                  "name": "auth_session_expiry_check_176d427b",
+                  "prefix": "auth_session_expiry_check"
+                },
+                {
+                  "expression": "(\"userId\" IS NOT NULL AND \"adminUserId\" IS NULL) OR (\"userId\" IS NULL AND \"adminUserId\" IS NOT NULL)",
+                  "name": "auth_session_owner_check_affd42be",
+                  "prefix": "auth_session_owner_check"
+                },
+                {
+                  "expression": "\"revokedAt\" IS NULL OR \"revokedAt\" >= \"createdAt\"",
+                  "name": "auth_session_revocation_check_2a5746b4",
+                  "prefix": "auth_session_revocation_check"
+                }
+              ],
+              "columns": {
+                "adminUserId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "idleExpiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "lastActivityAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "authentication_sessions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "adminUserId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "authentication_sessions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "admin_users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "adminUserId"
+                  ],
+                  "name": "authentication_sessions_adminUserId_idx_0ce093a3",
+                  "prefix": "authentication_sessions_adminUserId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "expiresAt"
+                  ],
+                  "name": "authentication_sessions_expiresAt_idx_6b6b8c10",
+                  "prefix": "authentication_sessions_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "idleExpiresAt"
+                  ],
+                  "name": "authentication_sessions_idleExpiresAt_idx_b6e96886",
+                  "prefix": "authentication_sessions_idleExpiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "authentication_sessions_userId_idx_a489d58a",
+                  "prefix": "authentication_sessions_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "challenge_participations": {
               "checks": [
@@ -20857,6 +21777,139 @@
                 }
               ]
             },
+            "trivia_question_bank": {
+              "checks": [
+                {
+                  "expression": "\"reusableUntil\" > \"verifiedAt\"",
+                  "name": "trivia_bank_freshness_check_3c1d76c7",
+                  "prefix": "trivia_bank_freshness_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "difficulty": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "fingerprint": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "questionId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "reusableUntil": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "sport": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "topic": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "verifiedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "questionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_question_bank"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_questions"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "isActive",
+                    "reusableUntil"
+                  ],
+                  "name": "trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd",
+                  "prefix": "trivia_question_bank_isActive_reusableUntil_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "sport",
+                    "difficulty"
+                  ],
+                  "name": "trivia_question_bank_sport_difficulty_idx_ea349a8b",
+                  "prefix": "trivia_question_bank_sport_difficulty_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "questionId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "fingerprint"
+                  ]
+                }
+              ]
+            },
             "trivia_question_verifications": {
               "checks": [
                 {
@@ -21235,6 +22288,390 @@
                 ]
               },
               "uniques": []
+            },
+            "trivia_quiz_assignment_questions": {
+              "checks": [
+                {
+                  "expression": "( \"answeredAt\" IS NULL AND \"selectedOption\" IS NULL AND \"isCorrect\" IS NULL AND \"pointsAwarded\" = 0 ) OR ( \"answeredAt\" IS NOT NULL AND \"startedAt\" IS NOT NULL AND \"expiresAt\" IS NOT NULL AND \"selectedOption\" IS NOT NULL AND \"selectedOption\" IN ('A', 'B', 'C', 'D') AND \"isCorrect\" IS NOT NULL AND \"answeredAt\" >= \"startedAt\" AND \"answeredAt\" < \"expiresAt\" )",
+                  "name": "trivia_assigned_answer_state_check_e4c60a21",
+                  "prefix": "trivia_assigned_answer_state_check"
+                },
+                {
+                  "expression": "\"answeredAt\" IS NULL OR \"isCorrect\" = (\"selectedOption\" = \"correctOption\")",
+                  "name": "trivia_assigned_correctness_check_b38cd2dd",
+                  "prefix": "trivia_assigned_correctness_check"
+                },
+                {
+                  "expression": "( \"startedAt\" IS NULL AND \"expiresAt\" IS NULL ) OR ( \"startedAt\" IS NOT NULL AND \"expiresAt\" IS NOT NULL AND \"expiresAt\" > \"startedAt\" AND \"expiresAt\" <= \"startedAt\" + INTERVAL '30 seconds' )",
+                  "name": "trivia_assigned_countdown_check_c0c756d5",
+                  "prefix": "trivia_assigned_countdown_check"
+                },
+                {
+                  "expression": "\"correctOption\" IN ('A', 'B', 'C', 'D')",
+                  "name": "trivia_assigned_option_check_932075d4",
+                  "prefix": "trivia_assigned_option_check"
+                },
+                {
+                  "expression": "\"position\" BETWEEN 1 AND 20",
+                  "name": "trivia_assigned_position_check_f0158beb",
+                  "prefix": "trivia_assigned_position_check"
+                },
+                {
+                  "expression": "\"pointsAwarded\" BETWEEN 0 AND 100 AND ( \"pointsAwarded\" = 0 OR \"isCorrect\" IS TRUE )",
+                  "name": "trivia_assigned_reward_check_16cde4da",
+                  "prefix": "trivia_assigned_reward_check"
+                }
+              ],
+              "columns": {
+                "answeredAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "assignmentId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "bankQuestionId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "correctOption": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "explanation": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "imageUrl": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "isCorrect": {
+                  "codecId": "pg/bool@1",
+                  "nativeType": "bool",
+                  "nullable": true
+                },
+                "optionA": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "optionB": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "optionC": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "optionD": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "pointsAwarded": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "questionId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "questionText": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "selectedOption": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "startedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "assignmentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_quiz_assignment_questions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_quiz_assignments"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "bankQuestionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_quiz_assignment_questions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_question_bank"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "questionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_quiz_assignment_questions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_questions"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "assignmentId"
+                  ],
+                  "name": "trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4",
+                  "prefix": "trivia_quiz_assignment_questions_assignmentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "bankQuestionId"
+                  ],
+                  "name": "trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741",
+                  "prefix": "trivia_quiz_assignment_questions_bankQuestionId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "questionId"
+                  ],
+                  "name": "trivia_quiz_assignment_questions_questionId_idx_fdb42076",
+                  "prefix": "trivia_quiz_assignment_questions_questionId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "assignmentId",
+                    "position"
+                  ]
+                },
+                {
+                  "columns": [
+                    "assignmentId",
+                    "bankQuestionId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "assignmentId",
+                    "questionId"
+                  ]
+                }
+              ]
+            },
+            "trivia_quiz_assignments": {
+              "checks": [
+                {
+                  "expression": "\"questionCount\" BETWEEN 2 AND 20",
+                  "name": "trivia_assignment_count_check_6d1bf392",
+                  "prefix": "trivia_assignment_count_check"
+                },
+                {
+                  "expression": "\"maximumReward\" BETWEEN 0 AND 100",
+                  "name": "trivia_assignment_reward_check_88dd108d",
+                  "prefix": "trivia_assignment_reward_check"
+                },
+                {
+                  "expression": "\"questionDurationSeconds\" = 30",
+                  "name": "trivia_assignment_timer_check_02c30c21",
+                  "prefix": "trivia_assignment_timer_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "maximumReward": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "questionCount": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "questionDurationSeconds": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 30
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "quizId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_quiz_assignments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "quizId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_quiz_assignments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "trivia_quizzes"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "quizId"
+                  ],
+                  "name": "trivia_quiz_assignments_quizId_idx_c721979c",
+                  "prefix": "trivia_quiz_assignments_quizId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "trivia_quiz_assignments_userId_idx_a489d58a",
+                  "prefix": "trivia_quiz_assignments_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId",
+                    "quizId"
+                  ]
+                }
+              ]
             },
             "trivia_quizzes": {
               "checks": [
@@ -22343,10 +23780,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "34103dbe4cfd345db9fcd1d91c858927108d93dcaacc1317de2d11f05aa96ea0"
+    "storageHash": "5888947b7d97103270f608c6daf5fc32c32dfc2c58eccc901c4d4a351378c495"
   },
   "execution": {
-    "executionHash": "b7b92e723bbe5a554e9db10eac571b1874443b07444c32c35024ef87e9189f06",
+    "executionHash": "f20d6d83e03d1b35e7fdfdda428bf7a26c3e2034a2d2eda849dafe8f444d3ddc",
     "mutations": {
       "defaults": [
         {
@@ -22840,6 +24277,21 @@
           },
           "ref": {
             "entry": "trivia_generation_jobs",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "trivia_question_bank",
             "field": "updatedAt",
             "namespace": "public"
           }

@@ -1,11 +1,17 @@
-
 import { cookies } from "next/headers";
 import { jwtVerify, SignJWT } from "jose";
 import bcrypt from "bcryptjs";
+import {
+  createAuthenticationSession,
+  validateAuthenticationSession,
+  revokeAuthenticationSession,
+  SESSION_MAX_SECONDS,
+  type SessionIdentity,
+  type SessionKind,
+} from "@/lib/authentication-session";
 
 const FAN_SESSION_COOKIE = "sportyfanz_session";
 const ADMIN_SESSION_COOKIE = "sportyfanz_admin_session";
-const SESSION_DURATION = 60 * 60 * 24 * 7;
 
 function getSecret() {
   const value = process.env.AUTH_SECRET;
@@ -27,151 +33,206 @@ function isValidId(id: unknown): id is number {
   );
 }
 
+function cookieName(kind: SessionKind) {
+  return kind === "fan"
+    ? FAN_SESSION_COOKIE
+    : ADMIN_SESSION_COOKIE;
+}
+
+async function readIdentity(
+  kind: SessionKind
+): Promise<SessionIdentity | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(cookieName(kind))?.value;
+
+  if (!token) return null;
+
+  try {
+    const { payload } = await jwtVerify(
+      token,
+      getSecret(),
+      { algorithms: ["HS256"] }
+    );
+
+    const accountId = kind === "fan"
+      ? payload.userId
+      : payload.adminUserId;
+
+    if (
+      !isValidId(accountId) ||
+      payload.kind !== kind ||
+      typeof payload.sessionId !== "string" ||
+      !/^[0-9a-f-]{36}$/i.test(payload.sessionId)
+    ) {
+      return null;
+    }
+
+    const identity: SessionIdentity = {
+      kind,
+      accountId,
+      sessionId: payload.sessionId,
+    };
+
+    if (kind === "admin") {
+      const version = payload.sessionVersion;
+
+      if (
+        typeof version !== "number" ||
+        !Number.isSafeInteger(version) ||
+        version < 0
+      ) {
+        return null;
+      }
+
+      identity.sessionVersion = version;
+    }
+
+    return identity;
+  } catch {
+    return null;
+  }
+}
+
 async function setSession(
-  cookieName: string,
-  claimName: "userId" | "adminUserId",
-  id: number,
-  sessionVersion?: number
+  kind: SessionKind,
+  accountId: number,
+  sessionVersion = 0
 ) {
-  if (!isValidId(id)) {
+  if (!isValidId(accountId)) {
     throw new Error("A valid account ID is required.");
   }
 
-  const claims: Record<string, number> = {
-    [claimName]: id,
-  };
-
-  if (claimName === "adminUserId" && sessionVersion !== undefined) {
-    if (!Number.isSafeInteger(sessionVersion) || sessionVersion < 0) {
-      throw new Error("Invalid admin session version.");
-    }
-    claims.sessionVersion = sessionVersion;
+  if (
+    kind === "admin" &&
+    (
+      !Number.isSafeInteger(sessionVersion) ||
+      sessionVersion < 0
+    )
+  ) {
+    throw new Error("Invalid admin session version.");
   }
+
+  const secret = getSecret();
+  const previous = await readIdentity(kind);
+
+  const sessionId = await createAuthenticationSession(
+    kind,
+    accountId
+  );
+
+  const claims = kind === "fan"
+    ? { kind, sessionId, userId: accountId }
+    : {
+        kind,
+        sessionId,
+        adminUserId: accountId,
+        sessionVersion,
+      };
 
   const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(getSecret());
+    .sign(secret);
+
+  if (previous) {
+    await revokeAuthenticationSession(previous);
+  }
 
   const cookieStore = await cookies();
 
-  cookieStore.set(cookieName, token, {
+  cookieStore.set(cookieName(kind), token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: SESSION_DURATION,
+    maxAge: SESSION_MAX_SECONDS,
     path: "/",
   });
 }
 
-async function getSessionId(
-  cookieName: string,
-  claimName: "userId" | "adminUserId"
+export async function getSessionStatus(
+  kind: SessionKind,
+  touch = false
 ) {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(cookieName)?.value;
+  const identity = await readIdentity(kind);
 
-    if (!token) {
-      return null;
-    }
+  if (!identity) return null;
 
-    const { payload } = await jwtVerify(token, getSecret());
-    const id = payload[claimName];
+  const session = await validateAuthenticationSession(
+    identity,
+    touch
+  );
 
-    return isValidId(id) ? id : null;
-  } catch {
-    return null;
-  }
+  if (!session) return null;
+
+  return {
+    identity,
+    session,
+  };
 }
 
-// Fan sessions — preserve the existing behavior.
 export async function createSession(userId: number) {
-  await setSession(FAN_SESSION_COOKIE, "userId", userId);
+  await setSession("fan", userId);
 }
 
 export async function getCurrentUserId() {
-  return getSessionId(FAN_SESSION_COOKIE, "userId");
+  const result = await getSessionStatus("fan");
+  return result?.identity.accountId ?? null;
 }
 
-// Read the admin session version from the signed JWT.
-// Legacy sessions without this claim are treated as version 0.
 export async function getAdminSession() {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+  const result = await getSessionStatus("admin");
 
-    if (!token) return null;
+  if (!result) return null;
 
-    const { payload } = await jwtVerify(token, getSecret());
-
-    if (!isValidId(payload.adminUserId)) return null;
-
-    const version = payload.sessionVersion ?? 0;
-
-    if (
-      typeof version !== "number" ||
-      !Number.isSafeInteger(version) ||
-      version < 0
-    ) {
-      return null;
-    }
-
-    return {
-      adminUserId: payload.adminUserId,
-      sessionVersion: version,
-    };
-  } catch {
-    return null;
-  }
+  return {
+    adminUserId: result.identity.accountId,
+    sessionVersion: result.identity.sessionVersion!,
+  };
 }
 
-// Admin sessions — isolated from fan sessions.
 export async function createAdminSession(
   adminUserId: number,
-  sessionVersion?: number
+  sessionVersion = 0
 ) {
   await setSession(
-    ADMIN_SESSION_COOKIE,
-    "adminUserId",
+    "admin",
     adminUserId,
     sessionVersion
   );
 }
 
 export async function getCurrentAdminUserId() {
-  return getSessionId(
-    ADMIN_SESSION_COOKIE,
-    "adminUserId"
-  );
+  const session = await getAdminSession();
+  return session?.adminUserId ?? null;
+}
+
+async function endSession(kind: SessionKind) {
+  const identity = await readIdentity(kind);
+
+  if (identity) {
+    await revokeAuthenticationSession(identity);
+  }
+
+  const cookieStore = await cookies();
+
+  cookieStore.set(cookieName(kind), "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    expires: new Date(0),
+    path: "/",
+  });
 }
 
 export async function logout() {
-  const cookieStore = await cookies();
-
-  cookieStore.set(FAN_SESSION_COOKIE, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    expires: new Date(0),
-    path: "/",
-  });
+  await endSession("fan");
 }
 
 export async function logoutAdmin() {
-  const cookieStore = await cookies();
-
-  cookieStore.set(ADMIN_SESSION_COOKIE, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    expires: new Date(0),
-    path: "/",
-  });
+  await endSession("admin");
 }
 
-// Password utilities — unchanged.
 export async function hashPassword(password: string) {
   return bcrypt.hash(password, 12);
 }

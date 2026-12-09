@@ -1,7 +1,6 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import PollFeed from "@/components/polls/poll-feed";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -711,23 +710,6 @@ useEffect(() => {
        </div>
        </div>
        </div>
-
-        {/* HOMEPAGE TRENDING POLLS */}
-        <div
-          className="section-block sf-home-trending-polls"
-          style={{
-            minWidth: 0,
-            width: "100%",
-            boxSizing: "border-box",
-          }}
-        >
-          <PollFeed
-            query="featured=true&limit=3"
-            title="Trending Polls"
-            emptyMessage="New polls are coming soon. Check back and share your opinion."
-            viewAllHref="/participate?tab=polls"
-          />
-        </div>
 
         {/* MOBILE SPORTS SELECTOR */}
         <div className="sf-sports-mobile">
