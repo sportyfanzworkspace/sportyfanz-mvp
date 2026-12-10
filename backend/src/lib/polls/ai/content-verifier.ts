@@ -60,6 +60,9 @@ const RESPONSE_SCHEMA = {
     imagePromptAppropriate: {
       type: "BOOLEAN",
     },
+    imageSubjectsApproved: {
+      type: "BOOLEAN",
+    },
     reason: {
       type: "STRING",
     },
@@ -75,6 +78,7 @@ const RESPONSE_SCHEMA = {
     "suitableFor24Hours",
     "substantiallyUnique",
     "imagePromptAppropriate",
+    "imageSubjectsApproved",
     "reason",
   ],
 };
@@ -142,6 +146,26 @@ export function buildPollVerificationPrompt(
     "IMAGE PROMPT:",
     "Reject misleading documentary representations,",
     "offensive imagery or unrelated image instructions.",
+    "",
+    "IMAGE SUBJECT APPROVAL:",
+    "Evaluate the proposed imageSelection separately",
+    "from the editorial validity of the poll.",
+    "Approve real image subjects only when their identities",
+    "are clear, relevant and unambiguous.",
+    "Check the question and every voting option.",
+    "Reject omitted competitors, uncertain aliases,",
+    "invented identities and misleading associations.",
+    "Reject a single subject if it favours one competitor.",
+    "For comparisons, require every relevant competitor.",
+    "Do not approve subjects based only on descriptions.",
+    "Do not invent or approve photograph URLs.",
+    "For event polls, subjects must agree with supplied evidence.",
+    "For general polls, reject unsupported specific identities.",
+    "For GENERAL_SPORT or absent imageSelection,",
+    "return imageSubjectsApproved as false.",
+    "When uncertain, return imageSubjectsApproved as false.",
+    "An unsuitable image selection does not by itself",
+    "make an otherwise valid poll editorially invalid.",
     "",
     "Return only the requested JSON verification object.",
     "",
@@ -267,13 +291,25 @@ export async function verifyGeneratedPoll(
   const verified =
     failedChecks.length === 0;
 
+  const subjectAware =
+    validated.imageSelection !== undefined;
+
+  const imageSubjectsApproved =
+    verified &&
+    subjectAware &&
+    validated.imageSelection?.mode !== "GENERAL_SPORT" &&
+    raw.imageSubjectsApproved === true;
+
   return {
     verified,
     contentFingerprint,
     verificationMethod: VERIFICATION_METHOD,
     evidenceData,
     verificationData: JSON.stringify({
-      version: 1,
+      version: subjectAware ? 2 : 1,
+      ...(subjectAware
+        ? { imageSubjectsApproved }
+        : {}),
       checks: Object.fromEntries(
         REQUIRED_CHECKS.map(field => [
           field,

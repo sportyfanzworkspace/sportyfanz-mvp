@@ -64,11 +64,40 @@ const env = {
 
   API_FOOTBALL_KEY: "",
   GEMINI_API_KEY: "",
+  AI_TRIVIA_GEMINI_API_KEY: "",
+  AI_POLLS_GEMINI_API_KEY: "",
+
+  AI_TRIVIA_ENABLED: "false",
+  AI_POLLS_ENABLED: "false",
+
+  AI_TRIVIA_GENERATIVE_IMAGES_ENABLED: "false",
+  AI_POLLS_GENERATIVE_IMAGES_ENABLED: "false",
+
+  AI_TRIVIA_REAL_IMAGES_ENABLED: "false",
+  AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED: "false",
+
+  AI_POLLS_REAL_IMAGES_ENABLED: "false",
+  AI_POLLS_REAL_IMAGE_PUBLICATION_ENABLED: "false",
+
+  AI_TRIVIA_INTERNAL_IMAGES_ENABLED: "false",
+  AI_POLLS_INTERNAL_IMAGES_ENABLED: "false",
 
   DISCOVERY_WORKER_ENABLED: "false",
   PREDICTION_AUTOMATION_ENABLED: "false",
 
-  CORS_ALLOWED_ORIGINS: "http://127.0.0.1:3101",
+  CORS_ALLOWED_ORIGINS: [
+    "http://127.0.0.1:3101",
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+    ...(
+      process.env.CODESPACE_NAME &&
+      process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
+        ? [
+            `https://${process.env.CODESPACE_NAME}-3000.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`,
+          ]
+        : []
+    ),
+  ].join(","),
   PORT: "3101",
 };
 

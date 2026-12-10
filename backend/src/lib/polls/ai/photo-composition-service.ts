@@ -1,0 +1,376 @@
+import "server-only";
+
+import sharp from "sharp";
+
+import {
+  createHash,
+} from "node:crypto";
+
+import {
+  POLL_IMAGE_CONFIG,
+} from "./config";
+
+import {
+  pollImageSubjectKey,
+  type PollImageSelection,
+  type PollImageSubject,
+} from "./image-subject-service";
+
+import type {
+  LicensedPollImage,
+} from "./wikimedia-image-service";
+
+import type {
+  ProcessedPollImage,
+} from "./image-processor";
+
+const MAX_RAW_BYTES =
+  10 * 1024 * 1024;
+
+const MAX_PIXELS = 16_777_216;
+
+const MAX_DIMENSION = 4096;
+
+const BACKGROUND = "#102a43";
+
+const MIME_FORMATS: Record<string, string> = {
+  "image/jpeg": "jpeg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export type PollCompositionPhoto = {
+  subject: PollImageSubject;
+  provenance: LicensedPollImage;
+  bytes: Buffer;
+  mimeType: string;
+};
+
+export type PollPhotoPanel = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+export type ComposedPollPhoto = {
+  processed: ProcessedPollImage;
+  provenance: LicensedPollImage[];
+  source: "REAL_IMAGE";
+  model: "wikimedia-commons";
+  mode: "SINGLE" | "COMPARISON";
+};
+
+export function getPollPhotoPanels(
+  count: number
+): PollPhotoPanel[] {
+  const width = POLL_IMAGE_CONFIG.width;
+  const height = POLL_IMAGE_CONFIG.height;
+
+  if (
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > 4
+  ) {
+    throw new Error(
+      "INVALID_POLL_PHOTO_COUNT"
+    );
+  }
+
+  if (count === 1) {
+    return [{
+      left: 0,
+      top: 0,
+      width,
+      height,
+    }];
+  }
+
+  if (count === 4) {
+    const panelWidth = width / 2;
+    const panelHeight = height / 2;
+
+    return Array.from(
+      { length: 4 },
+      (_, index) => ({
+        left: (index % 2) * panelWidth,
+        top: Math.floor(index / 2) * panelHeight,
+        width: panelWidth,
+        height: panelHeight,
+      })
+    );
+  }
+
+  const panelWidth = width / count;
+
+  return Array.from(
+    { length: count },
+    (_, index) => ({
+      left: index * panelWidth,
+      top: 0,
+      width: panelWidth,
+      height,
+    })
+  );
+}
+
+function validatePhotoSelection(
+  selection: PollImageSelection,
+  photos: PollCompositionPhoto[]
+): void {
+  if (
+    selection.mode === "GENERAL_SPORT" ||
+    photos.length !== selection.subjects.length ||
+    photos.length < 1 ||
+    photos.length > 4 ||
+    (
+      selection.mode === "SINGLE" &&
+      photos.length !== 1
+    ) ||
+    (
+      selection.mode === "COMPARISON" &&
+      photos.length < 2
+    )
+  ) {
+    throw new Error(
+      "INCOMPLETE_POLL_PHOTO_SELECTION"
+    );
+  }
+
+  const subjects = new Set<string>();
+  const sourceUrls = new Set<string>();
+  const imageUrls = new Set<string>();
+  const imageHashes = new Set<string>();
+
+  for (
+    let index = 0;
+    index < photos.length;
+    index++
+  ) {
+    const photo = photos[index];
+    const expected = selection.subjects[index];
+
+    const key = pollImageSubjectKey(
+      photo.subject
+    );
+
+    if (
+      key !== pollImageSubjectKey(expected) ||
+      photo.subject.sport !== expected.sport ||
+      photo.provenance.subjectName !==
+        expected.name ||
+      photo.provenance.subjectType !==
+        expected.type ||
+      photo.provenance.sourceType !==
+        "REAL_IMAGE" ||
+      photo.provenance.provider !==
+        "WIKIMEDIA_COMMONS"
+    ) {
+      throw new Error(
+        "POLL_PHOTO_SUBJECT_MISMATCH"
+      );
+    }
+
+    if (
+      !Buffer.isBuffer(photo.bytes) ||
+      photo.bytes.length === 0 ||
+      photo.bytes.length > MAX_RAW_BYTES ||
+      !Object.prototype.hasOwnProperty.call(
+        MIME_FORMATS,
+        photo.mimeType
+      ) ||
+      photo.mimeType !==
+        photo.provenance.mimeType
+    ) {
+      throw new Error(
+        "INVALID_POLL_COMPOSITION_PHOTO"
+      );
+    }
+
+    const hash = createHash("sha256")
+      .update(photo.bytes)
+      .digest("hex");
+
+    if (
+      subjects.has(key) ||
+      sourceUrls.has(
+        photo.provenance.sourceUrl
+      ) ||
+      imageUrls.has(
+        photo.provenance.imageUrl
+      ) ||
+      imageHashes.has(hash)
+    ) {
+      throw new Error(
+        "DUPLICATE_POLL_COMPOSITION_PHOTO"
+      );
+    }
+
+    subjects.add(key);
+    sourceUrls.add(
+      photo.provenance.sourceUrl
+    );
+    imageUrls.add(
+      photo.provenance.imageUrl
+    );
+    imageHashes.add(hash);
+  }
+}
+
+async function preparePhotoPanel(
+  photo: PollCompositionPhoto,
+  panel: PollPhotoPanel
+): Promise<Buffer> {
+  const options = {
+    failOn: "warning" as const,
+    limitInputPixels: MAX_PIXELS,
+    animated: false,
+  };
+
+  const metadata = await sharp(
+    photo.bytes,
+    options
+  ).metadata();
+
+  if (
+    metadata.format !==
+      MIME_FORMATS[photo.mimeType] ||
+    !metadata.width ||
+    !metadata.height ||
+    metadata.width < 320 ||
+    metadata.height < 180 ||
+    metadata.width > MAX_DIMENSION ||
+    metadata.height > MAX_DIMENSION ||
+    metadata.width * metadata.height >
+      MAX_PIXELS ||
+    (metadata.pages ?? 1) > 1
+  ) {
+    throw new Error(
+      "INVALID_POLL_PHOTO_METADATA"
+    );
+  }
+
+  return sharp(photo.bytes, options)
+    .rotate()
+    .resize({
+      width: panel.width,
+      height: panel.height,
+
+      // Preserve the original photograph.
+      // Do not stretch or aggressively crop
+      // a competitor to fill a narrow panel.
+      fit: "contain",
+      position: "centre",
+      background: BACKGROUND,
+    })
+    .flatten({
+      background: BACKGROUND,
+    })
+    .png()
+    .toBuffer();
+}
+
+export async function composePollPhotographs(
+  selection: PollImageSelection,
+  photos: PollCompositionPhoto[]
+): Promise<ComposedPollPhoto> {
+  validatePhotoSelection(
+    selection,
+    photos
+  );
+
+  if (selection.mode === "GENERAL_SPORT") {
+    throw new Error(
+      "INVALID_POLL_COMPOSITION_MODE"
+    );
+  }
+
+  const panels = getPollPhotoPanels(
+    photos.length
+  );
+
+  const layers: {
+    input: Buffer;
+    left: number;
+    top: number;
+  }[] = [];
+
+  // Sequential processing limits peak memory.
+  for (
+    let index = 0;
+    index < photos.length;
+    index++
+  ) {
+    const panel = panels[index];
+
+    const input = await preparePhotoPanel(
+      photos[index],
+      panel
+    );
+
+    layers.push({
+      input,
+      left: panel.left,
+      top: panel.top,
+    });
+  }
+
+  const composed = await sharp({
+    create: {
+      width: POLL_IMAGE_CONFIG.width,
+      height: POLL_IMAGE_CONFIG.height,
+      channels: 3,
+      background: BACKGROUND,
+    },
+  })
+    .composite(layers)
+    .png()
+    .toBuffer();
+
+  for (
+    const quality of [85, 75, 65, 55, 45]
+  ) {
+    const output = await sharp(composed)
+      .webp({
+        quality,
+        effort: 4,
+      })
+      .toBuffer({
+        resolveWithObject: true,
+      });
+
+    if (
+      output.info.width ===
+        POLL_IMAGE_CONFIG.width &&
+      output.info.height ===
+        POLL_IMAGE_CONFIG.height &&
+      output.data.length > 0 &&
+      output.data.length <=
+        POLL_IMAGE_CONFIG.targetBytes &&
+      output.data.length <=
+        POLL_IMAGE_CONFIG.maxBytes
+    ) {
+      return {
+        processed: {
+          bytes: output.data,
+          mimeType: "image/webp",
+          width: output.info.width,
+          height: output.info.height,
+          sizeBytes: output.data.length,
+        },
+
+        provenance: photos.map(
+          photo => ({ ...photo.provenance })
+        ),
+
+        source: "REAL_IMAGE",
+        model: "wikimedia-commons",
+        mode: selection.mode,
+      };
+    }
+  }
+
+  throw new Error(
+    "POLL_PHOTO_COMPRESSION_FAILED"
+  );
+}

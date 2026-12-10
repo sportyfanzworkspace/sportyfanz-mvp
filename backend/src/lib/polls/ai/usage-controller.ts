@@ -13,6 +13,62 @@ import type { PollUsageKind } from "./types";
 
 export type PollRequestKind = PollUsageKind;
 
+export type PollRequestPriority =
+  | "ESSENTIAL"
+  | "OPTIONAL";
+
+// Conservative initial protection for core
+// generation and editorial verification.
+export const POLL_ESSENTIAL_TEXT_RESERVE =
+  POLL_AUTOMATION_LIMITS.totalPollsPerDay * 2;
+
+export function getPollReservationLimit(
+  kind: PollRequestKind,
+  configuredLimit: number,
+  priority: PollRequestPriority,
+  completedCorePolls: number = 0
+): number {
+  if (
+    priority !== "ESSENTIAL" &&
+    priority !== "OPTIONAL"
+  ) {
+    throw new PollUsageError(
+      "INVALID_REQUEST_PRIORITY"
+    );
+  }
+
+  if (
+    kind === "TEXT" &&
+    priority === "OPTIONAL"
+  ) {
+    if (
+      !Number.isSafeInteger(completedCorePolls) ||
+      completedCorePolls < 0 ||
+      completedCorePolls >
+        POLL_AUTOMATION_LIMITS.totalPollsPerDay
+    ) {
+      throw new PollUsageError(
+        "INVALID_COMPLETED_CORE_POLLS"
+      );
+    }
+
+    const remainingEssentialReserve =
+      Math.max(
+        0,
+        POLL_ESSENTIAL_TEXT_RESERVE -
+          completedCorePolls * 2
+      );
+
+    return Math.max(
+      0,
+      configuredLimit -
+        remainingEssentialReserve
+    );
+  }
+
+  return configuredLimit;
+}
+
 export type PollUsageReservation = {
   usageDate: string;
   kind: PollRequestKind;
@@ -63,9 +119,19 @@ function validateKind(
 }
 
 export async function reservePollUsage(
-  kind: PollRequestKind
+  kind: PollRequestKind,
+  priority: PollRequestPriority = "ESSENTIAL"
 ): Promise<PollUsageReservation> {
   validateKind(kind);
+
+  if (
+    priority !== "ESSENTIAL" &&
+    priority !== "OPTIONAL"
+  ) {
+    throw new PollUsageError(
+      "INVALID_REQUEST_PRIORITY"
+    );
+  }
 
   if (!isPollAutomationEnabled()) {
     throw new PollUsageError(
@@ -139,6 +205,47 @@ export async function reservePollUsage(
     const usageDate =
       dateResult.rows[0].usageDate;
 
+    let completedCorePolls = 0;
+
+    if (
+      kind === "TEXT" &&
+      priority === "OPTIONAL"
+    ) {
+      // Count only successfully published jobs
+      // belonging to the current Lagos schedule date.
+      // The settings row remains transactionally locked.
+      const completed = await client.query<{
+        completedCorePolls: number;
+      }>(`
+        SELECT COUNT(DISTINCT p."jobId")::integer
+          AS "completedCorePolls"
+        FROM public.poll_automation_publications p
+        INNER JOIN public.poll_generation_jobs j
+          ON j."id" = p."jobId"
+        WHERE p."publicationDate" = $1
+          AND j."scheduleDate" = $1
+          AND j."status" = 'COMPLETED'
+          AND j."stage" = 'PUBLISHED'
+          AND j."completedAt" IS NOT NULL
+          AND to_char(
+            j."completedAt"
+              AT TIME ZONE 'Africa/Lagos',
+            'YYYY-MM-DD'
+          ) = $1
+      `, [usageDate]);
+
+      completedCorePolls =
+        completed.rows[0].completedCorePolls;
+    }
+
+    const reservationLimit =
+      getPollReservationLimit(
+        kind,
+        configuredLimit,
+        priority,
+        completedCorePolls
+      );
+
     await client.query(`
       INSERT INTO public.poll_automation_usage (
         "usageDate",
@@ -169,10 +276,19 @@ export async function reservePollUsage(
           ${requestColumn} AS "requestNumber"
       `, [
         usageDate,
-        configuredLimit,
+        reservationLimit,
       ]);
 
     if (result.rowCount !== 1) {
+      if (
+        kind === "TEXT" &&
+        priority === "OPTIONAL"
+      ) {
+        throw new PollUsageError(
+          "OPTIONAL_TEXT_BUDGET_UNAVAILABLE"
+        );
+      }
+
       throw new PollUsageError(
         kind === "TEXT"
           ? "DAILY_TEXT_LIMIT_REACHED"
@@ -387,10 +503,11 @@ export async function withPollUsage<
   }
 >(
   kind: PollRequestKind,
-  operation: () => Promise<T>
+  operation: () => Promise<T>,
+  priority: PollRequestPriority = "ESSENTIAL"
 ): Promise<T> {
   const reservation =
-    await reservePollUsage(kind);
+    await reservePollUsage(kind, priority);
 
   // Failed or interrupted requests are never
   // refunded because the provider may have

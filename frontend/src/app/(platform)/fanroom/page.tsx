@@ -154,7 +154,10 @@ useEffect(() => {
 }, [loadTopFans]);
 
 const loadPolls = useCallback(
-  async function refreshPolls(afterVote = false) {
+  async function refreshPolls(
+    afterVote = false,
+    background = false
+  ) {
     if (!pollTabActive.current) return;
 
     if (
@@ -175,8 +178,10 @@ const loadPolls = useCallback(
       version === pollRequestVersion.current;
 
     try {
-      setPollsLoading(true);
-      setPollError("");
+      if (!background) {
+        setPollsLoading(true);
+        setPollError("");
+      }
 
       const response = await apiFetch("/api/polls", {
         cache: "no-store",
@@ -196,10 +201,10 @@ const loadPolls = useCallback(
         );
       }
 
+      setPollError("");
       setPollsData(result as PollsResponse);
     } catch (err) {
-      if (isCurrent()) {
-        setPollsData(null);
+      if (isCurrent() && !background) {
         setPollError(
           err instanceof Error
             ? err.message
@@ -215,7 +220,7 @@ const loadPolls = useCallback(
           pollRefreshPending.current &&
           !pollVoteLock.current
         ) {
-          void refreshPolls();
+          void refreshPolls(false, true);
         }
       }
     }
@@ -231,8 +236,8 @@ useEffect(() => {
   void loadPolls();
 
   const unsubscribe = subscribeToPollChanges(
-    async () => {
-      await loadPolls();
+    async reason => {
+      await loadPolls(false, reason !== "auth");
     },
     () => {
       pollIdentityVersion.current += 1;
@@ -335,7 +340,7 @@ const handlePollVote = async (
 
     if (!response.ok || result.success !== true) {
       if (response.status === 409) {
-        await loadPolls(true);
+        await loadPolls(true, true);
       }
 
       throw new Error(
@@ -388,7 +393,7 @@ const handlePollVote = async (
       return next;
     });
 
-    await loadPolls(true);
+    await loadPolls(true, true);
   } catch (err) {
     if (isCurrent()) {
       setPollError(
@@ -402,7 +407,7 @@ const handlePollVote = async (
     setVotingPollId(null);
 
     if (pollRefreshPending.current) {
-      void loadPolls();
+      void loadPolls(false, true);
     }
   }
 };

@@ -1,6 +1,9 @@
 import "server-only";
 
-import { withPollUsage } from "./usage-controller";
+import {
+  withPollUsage,
+  type PollRequestPriority,
+} from "./usage-controller";
 
 import {
   POLL_AUTOMATION_LIMITS,
@@ -34,6 +37,7 @@ export class GeminiPollError extends Error {
 
 type GeminiTextRequest = {
   prompt: string;
+  priority?: PollRequestPriority;
   image?: {
     bytes: Buffer;
     mimeType: "image/png" | "image/jpeg" | "image/webp";
@@ -384,6 +388,7 @@ export async function generatePollJSON(
 
   return withPollUsage(
     "TEXT",
-    () => generatePollJSONInternal(input, model)
+    () => generatePollJSONInternal(input, model),
+    input.priority ?? "ESSENTIAL"
   );
 }

@@ -76,7 +76,10 @@ function PollFeedContent({
   const refreshPending = useRef(false);
 
   const loadPolls = useCallback(
-    async (afterVote = false) => {
+    async (
+      afterVote = false,
+      background = false
+    ) => {
       if (
         loadLock.current ||
         (voteLock.current && !afterVote)
@@ -90,8 +93,10 @@ function PollFeedContent({
 
       const version = ++requestVersion.current;
 
-      setLoading(true);
-      setError("");
+      if (!background) {
+        setLoading(true);
+        setError("");
+      }
 
       try {
         const response = await apiFetch(
@@ -116,10 +121,12 @@ function PollFeedContent({
           mounted.current &&
           version === requestVersion.current
         ) {
+          setError("");
           setData(result);
         }
       } catch (err) {
         if (
+          !background &&
           mounted.current &&
           version === requestVersion.current
         ) {
@@ -144,7 +151,7 @@ function PollFeedContent({
             ) {
               queueMicrotask(() => {
                 if (mounted.current) {
-                  void loadPolls();
+                  void loadPolls(false, true);
                 }
               });
             }
@@ -166,7 +173,7 @@ function PollFeedContent({
           setNotice("");
         }
 
-        await loadPolls();
+        await loadPolls(false, reason !== "auth");
       },
       () => {
         authVersion.current += 1;
@@ -261,7 +268,7 @@ function PollFeedContent({
         result.success !== true
       ) {
         if (response.status === 409) {
-          await loadPolls(true);
+          await loadPolls(true, true);
         }
 
         throw new Error(
@@ -312,7 +319,7 @@ function PollFeedContent({
 
       notifyPollVoteChanged();
 
-      await loadPolls(true);
+      await loadPolls(true, true);
     } catch (err) {
       if (
         mounted.current &&
@@ -331,7 +338,7 @@ function PollFeedContent({
         setVotingPollId(null);
 
         if (refreshPending.current) {
-          void loadPolls();
+          void loadPolls(false, true);
         }
       }
     }

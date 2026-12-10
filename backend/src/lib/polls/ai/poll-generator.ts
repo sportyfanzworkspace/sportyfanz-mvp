@@ -8,6 +8,11 @@ import {
   validateGeneratedPoll,
 } from "./poll-validator";
 
+import {
+  POLL_REAL_IMAGE_SUBJECT_TYPES,
+  validatePollImageSelection,
+} from "./image-subject-service";
+
 import type {
   GeneratedPollContent,
   PollGenerationRequest,
@@ -35,6 +40,39 @@ const RESPONSE_SCHEMA = {
     imagePrompt: {
       type: "STRING",
     },
+    imageSelection: {
+      type: "OBJECT",
+      properties: {
+        mode: {
+          type: "STRING",
+          enum: [
+            "GENERAL_SPORT",
+            "SINGLE",
+            "COMPARISON",
+          ],
+        },
+        subjects: {
+          type: "ARRAY",
+          maxItems: 4,
+          items: {
+            type: "OBJECT",
+            properties: {
+              type: {
+                type: "STRING",
+                enum: [
+                  ...POLL_REAL_IMAGE_SUBJECT_TYPES,
+                ],
+              },
+              name: {
+                type: "STRING",
+              },
+            },
+            required: ["type", "name"],
+          },
+        },
+      },
+      required: ["mode", "subjects"],
+    },
   },
   required: [
     "sport",
@@ -42,6 +80,7 @@ const RESPONSE_SCHEMA = {
     "description",
     "options",
     "imagePrompt",
+    "imageSelection",
   ],
 };
 
@@ -98,8 +137,28 @@ export function buildPollGenerationPrompt(
     "Do not request misleading depictions of actual events.",
     "Do not include text, scores, logos or answer cues.",
     "",
+    "IMAGE SUBJECT SELECTION:",
+    "Identify image subjects in this same response.",
+    "Use GENERAL_SPORT with an empty subjects array",
+    "for general sports questions or uncertain identities.",
+    "Use SINGLE for one clearly identified personality,",
+    "team, stadium or competition discussed in the question.",
+    "Use COMPARISON for two to four competing subjects.",
+    "Include every named competitor, never just a favourite.",
+    "If there are more than four competitors, use GENERAL_SPORT.",
+    "Use full unambiguous names in the question or options",
+    "when proposing real photograph subjects.",
+    "Subject names must appear explicitly in the question",
+    "or, for comparisons, the voting options.",
+    "Do not identify subjects from the description alone.",
+    "Do not invent identities or expand uncertain aliases.",
+    "Do not supply image URLs, licences or photo credits.",
+    "A single photograph must not favour one voting option.",
+    "When uncertain about neutrality, use GENERAL_SPORT.",
+    "",
     "Return only a JSON object with:",
-    "sport, question, description, options, imagePrompt.",
+    "sport, question, description, options, imagePrompt,",
+    "and imageSelection.",
     "",
     "SUPPLIED EVIDENCE:",
     JSON.stringify(evidence),
@@ -174,9 +233,23 @@ export async function generateAIPoll(
     sources: request.sources,
   };
 
+  const validated = validateGeneratedPoll(
+    content,
+    request
+  );
+
+  const imageSelection =
+    validatePollImageSelection(
+      raw.imageSelection,
+      validated
+    );
+
   return {
     content: validateGeneratedPoll(
-      content,
+      {
+        ...validated,
+        imageSelection,
+      },
       request
     ),
     model: result.model,

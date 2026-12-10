@@ -446,6 +446,149 @@ try {
 
   pass("Publication ledger contains exactly one record");
 
+  console.log(
+    "\n===== PROGRESSIVE RESOURCE ALLOCATION ====="
+  );
+
+  const usageController = await import(
+    "../../src/lib/polls/ai/usage-controller.ts"
+  );
+
+  const usageDate =
+    ledger.rows[0].publicationDate;
+
+  await pool.query(`
+    UPDATE public.poll_automation_settings
+    SET
+      "maxTextRequestsPerDay" = 40,
+      "maxImageRequestsPerDay" = 16
+    WHERE "settingsKey" = 'GLOBAL'
+  `);
+
+  const initialUsage = await pool.query(`
+    SELECT COUNT(*)::integer AS count
+    FROM public.poll_automation_usage
+  `);
+
+  assert.equal(
+    initialUsage.rows[0].count,
+    0,
+    "Resource test requires empty usage accounting"
+  );
+
+  // Simulate eight already-consumed requests.
+  // No external AI provider is called.
+  for (let index = 0; index < 8; index++) {
+    await usageController.reservePollUsage(
+      "TEXT",
+      "ESSENTIAL"
+    );
+  }
+
+  const ninth =
+    await usageController.reservePollUsage(
+      "TEXT",
+      "OPTIONAL"
+    );
+
+  assert.equal(ninth.requestNumber, 9);
+  assert.equal(ninth.usageDate, usageDate);
+  assert.equal(ninth.dailyLimit, 40);
+
+  pass("Completed publication releases protected capacity");
+
+  const tenth =
+    await usageController.reservePollUsage(
+      "TEXT",
+      "OPTIONAL"
+    );
+
+  assert.equal(tenth.requestNumber, 10);
+
+  pass("One completed poll releases exactly two slots");
+
+  await assert.rejects(
+    usageController.reservePollUsage(
+      "TEXT",
+      "OPTIONAL"
+    ),
+    /OPTIONAL_TEXT_BUDGET_UNAVAILABLE/
+  );
+
+  pass("Remaining essential capacity stays protected");
+
+  const essential =
+    await usageController.reservePollUsage(
+      "TEXT",
+      "ESSENTIAL"
+    );
+
+  assert.equal(essential.requestNumber, 11);
+
+  pass("Essential requests continue after optional rejection");
+
+  const image =
+    await usageController.reservePollUsage(
+      "IMAGE",
+      "OPTIONAL"
+    );
+
+  assert.equal(image.requestNumber, 1);
+  assert.equal(image.dailyLimit, 16);
+
+  pass("Image allowance remains independent");
+
+  const recordedUsage = await pool.query(`
+    SELECT
+      "textRequests",
+      "imageRequests"
+    FROM public.poll_automation_usage
+    WHERE "usageDate" = $1
+  `, [usageDate]);
+
+  assert.equal(
+    recordedUsage.rows[0].textRequests,
+    11
+  );
+
+  assert.equal(
+    recordedUsage.rows[0].imageRequests,
+    1
+  );
+
+  pass("Rejected optional requests do not consume quota");
+
+  // Temporarily move the completed job outside
+  // today's completion window to verify exclusion.
+  await pool.query(`
+    UPDATE public.poll_generation_jobs
+    SET "completedAt" =
+      "completedAt" - INTERVAL '1 day'
+    WHERE "id" = $1
+  `, [job.id]);
+
+  try {
+    await assert.rejects(
+      usageController.reservePollUsage(
+        "TEXT",
+        "OPTIONAL"
+      ),
+      /OPTIONAL_TEXT_BUDGET_UNAVAILABLE/
+    );
+
+    pass("Previous-day completion cannot release today's capacity");
+
+  } finally {
+    await pool.query(`
+      UPDATE public.poll_generation_jobs
+      SET "completedAt" = $2
+      WHERE "id" = $1
+    `, [
+      job.id,
+      row.completedAt,
+    ]);
+  }
+
   console.log("\n===== DUPLICATE CONTENT PROTECTION =====");
 
   const duplicateJob = await createJob(2);

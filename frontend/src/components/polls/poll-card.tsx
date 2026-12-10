@@ -190,16 +190,22 @@ export default function PollCard({
       </div>
 
       <div className={styles.questionRow}>
+        <div className={styles.questionContent}>
+          <h3 id={`${groupId}-question`}>
+            {poll.question}
+          </h3>
+        </div>
+
         {showImage && (
           <img
             className={styles.thumbnail}
             src={poll.imageUrl!}
-            alt="Sports poll illustration"
+            alt="Sports poll image"
             title={
               poll.imageAttribution ?? undefined
             }
-            width={140}
-            height={105}
+            width={1200}
+            height={900}
             loading="lazy"
             decoding="async"
             onError={() =>
@@ -208,15 +214,21 @@ export default function PollCard({
           />
         )}
 
-        <div className={styles.questionContent}>
-          <h3 id={`${groupId}-question`}>
-            {poll.question}
-          </h3>
-
-          {poll.description && (
-            <p>{poll.description}</p>
+        {showImage &&
+          poll.imageAttribution?.trim() && (
+            <details className={styles.imageCredits}>
+              <summary>Image credits</summary>
+              <div>
+                {poll.imageAttribution}
+              </div>
+            </details>
           )}
-        </div>
+
+        {poll.description?.trim() && (
+          <p className={styles.description}>
+            {poll.description}
+          </p>
+        )}
       </div>
 
       <fieldset
@@ -262,7 +274,9 @@ export default function PollCard({
                 </span>
 
                 <strong>
-                  {percentage}%
+                  {option.votes.toLocaleString()}
+                  {" "}
+                  {option.votes === 1 ? "vote" : "votes"}
                 </strong>
               </div>
 
@@ -317,11 +331,6 @@ export default function PollCard({
         </button>
       )}
 
-      {!hasVoted && open && (
-        <p className={styles.hint}>
-          Share your opinion with the fan community.
-        </p>
-      )}
     </article>
   );
 }

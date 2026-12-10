@@ -1,3 +1,5 @@
+import type { PollImageSelection } from "./image-subject-service";
+
 import type {
   POLL_AUTOMATION_CATEGORIES,
   POLL_AUTOMATION_SPORTS,
@@ -100,6 +102,7 @@ export interface GeneratedPollContent {
   description?: string;
   options: string[];
   imagePrompt?: string;
+  imageSelection?: PollImageSelection;
   fixture?: PollFixtureReference;
   sources: PollEvidenceSource[];
 }
@@ -117,7 +120,22 @@ export interface PollContentVerificationResult {
 export interface PollImageManifest {
   imageUrl: string;
   imageAttribution?: string;
-  source: "INTERNAL_GRAPHIC" | "GENERATIVE_IMAGE";
+  source:
+    | "INTERNAL_GRAPHIC"
+    | "GENERATIVE_IMAGE"
+    | "REAL_IMAGE";
+  realImageEvidence?: {
+    selection: PollImageSelection;
+    provenance: import(
+      "./wikimedia-image-service"
+    ).LicensedPollImage[];
+    visualVerification: import(
+      "./real-image-verifier"
+    ).PollRealImageVerification;
+    source: "REAL_IMAGE";
+    model: "wikimedia-commons";
+    mode: "SINGLE" | "COMPARISON";
+  };
   width: number;
   height: number;
   bytes: number;

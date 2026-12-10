@@ -98,12 +98,23 @@ async function createFan() {
 
   const { SignJWT } = await import("jose");
 
+  process.env.DATABASE_URL = testUrl;
+
+  const { createAuthenticationSession } = await import(
+    "../../src/lib/authentication-session.ts"
+  );
+
+  const sessionId =
+    await createAuthenticationSession("fan", id);
+
   const token = await new SignJWT({
     userId: id,
+    kind: "fan",
+    sessionId,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("30m")
+    .setExpirationTime("10m")
     .sign(
       new TextEncoder().encode(
         runtime.authSecret

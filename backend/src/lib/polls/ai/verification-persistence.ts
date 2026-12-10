@@ -131,7 +131,19 @@ export function assertPollVerificationEvidence(
           (checks as Record<string, unknown>)[field]
             === true
       ) ||
-      result.version !== 1 ||
+      result.version !== (
+        content.imageSelection === undefined
+          ? 1
+          : 2
+      ) ||
+      (
+        content.imageSelection !== undefined &&
+        typeof result.imageSubjectsApproved !== "boolean"
+      ) ||
+      (
+        content.imageSelection?.mode === "GENERAL_SPORT" &&
+        result.imageSubjectsApproved === true
+      ) ||
       !Array.isArray(result.failedChecks) ||
       result.failedChecks.length !== 0 ||
       typeof result.reason !== "string" ||

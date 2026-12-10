@@ -1278,7 +1278,10 @@ function renderTriviaCountdown(
  * ============================================================
  */
 
-async function loadPolls(afterVote = false) {
+async function loadPolls(
+  afterVote = false,
+  background = false
+) {
   if (!pollTabActive.current) return;
 
   if (
@@ -1310,8 +1313,10 @@ async function loadPolls(afterVote = false) {
     authEpoch === participationAuthEpoch.current;
 
   try {
-    setPollsLoading(true);
-    setError("");
+    if (!background) {
+      setPollsLoading(true);
+      setError("");
+    }
 
     const response = await apiFetch("/api/polls", {
       cache: "no-store",
@@ -1344,10 +1349,10 @@ async function loadPolls(afterVote = false) {
       return;
     }
 
+    setError("");
     setPollsData(result);
   } catch (err) {
-    if (isCurrent()) {
-      setPollsData(null);
+    if (isCurrent() && !background) {
       setError(
         err instanceof Error
           ? err.message
@@ -1363,7 +1368,7 @@ async function loadPolls(afterVote = false) {
         pollRefreshPending.current &&
         !pollVoteLock.current
       ) {
-        void loadPolls();
+        void loadPolls(false, true);
       }
     }
   }
@@ -2172,8 +2177,8 @@ useEffect(() => {
   void loadPolls();
 
   const unsubscribe = subscribeToPollChanges(
-    async () => {
-      await loadPolls();
+    async reason => {
+      await loadPolls(false, reason !== "auth");
     },
     () => {
       pollIdentityVersion.current += 1;
@@ -2505,7 +2510,7 @@ useEffect(() => {
        pollVoteLock.current = false;
 
        if (pollRefreshPending.current) {
-         void loadPolls();
+         void loadPolls(false, true);
        }
      }
    }
@@ -2545,7 +2550,7 @@ async function submitExistingPollVote(
 
     if (!response.ok || result.success !== true) {
       if (response.status === 409) {
-        await loadPolls(true);
+        await loadPolls(true, true);
       }
 
       throw new Error(
@@ -2590,7 +2595,7 @@ async function submitExistingPollVote(
       return next;
     });
 
-    await loadPolls(true);
+    await loadPolls(true, true);
   } catch (err) {
     if (isCurrent()) {
       setError(
@@ -3817,7 +3822,7 @@ async function handleTriviaAnswer(
                <h2>Cast your vote and make it count.</h2>
             </div>
 
-            {pollsLoading ? (
+            {pollsLoading && !pollsData ? (
            <div
              style={{
              display: "flex",
@@ -4718,6 +4723,24 @@ async function handleTriviaAnswer(
                 void revealSingleTrivia(question.id)
               }
             >
+              <img
+                src="/images/trivia/quick-trivia.svg"
+                alt="Quick Sports Trivia challenge preview"
+                width={1200}
+                height={675}
+                loading="lazy"
+                decoding="async"
+                style={{
+                  display: "block",
+                  width: "100%",
+                  height: "auto",
+                  aspectRatio: "16 / 9",
+                  objectFit: "contain",
+                  borderRadius: 12,
+                  marginBottom: 12,
+                }}
+              />
+
               <strong>
                 {question.previewTitle || "Quick Sports Trivia"}
               </strong>

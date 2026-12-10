@@ -10,6 +10,10 @@ import {
   normalizePollText,
 } from "./content-fingerprint";
 
+import {
+  validatePollImageSelection,
+} from "./image-subject-service";
+
 import type {
   GeneratedPollContent,
   PollGenerationRequest,
@@ -192,7 +196,7 @@ export function validateGeneratedPoll(
     reject("NEWS_EVIDENCE_REQUIRED");
   }
 
-  return {
+  const normalized: GeneratedPollContent = {
     ...content,
     question: content.question.trim(),
     description:
@@ -202,4 +206,16 @@ export function validateGeneratedPoll(
     imagePrompt:
       content.imagePrompt?.trim() || undefined,
   };
+
+  // Legacy jobs have no imageSelection field.
+  // Preserve their original content representation.
+  if (content.imageSelection !== undefined) {
+    normalized.imageSelection =
+      validatePollImageSelection(
+        content.imageSelection,
+        normalized
+      );
+  }
+
+  return normalized;
 }

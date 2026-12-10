@@ -226,9 +226,17 @@ export async function preparePollImage(
     manifest: {
       imageUrl,
       imageAttribution:
-        selected.source === "GENERATIVE_IMAGE"
-          ? "AI-generated SportyFanz sports illustration"
-          : "Original SportyFanz sports illustration",
+        selected.source === "REAL_IMAGE"
+          ? selected.imageAttribution
+          : selected.source === "GENERATIVE_IMAGE"
+            ? "AI-generated SportyFanz sports illustration"
+            : "Original SportyFanz sports illustration",
+      ...(selected.source === "REAL_IMAGE"
+        ? {
+            realImageEvidence:
+              selected.realImageEvidence,
+          }
+        : {}),
       source: selected.source,
       width: POLL_IMAGE_CONFIG.width,
       height: POLL_IMAGE_CONFIG.height,

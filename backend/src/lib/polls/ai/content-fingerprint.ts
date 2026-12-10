@@ -44,7 +44,10 @@ export function createPollVerificationFingerprint(
   return createHash("sha256")
     .update(
       JSON.stringify({
-        version: 1,
+        version:
+          content.imageSelection === undefined
+            ? 1
+            : 2,
         source: content.source,
         category: content.category,
         sport: content.sport,
@@ -52,6 +55,12 @@ export function createPollVerificationFingerprint(
         description: content.description ?? null,
         options: content.options,
         imagePrompt: content.imagePrompt ?? null,
+        ...(content.imageSelection === undefined
+          ? {}
+          : {
+              imageSelection:
+                content.imageSelection,
+            }),
         fixture: content.fixture
           ? {
               sport: content.fixture.sport,

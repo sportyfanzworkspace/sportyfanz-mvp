@@ -47,6 +47,7 @@ export async function verifyGenerativePollImage(
   ].join("\n");
 
   const result = await generatePollJSON({
+    priority: "OPTIONAL",
     prompt,
     temperature: 0.1,
     maxOutputTokens: 2048,

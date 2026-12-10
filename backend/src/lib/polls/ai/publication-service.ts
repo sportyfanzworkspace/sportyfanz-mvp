@@ -1,6 +1,10 @@
 import "server-only";
 
 import {
+  assertRealPollImagePublication,
+} from "./real-image-publication-policy";
+
+import {
   assertFreshPollMatch,
 } from "./match-publication-guard";
 
@@ -148,8 +152,11 @@ function assertPublicationImage(
   if (
     !image ||
     image.verified !== true ||
-    !["INTERNAL_GRAPHIC", "GENERATIVE_IMAGE"]
-      .includes(image.source) ||
+    ![
+      "INTERNAL_GRAPHIC",
+      "GENERATIVE_IMAGE",
+      "REAL_IMAGE",
+    ].includes(image.source) ||
     image.width !== POLL_IMAGE_CONFIG.width ||
     image.height !== POLL_IMAGE_CONFIG.height ||
     !Number.isSafeInteger(image.bytes) ||
@@ -387,6 +394,14 @@ export async function publishGeneratedPoll(
       image,
       snapshot.generateImages
     );
+
+    if (image) {
+      assertRealPollImagePublication(
+        image,
+        content,
+        verification
+      );
+    }
 
     if (
       current.sport !== null &&

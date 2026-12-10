@@ -1,6 +1,14 @@
 import "server-only";
 
 import {
+  selectRealPollImage,
+} from "./real-image-selection-service";
+
+import {
+  isPollRealImageEnabled,
+} from "./real-image-config";
+
+import {
   verifyGenerativePollImage,
 } from "./image-verifier";
 
@@ -41,7 +49,16 @@ import type {
 
 export type SelectedPollImage = {
   processed: ProcessedPollImage;
-  source: "INTERNAL_GRAPHIC" | "GENERATIVE_IMAGE";
+  source:
+    | "INTERNAL_GRAPHIC"
+    | "GENERATIVE_IMAGE"
+    | "REAL_IMAGE";
+  imageAttribution?: string;
+  realImageEvidence?: NonNullable<
+    Awaited<ReturnType<typeof selectRealPollImage>>
+  > extends infer Result
+    ? Omit<Result, "processed" | "imageAttribution">
+    : never;
   model: string;
   fallbackReason: string | null;
 };
@@ -72,6 +89,46 @@ export async function selectPollImage(
   await renewPollJobLease(job);
 
   let fallbackReason: string | null = null;
+
+  if (isPollRealImageEnabled()) {
+    let realImage:
+      Awaited<ReturnType<typeof selectRealPollImage>>
+      = null;
+
+    try {
+      realImage = await selectRealPollImage(
+        content,
+        verification,
+        () => renewPollJobLease(job)
+      );
+    } catch {
+      fallbackReason = "REAL_IMAGE_UNAVAILABLE";
+
+      console.warn(
+        "[AI Polls] Real photograph unavailable"
+      );
+    }
+
+    // Ownership failures must propagate.
+    await renewPollJobLease(job);
+
+    if (realImage && isPollRealImageEnabled()) {
+      const {
+        processed,
+        imageAttribution,
+        ...realImageEvidence
+      } = realImage;
+
+      return {
+        processed,
+        source: "REAL_IMAGE",
+        model: realImage.model,
+        imageAttribution,
+        realImageEvidence,
+        fallbackReason: null,
+      };
+    }
+  }
 
   if (isPollGenerativeImageEnabled()) {
     let selected: SelectedPollImage | null = null;

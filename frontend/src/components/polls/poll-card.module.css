@@ -55,20 +55,20 @@
 }
 
 .questionRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
   gap: 12px;
   min-width: 0;
 }
 
 .thumbnail {
   display: block;
-  width: 140px;
-  height: 105px;
-  max-width: 40%;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
+  object-position: center;
   border-radius: 9px;
-  flex-shrink: 0;
+  background: #1c2533;
 }
 
 .questionContent {
@@ -84,11 +84,12 @@
   margin: 0;
 }
 
-.questionContent p {
-  color: #a5acc1;
-  font-size: 12px;
-  line-height: 1.5;
-  margin: 6px 0 0;
+.description {
+  color: #c3cad8;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .options {
@@ -152,6 +153,8 @@
   font-size: 13px;
   color: #f5f6fa;
   flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress {
@@ -214,24 +217,10 @@
   text-align: center;
 }
 
-.hint {
-  margin: 0;
-  text-align: center;
-  color: #a5acc1;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
 @media (max-width: 480px) {
   .card {
     padding: 12px;
     gap: 10px;
-  }
-
-  .thumbnail {
-    width: 108px;
-    height: auto;
-    aspect-ratio: 4 / 3;
   }
 
   .questionContent h3 {
@@ -247,4 +236,39 @@
   .progress span {
     transition: none;
   }
+}
+
+
+/* Preserve complete comparison photographs. */
+.thumbnail {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #102a43;
+}
+
+.imageCredits {
+  width: 100%;
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.imageCredits summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.imageCredits div {
+  padding-top: 6px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+
+/* Consistent separation between adjacent poll cards. */
+.card + .card {
+  margin-block-start: 16px;
 }
