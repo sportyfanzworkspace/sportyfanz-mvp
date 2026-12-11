@@ -8,7 +8,7 @@ import type {
 
 export type RealImageSubjectType = Extract<
   TriviaImageSubjectType,
-  "PLAYER" | "TEAM" | "STADIUM" | "COMPETITION"
+  "PLAYER" | "COACH" | "MANAGER" | "TEAM" | "STADIUM" | "COMPETITION"
 >;
 
 export type ImageSubjectCandidate = {
@@ -89,6 +89,8 @@ export function selectTriviaImageSubject(
       typeof candidate.sport !== "string" ||
       ![
         "PLAYER",
+        "COACH",
+        "MANAGER",
         "TEAM",
         "STADIUM",
         "COMPETITION",

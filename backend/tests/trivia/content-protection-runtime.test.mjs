@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { randomUUID, randomBytes } from "node:crypto";
+import {
+  randomUUID,
+  randomBytes,
+  createHash,
+} from "node:crypto";
 import { SignJWT } from "jose";
 import pg from "pg";
 
@@ -304,6 +308,274 @@ async function attachAIReward(
   records.publications.push(
     publication.rows[0].id
   );
+
+  // AI_REWARD_IMAGE_FIXTURE
+  // Represent the image associations created by
+  // an actual automated Trivia publication.
+
+  const existingQuestions = await query(`
+    SELECT
+      id,
+      question,
+      "questionOrder",
+      "imageUrl"
+    FROM public.trivia_questions
+    WHERE "quizId" = $1
+    ORDER BY "questionOrder"
+  `, [quizId]);
+
+  assert.equal(
+    existingQuestions.rows.length,
+    questionCount
+  );
+
+  const manifest = {
+    questions: {},
+    cover: null,
+  };
+
+  for (const question of existingQuestions.rows) {
+    const order = question.questionOrder;
+
+    assert.ok(Number.isInteger(order));
+    assert.ok(order >= 1);
+    assert.ok(order <= questionCount);
+
+    if (question.imageUrl) {
+      manifest.questions[String(order)] = {
+        imageUrl: question.imageUrl,
+
+        fingerprint: createHash("sha256")
+          .update(`${marker}-quiz-image-${question.id}`)
+          .digest("hex"),
+
+        sizeBytes: 50000,
+        width: 1200,
+        height: 675,
+
+        generationModel: "fixture-internal-graphic",
+        verificationModel: "fixture-verifier",
+
+        sourceType: "INTERNAL_GRAPHIC",
+        provenance: null,
+        fallbackReason: null,
+
+        verified: true,
+        previewSafe: false,
+        verifiedAt: new Date().toISOString(),
+      };
+    }
+
+    await query(`
+      INSERT INTO public.trivia_question_verifications (
+        "jobId",
+        "questionOrder",
+        fingerprint,
+        sport,
+        difficulty,
+        topic,
+        verified,
+        reason,
+        "sourceUrls",
+        "questionId",
+        "verifiedAt",
+        "updatedAt"
+      )
+      VALUES (
+        $1, $2, $3,
+        'Football',
+        'EASY',
+        'Synthetic AI reward fixture',
+        true,
+        'Test-only verification',
+        '[]',
+        $4,
+        NOW(),
+        NOW()
+      )
+    `, [
+      jobId,
+      order,
+      createHash("sha256")
+        .update(question.question)
+        .digest("hex"),
+      question.id,
+    ]);
+  }
+
+  await query(`
+    UPDATE public.trivia_generation_jobs
+    SET "imageManifest" = $2
+    WHERE id = $1
+  `, [
+    jobId,
+    JSON.stringify(manifest),
+  ]);
+
+
+}
+
+
+async function attachApprovedPreview(questionId) {
+  const {
+    createTriviaPreviewFingerprint,
+  } = await import(
+    "../../src/lib/trivia/ai/image-preview-fingerprint.ts"
+  );
+
+  const result = await query(`
+    SELECT
+      question,
+      "optionA",
+      "optionB",
+      "optionC",
+      "optionD",
+      "correctOption"
+    FROM public.trivia_questions
+    WHERE id = $1
+  `, [questionId]);
+
+  assert.equal(result.rowCount, 1);
+
+  const originalQuestion = {
+    ...result.rows[0],
+    sport: "Football",
+    difficulty: "EASY",
+    topic: "Football rules",
+    explanation: "Temporary runtime fixture",
+    sourceUrls: [],
+    imagePrompt: "Neutral football illustration",
+    imageSelection: {
+      mode: "GENERAL_SPORT",
+      subjects: [],
+    },
+  };
+
+  const imageUrl =
+    "https://www.sportyfanz.com/uploads/sportyfanz/trivia/" +
+    randomUUID() +
+    ".webp";
+
+  const image = {
+    imageUrl,
+    fingerprint: createHash("sha256")
+      .update(marker + questionId)
+      .digest("hex"),
+    sizeBytes: 50000,
+    width: 1200,
+    height: 675,
+    generationModel: "fixture-image-model",
+    verificationModel: "fixture-visual-verifier",
+    sourceType: "INTERNAL_GRAPHIC",
+    provenance: null,
+    fallbackReason: null,
+    verified: true,
+    previewSafe: true,
+    previewQuestionFingerprint:
+      createTriviaPreviewFingerprint(
+        originalQuestion
+      ),
+    previewImageSelection: null,
+    verifiedAt: new Date().toISOString(),
+  };
+
+  const generatedContent = {
+    format: "SINGLE",
+    title: "Temporary preview fixture",
+    description: "Isolated runtime test",
+    questions: [originalQuestion],
+  };
+
+  const manifest = {
+    questions: { "1": image },
+    cover: null,
+  };
+
+  const job = await query(`
+    INSERT INTO public.trivia_generation_jobs (
+      "jobKey", format, "questionCount",
+      "scheduleDate", "scheduleSlot",
+      "settingsRevision", "settingsSnapshot",
+      status, stage, "startsAt", "endsAt",
+      "generatedContent", "imageManifest",
+      "completedAt", "updatedAt"
+    )
+    VALUES (
+      $1, 'SINGLE', 1,
+      '2099-12-31', $2,
+      1, '{}',
+      'COMPLETED', 'PUBLISHED',
+      NOW() - INTERVAL '1 hour',
+      NOW() + INTERVAL '1 day',
+      $3, $4, NOW(), NOW()
+    )
+    RETURNING id
+  `, [
+    `${marker}-preview-job-${questionId}`,
+    questionId,
+    JSON.stringify(generatedContent),
+    JSON.stringify(manifest),
+  ]);
+
+  const jobId = job.rows[0].id;
+
+  records.jobs.push(jobId);
+
+  await query(`
+    INSERT INTO public.trivia_question_verifications (
+      "jobId", "questionOrder",
+      fingerprint, sport, difficulty, topic,
+      verified, reason, "sourceUrls",
+      "questionId", "verifiedAt", "updatedAt"
+    )
+    VALUES (
+      $1, 1, $2,
+      'Football', 'EASY', 'Football rules',
+      true, 'Runtime fixture', '[]',
+      $3, NOW(), NOW()
+    )
+  `, [
+    jobId,
+    createHash("sha256")
+      .update(originalQuestion.question)
+      .digest("hex"),
+    questionId,
+  ]);
+
+  const publication = await query(`
+    INSERT INTO public.trivia_automation_publications (
+      "jobId", "publicationKey",
+      format, "questionId", "questionCount"
+    )
+    VALUES ($1, $2, 'SINGLE', $3, 1)
+    RETURNING id
+  `, [
+    jobId,
+    `${marker}-preview-publication-${questionId}`,
+    questionId,
+  ]);
+
+  const publicationId =
+    publication.rows[0].id;
+
+  records.publications.push(publicationId);
+
+  await query(`
+    UPDATE public.trivia_questions
+    SET "imageUrl" = $2
+    WHERE id = $1
+  `, [questionId, imageUrl]);
+
+  return {
+    questionId,
+    jobId,
+    publicationId,
+    imageUrl,
+    image,
+    manifest,
+    generatedContent,
+    originalQuestion,
+  };
 }
 
 try {
@@ -566,6 +838,649 @@ try {
 
   pass("Expired single question content is hidden");
 
+
+  console.log(
+    "\n===== APPROVED PREVIEW CONTENT PROTECTION ====="
+  );
+
+  const previewQuestionId =
+    await createQuestion("approved-preview");
+
+  const previewFixture =
+    await attachApprovedPreview(previewQuestionId);
+
+  async function readPreview(userId = fanA) {
+    return findQuestion(
+      await readSingles(userId),
+      previewQuestionId
+    );
+  }
+
+  async function assertNoPreview() {
+    const question = await readPreview();
+
+    assertHidden(question);
+
+    assert.equal(
+      question.previewImageUrl,
+      null
+    );
+
+    assert.equal(
+      question.previewImageAttribution,
+      null
+    );
+  }
+
+  async function replaceManifest(manifest) {
+    await query(`
+      UPDATE public.trivia_generation_jobs
+      SET "imageManifest" = $2
+      WHERE id = $1
+    `, [
+      previewFixture.jobId,
+      JSON.stringify(manifest),
+    ]);
+  }
+
+  const approvedPreview = await readPreview();
+
+  assertHidden(approvedPreview);
+
+  assert.equal(
+    approvedPreview.previewImageUrl,
+    previewFixture.imageUrl
+  );
+
+  assert.equal(
+    approvedPreview.previewImageAttribution,
+    null
+  );
+
+  assert.equal(
+    approvedPreview.sessionStatus,
+    "NOT_STARTED"
+  );
+
+  pass("Approved preview available without revealing protected content");
+
+  const guestPreview = await readPreview(null);
+
+  assertRevealed(guestPreview);
+
+  assert.equal(
+    guestPreview.previewImageUrl,
+    previewFixture.imageUrl
+  );
+
+  assert.equal(
+    guestPreview.pointsReward,
+    null
+  );
+
+  pass("Guest preview available without reward information");
+
+  const manualPreview = findQuestion(
+    await readSingles(fanB),
+    single
+  );
+
+  assert.equal(
+    manualPreview.previewImageUrl,
+    null
+  );
+
+  assert.equal(
+    manualPreview.previewImageAttribution,
+    null
+  );
+
+  pass("Manual Trivia retains generic preview");
+
+  for (const [label, mutate] of [
+    ["missing preview approval", image => {
+      delete image.previewSafe;
+    }],
+
+    ["explicitly unsafe preview", image => {
+      image.previewSafe = false;
+    }],
+
+    ["invalid preview fingerprint", image => {
+      image.previewQuestionFingerprint =
+        "0".repeat(64);
+    }],
+
+    ["unverified image", image => {
+      image.verified = false;
+    }],
+
+    ["invalid image fingerprint", image => {
+      image.fingerprint = "invalid";
+    }],
+
+    ["oversized image", image => {
+      image.sizeBytes = 1048577;
+    }],
+
+    ["incorrect image URL", image => {
+      image.imageUrl =
+        "https://example.invalid/wrong.webp";
+    }],
+  ]) {
+    const manifest = structuredClone(
+      previewFixture.manifest
+    );
+
+    mutate(manifest.questions["1"]);
+
+    await replaceManifest(manifest);
+
+    await assertNoPreview();
+
+    pass(`Preview rejected: ${label}`);
+  }
+
+  await replaceManifest({
+    questions: {
+      "2": previewFixture.image,
+    },
+    cover: null,
+  });
+
+  await assertNoPreview();
+
+  pass("Incorrect manifest position cannot approve preview");
+
+  await replaceManifest({
+    questions: {
+      "1": previewFixture.image,
+      "2": previewFixture.image,
+    },
+    cover: null,
+  });
+
+  await assertNoPreview();
+
+  pass("Duplicate manifest images cannot approve preview");
+
+  await replaceManifest(
+    previewFixture.manifest
+  );
+
+  for (const [field, replacement] of [
+    ["question", `${marker}-edited-question`],
+    ["optionA", "Edited option A"],
+    ["optionB", "Edited option B"],
+    ["optionC", "Edited option C"],
+    ["optionD", "Edited option D"],
+    ["correctOption", "B"],
+  ]) {
+    await query(`
+      UPDATE public.trivia_questions
+      SET "${field}" = $2
+      WHERE id = $1
+    `, [previewQuestionId, replacement]);
+
+    await assertNoPreview();
+
+    await query(`
+      UPDATE public.trivia_questions
+      SET "${field}" = $2
+      WHERE id = $1
+    `, [
+      previewQuestionId,
+      previewFixture.originalQuestion[field],
+    ]);
+
+    pass(`Editing ${field} invalidates preview`);
+  }
+
+  await query(`
+    UPDATE public.trivia_generation_jobs
+    SET "generatedContent" = NULL
+    WHERE id = $1
+  `, [previewFixture.jobId]);
+
+  await assertNoPreview();
+
+  pass("Missing original generated content prevents preview");
+
+  await query(`
+    UPDATE public.trivia_generation_jobs
+    SET "generatedContent" = $2
+    WHERE id = $1
+  `, [
+    previewFixture.jobId,
+    "{invalid-json",
+  ]);
+
+  await assertNoPreview();
+
+  pass("Malformed original generated content prevents preview");
+
+  await query(`
+    UPDATE public.trivia_generation_jobs
+    SET "generatedContent" = $2
+    WHERE id = $1
+  `, [
+    previewFixture.jobId,
+    JSON.stringify(
+      previewFixture.generatedContent
+    ),
+  ]);
+
+  await query(`
+    UPDATE public.trivia_question_verifications
+    SET "questionOrder" = 2
+    WHERE "jobId" = $1
+  `, [previewFixture.jobId]);
+
+  await assertNoPreview();
+
+  pass("Incorrect verification position prevents preview");
+
+  await query(`
+    UPDATE public.trivia_question_verifications
+    SET "questionOrder" = 1,
+        sport = 'Basketball'
+    WHERE "jobId" = $1
+  `, [previewFixture.jobId]);
+
+  await assertNoPreview();
+
+  pass("Incorrect verification sport prevents preview");
+
+  await query(`
+    UPDATE public.trivia_question_verifications
+    SET sport = 'Football'
+    WHERE "jobId" = $1
+  `, [previewFixture.jobId]);
+
+  const unrelatedQuestion =
+    await createQuestion("unrelated-publication");
+
+  await query(`
+    UPDATE public.trivia_automation_publications
+    SET "questionId" = $2
+    WHERE id = $1
+  `, [
+    previewFixture.publicationId,
+    unrelatedQuestion,
+  ]);
+
+  await assertNoPreview();
+
+  pass("Publication belonging to another question cannot approve preview");
+
+  await query(`
+    UPDATE public.trivia_automation_publications
+    SET "questionId" = $2
+    WHERE id = $1
+  `, [
+    previewFixture.publicationId,
+    previewQuestionId,
+  ]);
+
+  const restoredPreview =
+    await readPreview();
+
+  assertHidden(restoredPreview);
+
+  assert.equal(
+    restoredPreview.previewImageUrl,
+    previewFixture.imageUrl
+  );
+
+  pass("Restoring valid approval context restores preview");
+
+  await startSingle(fanA, previewQuestionId);
+
+  const activePreview = await readPreview();
+
+  assertRevealed(activePreview);
+
+  assert.equal(
+    activePreview.imageUrl,
+    previewFixture.imageUrl
+  );
+
+  assert.equal(
+    activePreview.sessionStatus,
+    "ACTIVE"
+  );
+
+  pass("Activation reveals full question and approved image");
+
+  const otherFanPreview =
+    await readPreview(fanB);
+
+  assertHidden(otherFanPreview);
+
+  assert.equal(
+    otherFanPreview.previewImageUrl,
+    previewFixture.imageUrl
+  );
+
+  pass("Preview does not bypass independent fan activation");
+
+  await expireQuestion(
+    fanA,
+    previewQuestionId
+  );
+
+  const expiredPreview =
+    await readPreview();
+
+  assertHidden(expiredPreview);
+
+  assert.equal(
+    expiredPreview.sessionStatus,
+    "EXPIRED"
+  );
+
+  pass("Expired preview activity retains question protection");
+
+
+  console.log(
+    "\n===== REAL PHOTO API AND MANIFEST SAFETY ====="
+  );
+
+  const {
+    createTriviaPreviewFingerprint,
+  } = await import(
+    "../../src/lib/trivia/ai/image-preview-fingerprint.ts"
+  );
+
+  const photoQuestion = {
+    ...previewFixture.originalQuestion,
+
+    question:
+      `${marker}: Which competition featured Lionel Messi ` +
+      "and Cristiano Ronaldo during their careers?",
+
+    optionA: "Champions League",
+    optionB: "Asian Cup",
+    optionC: "Gold Cup",
+    optionD: "Copa Libertadores",
+
+    correctOption: "A",
+    topic: "Football careers",
+
+    imageSelection: {
+      mode: "COMPARISON",
+      subjects: [
+        {
+          type: "PLAYER",
+          name: "Lionel Messi",
+        },
+        {
+          type: "PLAYER",
+          name: "Cristiano Ronaldo",
+        },
+      ],
+    },
+  };
+
+  const photoProvenance =
+    photoQuestion.imageSelection.subjects.map(
+      (subject, index) => ({
+        sourceType: "REAL_IMAGE",
+        provider: "WIKIMEDIA_COMMONS",
+        subjectName: subject.name,
+        subjectType: subject.type,
+
+        imageUrl:
+          `https://upload.wikimedia.org/test/photo-${index}.jpg`,
+
+        sourceUrl:
+          `https://commons.wikimedia.org/wiki/File:Photo-${index}.jpg`,
+
+        title: subject.name + " photograph",
+        author: "Fixture photographer " + index,
+        license: "CC BY 4.0",
+
+        licenseUrl:
+          "https://creativecommons.org/licenses/by/4.0/",
+
+        attribution: "Fixture credit " + index,
+        mimeType: "image/jpeg",
+      })
+    );
+
+  const photoImage = {
+    ...previewFixture.image,
+
+    sourceType: "REAL_IMAGE",
+    generationModel: "wikimedia-commons",
+    provenance: photoProvenance,
+
+    previewQuestionFingerprint:
+      createTriviaPreviewFingerprint(photoQuestion),
+
+    previewImageSelection:
+      photoQuestion.imageSelection,
+  };
+
+  const photoManifest = {
+    questions: { "1": photoImage },
+    cover: null,
+  };
+
+  async function writePhotoQuestion(question) {
+    await query(`
+      UPDATE public.trivia_questions
+      SET question = $2,
+          "optionA" = $3,
+          "optionB" = $4,
+          "optionC" = $5,
+          "optionD" = $6,
+          "correctOption" = $7
+      WHERE id = $1
+    `, [
+      previewQuestionId,
+      question.question,
+      question.optionA,
+      question.optionB,
+      question.optionC,
+      question.optionD,
+      question.correctOption,
+    ]);
+
+    await query(`
+      UPDATE public.trivia_generation_jobs
+      SET "generatedContent" = $2
+      WHERE id = $1
+    `, [
+      previewFixture.jobId,
+      JSON.stringify({
+        ...previewFixture.generatedContent,
+        questions: [question],
+      }),
+    ]);
+  }
+
+  const previousPublicationFlag =
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED;
+
+  try {
+    // Permit reading synthetic published photo metadata.
+    // Generation, external fetch and uploads remain disabled.
+
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED =
+      "true";
+
+    await writePhotoQuestion(photoQuestion);
+
+    await replaceManifest(photoManifest);
+
+    const hiddenPhoto = await readPreview(fanB);
+
+    assertHidden(hiddenPhoto);
+
+    assert.equal(
+      hiddenPhoto.previewImageUrl,
+      photoImage.imageUrl
+    );
+
+    const credit =
+      hiddenPhoto.previewImageAttribution;
+
+    assert.ok(credit);
+
+    assert.equal(
+      credit.author,
+      photoProvenance[0].author
+    );
+
+    assert.equal(
+      credit.additionalCredits?.length,
+      1
+    );
+
+    assert.equal(
+      credit.additionalCredits[0].author,
+      photoProvenance[1].author
+    );
+
+    pass("Licensed composition preview delivers both photograph credits");
+
+    const guestPhoto = await readPreview(null);
+
+    assertRevealed(guestPhoto);
+
+    assert.equal(
+      guestPhoto.pointsReward,
+      null
+    );
+
+    assert.equal(
+      guestPhoto.imageUrl,
+      photoImage.imageUrl
+    );
+
+    assert.deepEqual(
+      guestPhoto.imageAttribution,
+      credit
+    );
+
+    pass("Guest photograph delivery preserves credits and hides rewards");
+
+    async function assertSuppressedPhoto() {
+      const guest = await readPreview(null);
+
+      assert.equal(guest.contentRevealed, true);
+      assert.ok(guest.question.includes(marker));
+      assert.equal(guest.options.length, 4);
+      assert.equal(guest.pointsReward, null);
+
+      assert.equal(guest.imageUrl, null);
+      assert.equal(guest.imageAttribution, null);
+      assert.equal(guest.previewImageUrl, null);
+      assert.equal(guest.previewImageAttribution, null);
+
+      const fan = await readPreview(fanB);
+
+      assertHidden(fan);
+      assert.equal(fan.previewImageUrl, null);
+      assert.equal(fan.previewImageAttribution, null);
+    }
+
+    for (const [label, mutate] of [
+      ["missing credits", image => {
+        image.provenance = null;
+      }],
+
+      ["incomplete composition credits", image => {
+        image.provenance[1].author = "";
+      }],
+
+      ["unsupported license", image => {
+        image.provenance[1].license = "Unknown";
+      }],
+
+      ["duplicate photograph source", image => {
+        image.provenance[1].sourceUrl =
+          image.provenance[0].sourceUrl;
+      }],
+
+      ["unverified photograph", image => {
+        image.verified = false;
+      }],
+
+      ["unmatched photograph URL", image => {
+        image.imageUrl =
+          "https://example.invalid/unmatched.webp";
+      }],
+    ]) {
+      const invalidManifest =
+        structuredClone(photoManifest);
+
+      mutate(invalidManifest.questions["1"]);
+
+      await replaceManifest(invalidManifest);
+
+      await assertSuppressedPhoto();
+
+      pass(`Invalid published image suppressed: ${label}`);
+    }
+
+    for (const [label, rawManifest] of [
+      ["missing manifest", null],
+      ["malformed JSON", "{invalid-json"],
+      ["null manifest", "null"],
+      ["array manifest", "[]"],
+      ["missing question images", "{}"],
+      ["invalid question image collection",
+        '{"questions":[]}'],
+    ]) {
+      await query(`
+        UPDATE public.trivia_generation_jobs
+        SET "imageManifest" = $2
+        WHERE id = $1
+      `, [
+        previewFixture.jobId,
+        rawManifest,
+      ]);
+
+      await assertSuppressedPhoto();
+
+      pass(`Invalid manifest suppressed: ${label}`);
+    }
+
+    await replaceManifest(photoManifest);
+
+    const restoredPhoto = await readPreview(null);
+
+    assert.equal(
+      restoredPhoto.imageUrl,
+      photoImage.imageUrl
+    );
+
+    assert.deepEqual(
+      restoredPhoto.imageAttribution,
+      credit
+    );
+
+    pass("Restoring valid photograph metadata restores image and credits");
+
+  } finally {
+    if (previousPublicationFlag === undefined) {
+      delete process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED;
+    } else {
+      process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED =
+        previousPublicationFlag;
+    }
+
+    await writePhotoQuestion(
+      previewFixture.originalQuestion
+    );
+
+    await replaceManifest(
+      previewFixture.manifest
+    );
+  }
+
   console.log("\n===== QUIZ CONTENT PROTECTION =====");
 
   const initial = await readQuiz(
@@ -800,6 +1715,293 @@ try {
 
   pass("Quiz catalogue agrees with completed quiz progress");
 
+
+  console.log(
+    "\n===== MULTIPLE QUESTION IMAGE ACCEPTANCE ====="
+  );
+
+  const quizImageJob = await query(`
+    SELECT j.id, j."imageManifest"
+    FROM public.trivia_generation_jobs j
+    INNER JOIN public.trivia_automation_publications p
+      ON p."jobId" = j.id
+    WHERE p."quizId" = $1
+  `, [standard.quizId]);
+
+  assert.equal(quizImageJob.rowCount, 1);
+
+  const quizImageJobId =
+    quizImageJob.rows[0].id;
+
+  const originalQuizManifest = JSON.parse(
+    quizImageJob.rows[0].imageManifest
+  );
+
+  const firstQuizQuestionId =
+    standard.questions[0];
+
+  const originalQuizImage =
+    originalQuizManifest.questions["1"];
+
+  assert.ok(originalQuizImage);
+
+  const coverUrl =
+    "https://www.sportyfanz.com/uploads/sportyfanz/trivia/" +
+    randomUUID() + ".webp";
+
+  const originalCover = await query(`
+    SELECT "coverImageUrl"
+    FROM public.trivia_quizzes
+    WHERE id = $1
+  `, [standard.quizId]);
+
+  const quizPhoto = {
+    ...originalQuizImage,
+    sourceType: "REAL_IMAGE",
+    provenance: photoProvenance,
+    generationModel: "wikimedia-commons",
+  };
+
+  const validQuizManifest =
+    structuredClone(originalQuizManifest);
+
+  validQuizManifest.questions["1"] = quizPhoto;
+
+  validQuizManifest.cover = {
+    ...originalQuizImage,
+    imageUrl: coverUrl,
+    sourceType: "INTERNAL_GRAPHIC",
+    provenance: null,
+  };
+
+  async function saveQuizManifest(manifest) {
+    await query(`
+      UPDATE public.trivia_generation_jobs
+      SET "imageManifest" = $2
+      WHERE id = $1
+    `, [
+      quizImageJobId,
+      JSON.stringify(manifest),
+    ]);
+  }
+
+  async function readImageQuiz() {
+    return readQuiz(fanA, standard.quizId);
+  }
+
+  async function readImageCard() {
+    const catalogue = await readCatalogue(fanA);
+
+    const card = catalogue.quizzes.find(
+      item => item.id === standard.quizId
+    );
+
+    assert.ok(card);
+
+    return card;
+  }
+
+  async function assertQuizPhotoSuppressed() {
+    const detail = await readImageQuiz();
+
+    const question = findQuestion(
+      detail,
+      firstQuizQuestionId
+    );
+
+    assert.equal(question.contentRevealed, true);
+    assert.ok(question.question.includes(marker));
+    assert.equal(question.options.length, 4);
+
+    assert.equal(question.imageUrl, null);
+    assert.equal(question.imageAttribution, null);
+
+    assertNoAnswerLeak(question);
+
+    assert.equal(detail.progress.earnedPoints, 3);
+  }
+
+  try {
+    await query(`
+      UPDATE public.trivia_quizzes
+      SET "coverImageUrl" = $2
+      WHERE id = $1
+    `, [standard.quizId, coverUrl]);
+
+    await saveQuizManifest(validQuizManifest);
+
+    const validDetail = await readImageQuiz();
+
+    const validQuestion = findQuestion(
+      validDetail,
+      firstQuizQuestionId
+    );
+
+    assertRevealed(validQuestion);
+
+    assert.equal(
+      validQuestion.imageUrl,
+      quizPhoto.imageUrl
+    );
+
+    assert.equal(
+      validQuestion.imageAttribution.author,
+      photoProvenance[0].author
+    );
+
+    assert.equal(
+      validQuestion.imageAttribution.additionalCredits.length,
+      1
+    );
+
+    assert.equal(
+      validQuestion.imageAttribution.additionalCredits[0].author,
+      photoProvenance[1].author
+    );
+
+    pass("Standard multiple-question image delivers complete credits");
+
+    assert.equal(
+      validDetail.quiz.coverImageUrl,
+      coverUrl
+    );
+
+    assert.equal(
+      (await readImageCard()).coverImageUrl,
+      coverUrl
+    );
+
+    pass("Valid quiz cover delivered by catalogue and detail APIs");
+
+    const invalidCredits =
+      structuredClone(validQuizManifest);
+
+    invalidCredits.questions["1"].provenance = null;
+
+    await saveQuizManifest(invalidCredits);
+
+    await assertQuizPhotoSuppressed();
+
+    pass("Invalid multiple-question photograph credits suppress image");
+
+    const invalidPosition =
+      structuredClone(validQuizManifest);
+
+    invalidPosition.questions["2"] =
+      invalidPosition.questions["1"];
+
+    delete invalidPosition.questions["1"];
+
+    await saveQuizManifest(invalidPosition);
+
+    await assertQuizPhotoSuppressed();
+
+    pass("Incorrect multiple-question manifest position suppresses image");
+
+    const invalidCover =
+      structuredClone(validQuizManifest);
+
+    invalidCover.cover.verified = false;
+
+    await saveQuizManifest(invalidCover);
+
+    assert.equal(
+      (await readImageQuiz()).quiz.coverImageUrl,
+      null
+    );
+
+    assert.equal(
+      (await readImageCard()).coverImageUrl,
+      null
+    );
+
+    pass("Unverified quiz cover suppressed by both APIs");
+
+    await query(`
+      UPDATE public.trivia_generation_jobs
+      SET "imageManifest" = $2
+      WHERE id = $1
+    `, [quizImageJobId, "{invalid-json"]);
+
+    await assertQuizPhotoSuppressed();
+
+    assert.equal(
+      (await readImageQuiz()).quiz.coverImageUrl,
+      null
+    );
+
+    assert.equal(
+      (await readImageCard()).coverImageUrl,
+      null
+    );
+
+    pass("Malformed quiz manifest suppresses question images and covers");
+
+    await saveQuizManifest(validQuizManifest);
+
+    await query(`
+      UPDATE public.trivia_question_verifications
+      SET "questionId" = NULL
+      WHERE "jobId" = $1
+        AND "questionId" = $2
+    `, [quizImageJobId, firstQuizQuestionId]);
+
+    try {
+      await assertQuizPhotoSuppressed();
+
+      pass("Missing verification association suppresses automated image");
+
+    } finally {
+      await query(`
+        UPDATE public.trivia_question_verifications
+        SET "questionId" = $2
+        WHERE "jobId" = $1
+          AND "questionOrder" = 1
+      `, [quizImageJobId, firstQuizQuestionId]);
+    }
+
+    const restoredDetail = await readImageQuiz();
+
+    const restoredQuestion = findQuestion(
+      restoredDetail,
+      firstQuizQuestionId
+    );
+
+    assert.equal(
+      restoredQuestion.imageUrl,
+      quizPhoto.imageUrl
+    );
+
+    assert.deepEqual(
+      restoredQuestion.imageAttribution,
+      validQuestion.imageAttribution
+    );
+
+    assert.equal(
+      restoredDetail.quiz.coverImageUrl,
+      coverUrl
+    );
+
+    assert.equal(
+      (await readImageCard()).coverImageUrl,
+      coverUrl
+    );
+
+    pass("Restored quiz associations recover images and credits");
+
+  } finally {
+    await saveQuizManifest(originalQuizManifest);
+
+    await query(`
+      UPDATE public.trivia_quizzes
+      SET "coverImageUrl" = $2
+      WHERE id = $1
+    `, [
+      standard.quizId,
+      originalCover.rows[0].coverImageUrl,
+    ]);
+  }
+
   console.log("\n===== PROPORTIONAL REWARD ROUNDING =====");
 
   await activateQuizQuestion(
@@ -958,6 +2160,11 @@ try {
         DELETE FROM public.trivia_automation_publications
         WHERE id = ANY($1::integer[])
       `, [records.publications]);
+
+      await client.query(`
+        DELETE FROM public.trivia_question_verifications
+        WHERE "jobId" = ANY($1::integer[])
+      `, [records.jobs]);
 
       await client.query(`
         DELETE FROM public.trivia_generation_jobs

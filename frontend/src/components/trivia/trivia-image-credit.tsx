@@ -5,6 +5,7 @@ export type TriviaImageAttribution = {
   license: string;
   licenseUrl: string;
   modification: string;
+  additionalCredits?: TriviaImageAttribution[];
 };
 
 export function TriviaImageCredit({
@@ -16,6 +17,28 @@ export function TriviaImageCredit({
     return null;
   }
 
+  const credits = [
+    attribution,
+    ...(attribution.additionalCredits ?? []),
+  ];
+
+  return (
+    <>
+      {credits.map((credit, index) => (
+        <TriviaSinglePhotoCredit
+          key={`${credit.sourceUrl}:${index}`}
+          attribution={credit}
+        />
+      ))}
+    </>
+  );
+}
+
+function TriviaSinglePhotoCredit({
+  attribution,
+}: {
+  attribution: TriviaImageAttribution;
+}) {
   return (
     <div className="sf-trivia-image-credit">
       <span>

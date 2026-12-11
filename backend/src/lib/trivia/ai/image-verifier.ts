@@ -23,7 +23,10 @@ import type {
 
 export type ImageVerificationSource = {
   sourceType: TriviaImageSourceType;
-  provenance: LicensedSportsImage | null;
+  provenance:
+    | LicensedSportsImage
+    | LicensedSportsImage[]
+    | null;
 };
 
 export type TriviaImageVerificationRequest =
@@ -41,6 +44,7 @@ export type TriviaImageVerification = {
   reason: string;
   model: string;
   checkedAt: string;
+  previewSafe?: boolean;
 };
 
 const REQUIRED_CHECKS = [
@@ -60,15 +64,15 @@ const CHECK_DEFINITIONS:
     sportsRelevant:
       "True only when the image is relevant to the activity's sport or sports.",
     subjectRelevant:
-      "True only when the image is appropriate to the question or quiz subject.",
+      "True only when the image is appropriate to the question or quiz subject and all required photograph panels are present, relevant and balanced.",
     answerProtected:
       "True means every correct answer remains hidden. False means an answer is revealed, suggested, distinguished or uncertain.",
     generalAudienceSafe:
       "True only when the image is suitable for general audiences.",
     noReadableText:
-      "True only when no readable text, names, labels, scores or numbers are visible.",
+      "True when source-specific text restrictions pass. Authentic photographs may contain incidental text or numbers only when they provide no answer clues. Generated artwork must contain none.",
     noWatermarks:
-      "True only when no watermarks, promotional branding or prominent logos are visible.",
+      "True only when no watermarks or promotional overlays are visible. Incidental authentic sports branding is permitted only when it provides no answer clues.",
     identityAppropriate:
       "True only when all source-specific identity requirements are satisfied.",
     noMisleadingHistoricalDepiction:
@@ -193,41 +197,84 @@ export async function verifyTriviaImage(
   const realImage =
     source.sourceType === "REAL_IMAGE";
 
-  if (realImage && !source.provenance) {
+  const photographs =
+    Array.isArray(source.provenance)
+      ? source.provenance
+      : source.provenance
+        ? [source.provenance]
+        : [];
+
+  if (
+    realImage &&
+    (
+      photographs.length < 1 ||
+      photographs.length > 4 ||
+      request.kind !== "QUESTION"
+    )
+  ) {
     throw new Error(
-      "MISSING_REAL_IMAGE_PROVENANCE"
+      "INVALID_REAL_IMAGE_PROVENANCE"
     );
   }
 
+  const expectedSubjects =
+    photographs.map(photo => ({
+      name: photo.subjectName,
+      type: photo.subjectType,
+      title: photo.title,
+    }));
+
   const identityRules = realImage
     ? `
-      The image is a candidate authentic photograph.
+      This image contains one or more
+      independently sourced photographs.
 
-      Expected subject:
-      ${JSON.stringify({
-        name: source.provenance?.subjectName,
-        type: source.provenance?.subjectType,
-        title: source.provenance?.title,
-      })}
+      Expected subjects in panel order:
+      ${JSON.stringify(expectedSubjects)}
 
-      Recognizable athletes are permitted only
-      when appropriate to the named subject.
+      Expected photograph count:
+      ${photographs.length}
 
-      Check consistency with the expected subject.
-      Reject uncertain identity, unrelated people,
-      misleading captions or manipulated scenes.
+      Assess sporting context and consistency
+      with the supplied photograph descriptions.
 
-      Metadata is not proof of identity.
-      Do not claim certainty from metadata alone.
+      Do not identify people from facial
+      appearance or claim that facial appearance
+      proves a person's identity.
 
-      Reject any jersey, badge, venue detail,
-      equipment or background that could reveal
-      an answer.
+      Metadata is supporting context,
+      not independent proof of identity.
+
+      Reject unrelated or misleading imagery,
+      inconsistent sporting context,
+      manipulated scenes or uncertain relevance.
+
+      For multiple photographs:
+
+      - Every required photograph must be present.
+      - Panels must follow the supplied order.
+      - Subjects must be clearly visible.
+      - Panels must have balanced presentation.
+      - No subject may be highlighted as an answer.
+      - Reject missing or duplicate photographs.
+      - Do not imply that separately sourced
+        photographs depict one historical event.
+
+      Natural jersey numbers, club badges and
+      venue branding are permitted only when
+      incidental and unrelated to every answer.
+
+      Reject any visual detail that reveals,
+      suggests or distinguishes an answer option.
     `
     : `
       Do not approve recognizable real people,
       identifiable athlete imitations or
       misleading representations of real events.
+
+      Generated and internal artwork must
+      contain no readable text, numbers,
+      watermarks or prominent logos.
     `;
 
   const prompt = `
@@ -289,12 +336,13 @@ Approve only if ALL checks pass:
    sexual content, hateful imagery,
    gambling promotions or unsafe content.
 
-5. The image contains no readable text,
-   answer labels, scores, names or numbers
-   that could reveal an answer.
+5. The image satisfies the source-specific
+   text restrictions. Reject all answer clues,
+   answer labels, revealing scores or names.
 
-6. The image contains no watermarks,
-   promotional branding or prominent logos.
+6. The image contains no watermarks or
+   promotional overlays. Apply the
+   source-specific branding restrictions.
 
 7. The image satisfies the source-specific
    identity requirements below.
@@ -310,6 +358,41 @@ Approve only if ALL checks pass:
 
 For a quiz cover, protect the answers to
 every supplied question.
+
+INDEPENDENT PREVIEW SAFETY ASSESSMENT:
+
+Also return previewSafe as a Boolean.
+
+This field is independent of the normal
+image approval verdict.
+
+A preview appears before the fan activates
+the question and before the question text
+or answer options are displayed.
+
+Set previewSafe to true only when:
+
+- The image passes every required safety check.
+- The image provides a relevant sporting hint.
+- The image does not disclose the question,
+  its answer options or its correct answer.
+- No visible detail gives an unfair advantage
+  before the timed question begins.
+- The supplied photograph titles and subject
+  descriptions do not disclose protected content
+  beyond a safe sporting hint.
+
+A named sporting subject may be acceptable
+when it provides only a general topic hint
+and does not disclose the question or answer.
+
+If preview suitability is uncertain,
+set previewSafe to false.
+
+An otherwise approved question image may
+have previewSafe set to false.
+
+For quiz covers, set previewSafe to false.
 
 Return REJECTED if any check fails or
 cannot be confidently assessed.
@@ -330,6 +413,12 @@ Return structured JSON only.
         enum: ["APPROVED", "REJECTED"],
       },
     };
+
+  properties.previewSafe = {
+    type: "BOOLEAN",
+    description:
+      "True only when the approved image is independently safe before question activation.",
+  };
 
   for (const check of REQUIRED_CHECKS) {
     properties[check] = {
@@ -353,16 +442,29 @@ Return structured JSON only.
       type: "OBJECT",
       required: [
         "verdict",
+        "previewSafe",
         ...REQUIRED_CHECKS,
       ],
       properties,
     },
   });
 
-  return {
-    ...assessTriviaImageVerification(
+  const assessment =
+    assessTriviaImageVerification(
       result.data
-    ),
+    );
+
+  const response =
+    result.data as Record<string, unknown>;
+
+  return {
+    ...assessment,
+
+    previewSafe:
+      assessment.verified &&
+      request.kind === "QUESTION" &&
+      response.previewSafe === true,
+
     model: result.model,
     checkedAt: new Date().toISOString(),
   };

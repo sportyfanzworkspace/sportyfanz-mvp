@@ -1,6 +1,15 @@
 import "server-only";
 
 import {
+  canonicalTriviaPhotoSource,
+} from "./photo-identity-service";
+
+import type {
+  PreviewQuestion,
+  TriviaImagePreview,
+} from "./image-preview-policy";
+
+import {
   getDiscoveryPool,
 } from "@/lib/discovery/sync/database";
 
@@ -11,6 +20,7 @@ export type TriviaImageAttribution = {
   license: string;
   licenseUrl: string;
   modification: string;
+  additionalCredits?: TriviaImageAttribution[];
 };
 
 type ImageTarget = {
@@ -93,8 +103,79 @@ export function readPublicImageAttribution(
     return null;
   }
 
+  return readTriviaPhotoProvenance(
+    image.provenance
+  );
+}
+
+export function readTriviaPhotoProvenance(
+  raw: unknown
+): TriviaImageAttribution | null {
+  if (
+    !raw ||
+    typeof raw !== "object"
+  ) {
+    return null;
+  }
+
+  if (Array.isArray(raw)) {
+    if (
+      raw.length < 1 ||
+      raw.length > 4
+    ) {
+      return null;
+    }
+
+    const credits: TriviaImageAttribution[] = [];
+    const sources = new Set<string>();
+
+    for (const entry of raw) {
+      if (
+        !entry ||
+        typeof entry !== "object" ||
+        Array.isArray(entry)
+      ) {
+        return null;
+      }
+
+      const credit =
+        readTriviaPhotoProvenance(entry);
+
+      const sourceKey = credit
+        ? canonicalTriviaPhotoSource(
+            credit.sourceUrl
+          )
+        : null;
+
+      if (
+        !credit ||
+        !sourceKey ||
+        sources.has(sourceKey)
+      ) {
+        return null;
+      }
+
+      sources.add(sourceKey);
+
+      credits.push({
+        ...credit,
+        modification:
+          raw.length > 1
+            ? "Resized and arranged in a photograph composition for SportyFanz."
+            : credit.modification,
+      });
+    }
+
+    return {
+      ...credits[0],
+      ...(credits.length > 1
+        ? { additionalCredits: credits.slice(1) }
+        : {}),
+    };
+  }
+
   const provenance =
-    image.provenance as Record<string, unknown>;
+    raw as Record<string, unknown>;
 
   if (
     provenance.provider !== "WIKIMEDIA_COMMONS" ||
@@ -143,7 +224,13 @@ export function readPublicImageAttribution(
 
 export async function getTriviaImageAttributions(
   targets: ImageTarget[],
-  kind: "QUESTION" | "QUIZ_COVER"
+  kind: "QUESTION" | "QUIZ_COVER",
+  previewOptions?: {
+    questions: Map<number, PreviewQuestion>;
+    previews: Map<number, TriviaImagePreview>;
+    suppressedImageIds?: Set<number>;
+  },
+  suppressedImageIds?: Set<number>
 ): Promise<Map<number, TriviaImageAttribution>> {
   const credits =
     new Map<number, TriviaImageAttribution>();
@@ -180,22 +267,48 @@ export async function getTriviaImageAttributions(
   const query = kind === "QUESTION"
     ? `
       SELECT
-        v."questionId" AS "targetId",
-        j."imageManifest"
-      FROM "public"."trivia_question_verifications" v
-      INNER JOIN "public"."trivia_generation_jobs" j
+        q."id" AS "targetId",
+        q."quizId" AS "sourceQuizId",
+        v."verified" AS "verificationApproved",
+        p."quizId" AS "publishedQuizId",
+        j."imageManifest",
+        j."generatedContent",
+        j."format" AS "generationFormat",
+        j."questionCount" AS "generationQuestionCount",
+        p."format" AS "publicationFormat",
+        p."questionId" AS "publishedQuestionId",
+        p."questionCount" AS "publicationQuestionCount",
+        v."questionOrder" AS "verificationQuestionOrder",
+        v."sport" AS "verificationSport"
+      FROM "public"."trivia_questions" q
+      LEFT JOIN "public"."trivia_question_verifications" v
+        ON v."questionId" = q."id"
+      LEFT JOIN "public"."trivia_generation_jobs" j
         ON j."id" = v."jobId"
-      INNER JOIN "public"."trivia_automation_publications" p
+      LEFT JOIN "public"."trivia_automation_publications" p
         ON p."jobId" = j."id"
-      WHERE v."questionId" = ANY($1::integer[])
-        AND v."verified" = true
+      WHERE q."id" = ANY($1::integer[])
+        AND (
+          v."questionId" IS NOT NULL
+          OR EXISTS (
+            SELECT 1
+            FROM "public"."trivia_automation_publications" owner
+            WHERE owner."questionId" = q."id"
+               OR owner."quizId" = q."quizId"
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM "public"."trivia_question_bank" bank
+            WHERE bank."questionId" = q."id"
+          )
+        )
     `
     : `
       SELECT
         p."quizId" AS "targetId",
         j."imageManifest"
       FROM "public"."trivia_automation_publications" p
-      INNER JOIN "public"."trivia_generation_jobs" j
+      LEFT JOIN "public"."trivia_generation_jobs" j
         ON j."id" = p."jobId"
       WHERE p."quizId" = ANY($1::integer[])
         AND p."format" = 'MULTIPLE'
@@ -203,7 +316,18 @@ export async function getTriviaImageAttributions(
 
   const result = await pool.query<{
     targetId: number;
+    sourceQuizId?: number | null;
+    publishedQuizId?: number | null;
+    verificationApproved?: boolean | null;
     imageManifest: string | null;
+    generatedContent?: string | null;
+    publicationFormat?: string;
+    generationFormat?: string;
+    generationQuestionCount?: number;
+    publishedQuestionId?: number | null;
+    publicationQuestionCount?: number;
+    verificationQuestionOrder?: number;
+    verificationSport?: string;
   }>(query, [ids]);
 
   const targetsById = new Map(
@@ -212,6 +336,15 @@ export async function getTriviaImageAttributions(
       target,
     ])
   );
+
+  // Load preview validation only when
+  // requested by the standalone Trivia API.
+  // Existing attribution consumers remain
+  // unchanged.
+  const previewPolicy =
+    previewOptions && kind === "QUESTION"
+      ? await import("./image-preview-policy")
+      : null;
 
   for (const row of result.rows) {
     const target = targetsById.get(
@@ -222,13 +355,70 @@ export async function getTriviaImageAttributions(
       continue;
     }
 
-    if (!row.imageManifest) {
+    const suppressedImages =
+      suppressedImageIds ??
+      previewOptions?.suppressedImageIds;
+
+    if (
+      kind === "QUESTION" &&
+      (
+        row.verificationApproved !== true ||
+        !row.publicationFormat ||
+        (
+          row.publicationFormat === "SINGLE" &&
+          (
+            row.sourceQuizId !== null ||
+            row.publishedQuestionId !== row.targetId
+          )
+        ) ||
+        (
+          row.publicationFormat === "MULTIPLE" &&
+          (
+            row.sourceQuizId == null ||
+            row.publishedQuizId !== row.sourceQuizId
+          )
+        )
+      )
+    ) {
+      suppressedImages?.add(row.targetId);
+      previewOptions?.previews.delete(row.targetId);
       continue;
     }
 
-    const manifest = JSON.parse(
-      row.imageManifest
-    );
+    if (!row.imageManifest) {
+      suppressedImages?.add(row.targetId);
+      continue;
+    }
+
+    let manifest;
+
+    try {
+      manifest = JSON.parse(
+        row.imageManifest
+      );
+    } catch (error) {
+      if (!suppressedImages) {
+        throw error;
+      }
+
+      suppressedImages.add(row.targetId);
+      continue;
+    }
+
+    if (
+      suppressedImages &&
+      (
+        !manifest ||
+        typeof manifest !== "object" ||
+        Array.isArray(manifest) ||
+        !manifest.questions ||
+        typeof manifest.questions !== "object" ||
+        Array.isArray(manifest.questions)
+      )
+    ) {
+      suppressedImages.add(row.targetId);
+      continue;
+    }
 
     const candidates =
       kind === "QUESTION"
@@ -246,7 +436,125 @@ export async function getTriviaImageAttributions(
     );
 
     if (matching.length !== 1) {
+      suppressedImages?.add(row.targetId);
       continue;
+    }
+
+    if (suppressedImages) {
+      const image = matching[0] as Record<
+        string,
+        unknown
+      >;
+
+      if (
+        (
+          kind === "QUESTION" &&
+          (
+            (
+              row.publicationFormat === "SINGLE" &&
+              (
+                row.generationFormat !== "SINGLE" ||
+                row.publishedQuestionId !== row.targetId ||
+                row.publicationQuestionCount !== 1 ||
+                row.generationQuestionCount !== 1 ||
+                row.verificationQuestionOrder !== 1 ||
+                Object.keys(manifest.questions).length !== 1 ||
+                manifest.questions["1"] !== matching[0]
+              )
+            ) ||
+            (
+              row.publicationFormat === "MULTIPLE" &&
+              (
+                row.generationFormat !== "MULTIPLE" ||
+                row.generationQuestionCount !==
+                  row.publicationQuestionCount ||
+                !Number.isInteger(
+                  row.verificationQuestionOrder
+                ) ||
+                (row.verificationQuestionOrder ?? 0) < 1 ||
+                (row.verificationQuestionOrder ?? 0) >
+                  (row.generationQuestionCount ?? 0) ||
+                manifest.questions[
+                  String(row.verificationQuestionOrder)
+                ] !== matching[0]
+              )
+            ) ||
+            (
+              row.publicationFormat !== "SINGLE" &&
+              row.publicationFormat !== "MULTIPLE"
+            )
+          )
+        ) ||
+        image.verified !== true ||
+        !["REAL_IMAGE", "INTERNAL_GRAPHIC", "GENERATIVE_AI"]
+          .includes(String(image.sourceType)) ||
+        (
+          image.sourceType !== "REAL_IMAGE" &&
+          image.provenance !== null
+        )
+      ) {
+        suppressedImages.add(row.targetId);
+        continue;
+      }
+    }
+
+    if (
+      previewPolicy &&
+      previewOptions &&
+      kind === "QUESTION"
+    ) {
+      const question =
+        previewOptions.questions.get(
+          row.targetId
+        );
+
+      if (
+        question &&
+        row.publicationFormat === "SINGLE" &&
+        row.generationFormat === "SINGLE" &&
+        row.publishedQuestionId === row.targetId &&
+        row.publicationQuestionCount === 1 &&
+        row.generationQuestionCount === 1 &&
+        row.verificationQuestionOrder === 1 &&
+        manifest?.questions &&
+        typeof manifest.questions === "object" &&
+        !Array.isArray(manifest.questions) &&
+        Object.keys(manifest.questions).length === 1 &&
+        manifest.questions["1"] === matching[0] &&
+        row.generatedContent
+      ) {
+        try {
+          const originalContent =
+            JSON.parse(row.generatedContent);
+
+          if (
+            originalContent?.format === "SINGLE" &&
+            Array.isArray(originalContent.questions) &&
+            originalContent.questions.length === 1 &&
+            originalContent.questions[0]?.sport ===
+              row.verificationSport
+          ) {
+            const approvedPreview =
+              previewPolicy.readApprovedTriviaImagePreview(
+                matching[0],
+                target.imageUrl,
+                question,
+                originalContent.questions[0]
+              );
+
+            if (approvedPreview) {
+              previewOptions.previews.set(
+                row.targetId,
+                approvedPreview
+              );
+            }
+          }
+        } catch {
+          // Missing or inconsistent preview context
+          // must not prevent ordinary Trivia browsing.
+          // Retain the generic preview instead.
+        }
+      }
     }
 
     const attribution =
@@ -266,6 +574,16 @@ export async function getTriviaImageAttributions(
       "sourceType" in matching[0] &&
       matching[0].sourceType === "REAL_IMAGE"
     ) {
+      if (suppressedImages) {
+        suppressedImages.add(row.targetId);
+
+        previewOptions?.previews.delete(
+          row.targetId
+        );
+
+        continue;
+      }
+
       throw new Error(
         "INVALID_PUBLISHED_IMAGE_ATTRIBUTION"
       );

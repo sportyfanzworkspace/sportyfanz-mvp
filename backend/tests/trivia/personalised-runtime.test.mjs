@@ -557,6 +557,370 @@ try {
 
   pass("Fan without assignment cannot read another assignment");
 
+
+  console.log(
+    "\n===== PERSONALISED IMAGE API ACCEPTANCE ====="
+  );
+
+  const { randomUUID, randomBytes, createHash } =
+    await import("node:crypto");
+
+  const { SignJWT } = await import("jose");
+
+  const { requestContext } = await import(
+    "./request-context.mjs"
+  );
+
+  const { createAuthenticationSession } = await import(
+    "../../src/lib/authentication-session.ts"
+  );
+
+  const { GET: quizGET } = await import(
+    "../../src/app/api/trivia/quizzes/[quizId]/route.ts"
+  );
+
+  const previousAuthSecret = process.env.AUTH_SECRET;
+
+  const runtimeAuthSecret =
+    randomBytes(32).toString("hex");
+
+  process.env.AUTH_SECRET = runtimeAuthSecret;
+
+  const imageSecret =
+    new TextEncoder().encode(runtimeAuthSecret);
+
+  async function readPersonalisedImageQuiz(userId) {
+    const sessionId =
+      await createAuthenticationSession(
+        "fan",
+        userId
+      );
+
+    const token = await new SignJWT({
+      userId,
+      kind: "fan",
+      sessionId,
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
+      .setExpirationTime("10m")
+      .sign(imageSecret);
+
+    return requestContext.run({
+      cookies: {
+        sportyfanz_session: token,
+      },
+    }, async () => {
+      const response = await quizGET(
+        new Request(
+          `http://localhost/api/trivia/quizzes/${quizId}`
+        ),
+        {
+          params: Promise.resolve({
+            quizId: String(quizId),
+          }),
+        }
+      );
+
+      const body = await response.json();
+
+      assert.equal(
+        response.status,
+        200,
+        JSON.stringify(body)
+      );
+
+      assert.equal(body.success, true);
+
+      assert.equal(
+        response.headers.get("Cache-Control"),
+        "private, no-store"
+      );
+
+      assert.equal(
+        body.quiz.participationMode,
+        "PERSONALISED"
+      );
+
+      return body;
+    });
+  }
+
+  const assignmentImages = await f.query(`
+    SELECT
+      aq.id AS "assignedId",
+      aq."imageUrl" AS "originalAssignedImageUrl",
+      aq."questionId" AS "sourceId",
+      q."quizId" AS "sourceQuizId",
+      q."imageUrl" AS "originalImageUrl",
+      v."jobId",
+      v."questionOrder",
+      j."imageManifest"
+    FROM public.trivia_quiz_assignment_questions aq
+    INNER JOIN public.trivia_questions q
+      ON q.id = aq."questionId"
+    INNER JOIN public.trivia_question_verifications v
+      ON v."questionId" = q.id
+    INNER JOIN public.trivia_generation_jobs j
+      ON j.id = v."jobId"
+    WHERE aq."assignmentId" = $1
+      AND aq."answeredAt" IS NOT NULL
+    ORDER BY
+      (q."quizId" <> $2) DESC,
+      aq.position
+  `, [assignment.id, quizId]);
+
+  assert.ok(assignmentImages.rowCount > 0);
+
+  const targetImage = assignmentImages.rows[0];
+
+  const imageUrl =
+    "https://www.sportyfanz.com/uploads/sportyfanz/trivia/" +
+    randomUUID() + ".webp";
+
+  const provenance = [
+    "Lionel Messi",
+    "Cristiano Ronaldo",
+  ].map((name, index) => ({
+    sourceType: "REAL_IMAGE",
+    provider: "WIKIMEDIA_COMMONS",
+    subjectName: name,
+    subjectType: "PLAYER",
+
+    imageUrl:
+      `https://upload.wikimedia.org/test/personalised-${index}.jpg`,
+
+    sourceUrl:
+      `https://commons.wikimedia.org/wiki/File:Personalised-${index}.jpg`,
+
+    title: `${name} photograph`,
+    author: `Fixture photographer ${index}`,
+    license: "CC BY 4.0",
+    licenseUrl:
+      "https://creativecommons.org/licenses/by/4.0/",
+
+    attribution: `Fixture credit ${index}`,
+    mimeType: "image/jpeg",
+  }));
+
+  const image = {
+    imageUrl,
+
+    fingerprint: createHash("sha256")
+      .update(imageUrl)
+      .digest("hex"),
+
+    sizeBytes: 50000,
+    width: 1200,
+    height: 675,
+
+    generationModel: "wikimedia-commons",
+    verificationModel: "fixture-verifier",
+
+    sourceType: "REAL_IMAGE",
+    provenance,
+    fallbackReason: null,
+
+    verified: true,
+    previewSafe: false,
+    verifiedAt: new Date().toISOString(),
+  };
+
+  const manifest = {
+    questions: {
+      [String(targetImage.questionOrder)]: image,
+    },
+    cover: null,
+  };
+
+  const previousPublicationFlag =
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED;
+
+  async function writePersonalisedManifest(value) {
+    await f.query(`
+      UPDATE public.trivia_generation_jobs
+      SET "imageManifest" = $2
+      WHERE id = $1
+    `, [
+      targetImage.jobId,
+      JSON.stringify(value),
+    ]);
+  }
+
+  function findAssignedImage(body) {
+    const question = body.questions.find(
+      item => item.id === targetImage.assignedId
+    );
+
+    assert.ok(question);
+
+    assert.equal(question.contentRevealed, true);
+    assert.ok(question.question);
+    assert.equal(question.options.length, 4);
+
+    assert.equal(
+      Object.hasOwn(question, "correctOption"),
+      false
+    );
+
+    assert.equal(
+      Object.hasOwn(question, "explanation"),
+      false
+    );
+
+    return question;
+  }
+
+  try {
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED =
+      "true";
+
+    const balanceBefore = await f.snapshot(fanA);
+
+    await f.query(`
+      UPDATE public.trivia_questions
+      SET "imageUrl" = $2
+      WHERE id = $1
+    `, [targetImage.sourceId, imageUrl]);
+
+    const snapshotUpdate = await f.query(`
+      UPDATE public.trivia_quiz_assignment_questions
+      SET "imageUrl" = $2
+      WHERE id = $1
+        AND "assignmentId" = $3
+    `, [
+      targetImage.assignedId,
+      imageUrl,
+      assignment.id,
+    ]);
+
+    assert.equal(snapshotUpdate.rowCount, 1);
+
+    await writePersonalisedManifest(manifest);
+
+    const valid = findAssignedImage(
+      await readPersonalisedImageQuiz(fanA)
+    );
+
+    assert.equal(valid.imageUrl, imageUrl);
+
+    assert.equal(
+      valid.imageAttribution.author,
+      provenance[0].author
+    );
+
+    assert.equal(
+      valid.imageAttribution.additionalCredits.length,
+      1
+    );
+
+    assert.equal(
+      valid.imageAttribution.additionalCredits[0].author,
+      provenance[1].author
+    );
+
+    pass("Personalised API delivers original source image and both credits");
+
+    console.log(
+      "Source quiz differs from assigned quiz:",
+      targetImage.sourceQuizId !== quizId
+    );
+
+    const independent =
+      await readPersonalisedImageQuiz(fanB);
+
+    for (const question of independent.questions) {
+      if (!question.contentRevealed) {
+        assert.equal(question.imageUrl, null);
+        assert.equal(question.imageAttribution, null);
+      }
+    }
+
+    pass("Personalised hidden questions expose no images or credits");
+
+    const invalid = structuredClone(manifest);
+
+    invalid.questions[
+      String(targetImage.questionOrder)
+    ].provenance = null;
+
+    await writePersonalisedManifest(invalid);
+
+    const suppressed = findAssignedImage(
+      await readPersonalisedImageQuiz(fanA)
+    );
+
+    assert.equal(suppressed.imageUrl, null);
+    assert.equal(suppressed.imageAttribution, null);
+
+    pass("Personalised invalid photograph credits suppress image only");
+
+    await writePersonalisedManifest(manifest);
+
+    const restored = findAssignedImage(
+      await readPersonalisedImageQuiz(fanA)
+    );
+
+    assert.equal(restored.imageUrl, imageUrl);
+
+    assert.deepEqual(
+      restored.imageAttribution,
+      valid.imageAttribution
+    );
+
+    pass("Personalised valid image restoration recovers both credits");
+
+    assert.deepEqual(
+      await f.snapshot(fanA),
+      balanceBefore
+    );
+
+    pass("Personalised image delivery does not alter Fan Points");
+
+  } finally {
+    await f.query(`
+      UPDATE public.trivia_quiz_assignment_questions
+      SET "imageUrl" = $2
+      WHERE id = $1
+        AND "assignmentId" = $3
+    `, [
+      targetImage.assignedId,
+      targetImage.originalAssignedImageUrl,
+      assignment.id,
+    ]);
+
+    await f.query(`
+      UPDATE public.trivia_questions
+      SET "imageUrl" = $2
+      WHERE id = $1
+    `, [
+      targetImage.sourceId,
+      targetImage.originalImageUrl,
+    ]);
+
+    await f.query(`
+      UPDATE public.trivia_generation_jobs
+      SET "imageManifest" = $2
+      WHERE id = $1
+    `, [
+      targetImage.jobId,
+      targetImage.imageManifest,
+    ]);
+
+    if (previousPublicationFlag === undefined) {
+      delete process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED;
+    } else {
+      process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED =
+        previousPublicationFlag;
+    }
+
+    if (previousAuthSecret === undefined) {
+      delete process.env.AUTH_SECRET;
+    } else {
+      process.env.AUTH_SECRET = previousAuthSecret;
+    }
+  }
+
   console.log(
     `===== ${passed} PERSONALISED RUNTIME CHECKS PASSED =====`
   );

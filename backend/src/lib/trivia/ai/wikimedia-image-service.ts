@@ -1,5 +1,10 @@
 import "server-only";
 
+import {
+  canonicalTriviaPhotoSource,
+  canonicalTriviaPhotoImage,
+} from "./photo-identity-service";
+
 import sharp from "sharp";
 
 import {
@@ -186,9 +191,22 @@ function parseLicensedImage(
   page: CommonsPage,
   subject: SelectedImageSubject
 ): LicensedSportsImage | null {
-  const info = page.imageinfo?.[0];
+  if (
+    !page ||
+    typeof page !== "object" ||
+    typeof page.title !== "string" ||
+    !Array.isArray(page.imageinfo)
+  ) {
+    return null;
+  }
 
-  if (!info) {
+  const info = page.imageinfo[0];
+
+  if (
+    !info ||
+    typeof info !== "object" ||
+    Array.isArray(info)
+  ) {
     return null;
   }
 
@@ -283,10 +301,13 @@ function parseLicensedImage(
     !title ||
     !imageUrl ||
     !sourceUrl ||
+    !new URL(sourceUrl).pathname.startsWith("/wiki/File:") ||
     !info.mime ||
     !ALLOWED_MIME_TYPES.includes(info.mime) ||
-    !info.width ||
-    !info.height ||
+    typeof info.width !== "number" ||
+    typeof info.height !== "number" ||
+    !Number.isSafeInteger(info.width) ||
+    !Number.isSafeInteger(info.height) ||
     info.width < 320 ||
     info.height < 180
   ) {
@@ -321,9 +342,14 @@ export async function searchLicensedSportsImages(
   const config = getHybridImageConfig();
 
   if (
+    config.mode !== "HYBRID" ||
     !config.realImagesEnabled ||
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED
+      !== "true" ||
     ![
       "PLAYER",
+      "COACH",
+      "MANAGER",
       "TEAM",
       "STADIUM",
       "COMPETITION",
@@ -403,7 +429,8 @@ export async function searchLicensedSportsImages(
   }
 
   const candidates: LicensedSportsImage[] = [];
-  const seen = new Set<string>();
+  const seenSources = new Set<string>();
+  const seenImages = new Set<string>();
 
   for (const page of pages) {
     const image = parseLicensedImage(
@@ -411,11 +438,27 @@ export async function searchLicensedSportsImages(
       subject
     );
 
-    if (!image || seen.has(image.imageUrl)) {
+    if (!image) {
       continue;
     }
 
-    seen.add(image.imageUrl);
+    const sourceKey =
+      canonicalTriviaPhotoSource(image.sourceUrl);
+
+    const imageKey =
+      canonicalTriviaPhotoImage(image.imageUrl);
+
+    if (
+      !sourceKey ||
+      !imageKey ||
+      seenSources.has(sourceKey) ||
+      seenImages.has(imageKey)
+    ) {
+      continue;
+    }
+
+    seenSources.add(sourceKey);
+    seenImages.add(imageKey);
     candidates.push(image);
 
     if (
@@ -438,7 +481,12 @@ export async function downloadLicensedSportsImage(
 }> {
   const config = getHybridImageConfig();
 
-  if (!config.realImagesEnabled) {
+  if (
+    config.mode !== "HYBRID" ||
+    !config.realImagesEnabled ||
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED
+      !== "true"
+  ) {
     throw new Error("REAL_TRIVIA_IMAGES_DISABLED");
   }
 
@@ -469,7 +517,10 @@ export async function downloadLicensedSportsImage(
     response.headers.get("content-type") ?? ""
   ).split(";")[0].trim().toLowerCase();
 
-  if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+  if (
+    !ALLOWED_MIME_TYPES.includes(mimeType) ||
+    mimeType !== image.mimeType
+  ) {
     throw new Error("INVALID_WIKIMEDIA_IMAGE_TYPE");
   }
 
@@ -497,12 +548,23 @@ export async function downloadLicensedSportsImage(
     metadata.height < 180 ||
     metadata.width > 4096 ||
     metadata.height > 4096 ||
+    metadata.width * metadata.height > 16_777_216 ||
     (metadata.pages ?? 1) > 1
   ) {
     throw new Error(
       "INVALID_WIKIMEDIA_IMAGE_METADATA"
     );
   }
+
+  // Metadata alone does not establish that
+  // the complete photograph can be decoded.
+  await sharp(bytes, {
+    failOn: "warning",
+    limitInputPixels: 16_777_216,
+    animated: false,
+  })
+    .raw()
+    .toBuffer();
 
   return {
     bytes,

@@ -19,6 +19,10 @@ export type AITriviaOption =
   | "C"
   | "D";
 
+import type {
+  TriviaImageSelection,
+} from "./image-selection-service";
+
 export type GeneratedTriviaQuestion = {
   sport: AITriviaSport;
   difficulty: AITriviaDifficulty;
@@ -40,10 +44,16 @@ export type GeneratedTriviaQuestion = {
 
   imagePrompt: string;
 
+  // Optional for compatibility with existing jobs.
+  imageSelection?: TriviaImageSelection;
+
+
   // AI-proposed subject, not yet independently verified.
   imageSubject?: {
     type:
       | "PLAYER"
+      | "COACH"
+      | "MANAGER"
       | "TEAM"
       | "STADIUM"
       | "COMPETITION"

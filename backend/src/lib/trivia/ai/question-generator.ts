@@ -146,6 +146,7 @@ function buildResponseSchema(
             "sourceUrls",
             "imagePrompt",
             "imageSubject",
+            "imageSelection",
           ],
 
           properties: {
@@ -182,6 +183,50 @@ function buildResponseSchema(
 
             imagePrompt: string,
 
+            imageSelection: {
+              type: "OBJECT",
+
+              required: ["mode", "subjects"],
+
+              properties: {
+                mode: {
+                  type: "STRING",
+                  enum: [
+                    "GENERAL_SPORT",
+                    "SINGLE",
+                    "COMPARISON",
+                  ],
+                },
+
+                subjects: {
+                  type: "ARRAY",
+                  minItems: 0,
+                  maxItems: 4,
+
+                  items: {
+                    type: "OBJECT",
+                    required: ["type", "name"],
+
+                    properties: {
+                      type: {
+                        type: "STRING",
+                        enum: [
+                          "PLAYER",
+                          "COACH",
+                          "MANAGER",
+                          "TEAM",
+                          "STADIUM",
+                          "COMPETITION",
+                        ],
+                      },
+
+                      name: string,
+                    },
+                  },
+                },
+              },
+            },
+
             imageSubject: {
               type: "OBJECT",
 
@@ -192,6 +237,8 @@ function buildResponseSchema(
                   type: "STRING",
                   enum: [
                     "PLAYER",
+                    "COACH",
+                    "MANAGER",
                     "TEAM",
                     "STADIUM",
                     "COMPETITION",
@@ -329,12 +376,49 @@ IMAGE RULES:
 - Provide an original sports illustration prompt
   for every question.
 
-- Also provide an imageSubject object containing
-  a subject type and subject name.
+- Provide an imageSelection object containing
+  mode and subjects.
 
-- Use PLAYER, TEAM, STADIUM or COMPETITION only
-  when that exact entity name already appears
+- SINGLE: exactly one explicitly named subject.
+- COMPARISON: two to four explicitly named subjects
+  of the same category. COACH and MANAGER may be mixed.
+- GENERAL_SPORT: an empty subjects array.
+
+- Every selected subject must already appear
   explicitly in the visible question.
+- Never select subjects appearing only in the
+  answer options, explanation or image prompt.
+- Never select a subject matching or overlapping
+  any of the four answer options.
+- For comparisons include all relevant named
+  subjects, not only one participant.
+- Do not select duplicate subjects or aliases
+  of the same subject.
+- Do not create an image composition that
+  highlights or suggests the correct answer.
+- If complete and safe selection is uncertain,
+  return GENERAL_SPORT with an empty subjects array.
+- For rules questions prefer neutral illustrations
+  that do not demonstrate the correct answer.
+
+- Retain imageSubject for compatibility.
+- For SINGLE, imageSubject must match the
+  sole selected subject.
+- For COMPARISON or GENERAL_SPORT, set the
+  legacy imageSubject to GENERAL_SPORT with
+  the sport name.
+
+- Use PLAYER, COACH, MANAGER, TEAM, STADIUM or
+  COMPETITION only when that exact entity name
+  already appears explicitly in the visible question.
+- Use PLAYER for athletes and active or former players.
+- Use COACH or MANAGER for explicitly named coaching
+  or managerial subjects across all supported sports.
+- Use TEAM for clubs, franchises and national teams.
+- Use COMPETITION for leagues, cups and tournaments.
+- Do not invent subject identities or sporting roles.
+- Prefer a specific named subject when it is safe
+  and does not reveal any answer option.
 
 - Never select an entity appearing only in the
   answer options or explanation.

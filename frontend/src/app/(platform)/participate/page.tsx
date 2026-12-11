@@ -126,6 +126,9 @@ type TriviaQuestion = Partial<TriviaCountdownFields> & {
   activityType?: "SINGLE";
   questionCount?: number;
   previewTitle?: string;
+  previewImageUrl?: string | null;
+  previewImageAttribution?:
+    TriviaImageAttribution | null;
   contentRevealed?: boolean;
   question: string;
   imageUrl: string | null;
@@ -1135,6 +1138,11 @@ function renderTriviaCountdown(
    * GLOBAL UI STATE
    * ============================================================
    */
+
+  const [
+    failedTriviaPreviewImages,
+    setFailedTriviaPreviewImages,
+  ] = useState<Record<string, boolean>>({});
 
   const [guestTriviaReveals, setGuestTriviaReveals] =
     useState<Record<number, boolean>>({});
@@ -4701,6 +4709,7 @@ async function handleTriviaAnswer(
                   ).sessionStatus ?? ""
                 )
           ) && !triviaResults[getTriviaQuestionKey(question.id)] ? (
+            <>
             <button
               type="button"
               className="sf-trivia-reveal-card"
@@ -4724,8 +4733,31 @@ async function handleTriviaAnswer(
               }
             >
               <img
-                src="/images/trivia/quick-trivia.svg"
+                src={
+                  question.previewImageUrl &&
+                  !failedTriviaPreviewImages[
+                    question.previewImageUrl
+                  ]
+                    ? question.previewImageUrl
+                    : "/images/trivia/quick-trivia.svg"
+                }
                 alt="Quick Sports Trivia challenge preview"
+                onError={() => {
+                  const failedUrl =
+                    question.previewImageUrl;
+
+                  if (failedUrl) {
+                    setFailedTriviaPreviewImages(
+                      current =>
+                        current[failedUrl]
+                          ? current
+                          : {
+                              ...current,
+                              [failedUrl]: true,
+                            }
+                    );
+                  }
+                }}
                 width={1200}
                 height={675}
                 loading="lazy"
@@ -4773,6 +4805,19 @@ async function handleTriviaAnswer(
                         : "Tap to Reveal Question"}
               </span>
             </button>
+
+            {question.previewImageUrl &&
+              !failedTriviaPreviewImages[
+                question.previewImageUrl
+              ] &&
+              question.previewImageAttribution && (
+                <TriviaImageCredit
+                  attribution={
+                    question.previewImageAttribution
+                  }
+                />
+              )}
+            </>
           ) : (
           <>
           <h2>{question.question}</h2>

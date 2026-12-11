@@ -17,6 +17,10 @@ import {
   validateProposedImageSubject,
 } from "./proposed-image-subject";
 
+import {
+  validateTriviaImageSelection,
+} from "./image-selection-service";
+
 const OPTIONS = ["A", "B", "C", "D"] as const;
 
 export class TriviaContentError extends Error {
@@ -266,7 +270,7 @@ function validateQuestion(
     return fail("INVALID_CORRECT_OPTION");
   }
 
-  return {
+  const validated: GeneratedTriviaQuestion = {
     sport,
     difficulty,
 
@@ -303,6 +307,35 @@ function validateQuestion(
       item.imageSubject
     ),
   };
+
+  // Existing jobs may not contain imageSelection.
+  // Preserve their legacy image subject behaviour.
+  if (
+    Object.prototype.hasOwnProperty.call(
+      item,
+      "imageSelection"
+    )
+  ) {
+    const selection =
+      validateTriviaImageSelection(
+        item.imageSelection,
+        validated
+      );
+
+    validated.imageSelection = selection;
+
+    // Keep the legacy field consistent with
+    // the validated modern selection.
+    validated.imageSubject =
+      selection.mode === "SINGLE"
+        ? { ...selection.subjects[0] }
+        : {
+            type: "GENERAL_SPORT",
+            name: validated.sport,
+          };
+  }
+
+  return validated;
 }
 
 export function validateGeneratedTrivia(

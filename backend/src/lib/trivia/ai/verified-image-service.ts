@@ -1,6 +1,10 @@
 import "server-only";
 
 import {
+  createTriviaPreviewFingerprint,
+} from "./image-preview-fingerprint";
+
+import {
   withOptionalTriviaBudget,
 } from "./request-budget-context";
 
@@ -9,7 +13,7 @@ import {
 } from "node:crypto";
 
 import {
-  uploadImageToQServers,
+  uploadVerifiedTriviaImageToQServers,
 } from "@/lib/uploads/qservers-ftps";
 
 import {
@@ -33,8 +37,19 @@ import {
 } from "./image-verifier";
 
 import {
-  hasAttributionAnswerClue,
+  isValidTriviaPhotoProvenance,
 } from "./image-publication-policy";
+
+function realImageStorageAllowed(): boolean {
+  const currentConfig = getHybridImageConfig();
+
+  return (
+    currentConfig.mode === "HYBRID" &&
+    currentConfig.realImagesEnabled &&
+    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED
+      === "true"
+  );
+}
 
 async function inspectCandidate(
   candidate: HybridImageCandidate,
@@ -42,7 +57,10 @@ async function inspectCandidate(
 ) {
   await input.assertOwnership();
 
+  // Compositions are already processed.
+  // Avoid cropping or recompressing panels.
   const processed =
+    candidate.processedComposition ??
     await processTriviaImage(candidate.image);
 
   await input.assertOwnership();
@@ -99,6 +117,32 @@ export async function generateVerifiedTriviaImage(
 
   const config = getHybridImageConfig();
 
+  // Once ownership validation fails,
+  // this operation must never resume.
+  const originalAssertOwnership =
+    input.assertOwnership;
+
+  let ownershipFailed = false;
+  let ownershipError: unknown;
+
+  input = {
+    ...input,
+
+    assertOwnership: async () => {
+      if (ownershipFailed) {
+        throw ownershipError;
+      }
+
+      try {
+        await originalAssertOwnership();
+      } catch (error) {
+        ownershipFailed = true;
+        ownershipError = error;
+        throw error;
+      }
+    },
+  };
+
   await input.assertOwnership();
 
   let candidate =
@@ -108,8 +152,7 @@ export async function generateVerifiedTriviaImage(
   // until attribution is exposed to fans.
   if (
     candidate.sourceType === "REAL_IMAGE" &&
-    process.env.AI_TRIVIA_REAL_IMAGE_PUBLICATION_ENABLED
-      !== "true"
+    !realImageStorageAllowed()
   ) {
     candidate =
       await createNeutralImageFallback(
@@ -117,37 +160,26 @@ export async function generateVerifiedTriviaImage(
       );
   }
 
-  if (
-    candidate.sourceType === "REAL_IMAGE" &&
-    input.verification.kind === "QUESTION"
-  ) {
-    const provenance = candidate.provenance;
-
-    let safe = false;
-
-    if (provenance) {
-      try {
-        safe = !hasAttributionAnswerClue(
-          [
-            provenance.title,
-            provenance.author,
-            provenance.license,
-            provenance.attribution,
-            decodeURIComponent(provenance.sourceUrl),
-          ].join(" "),
-          input.verification.question
-        );
-      } catch {
-        safe = false;
-      }
-    }
+  if (candidate.sourceType === "REAL_IMAGE") {
+    const safe =
+      input.verification.kind === "QUESTION" &&
+      isValidTriviaPhotoProvenance(
+        candidate.provenance,
+        input.verification.question
+      );
 
     if (!safe) {
       await input.assertOwnership();
 
+      if (!getHybridImageConfig().internalImagesEnabled) {
+        throw new Error(
+          "INVALID_TRIVIA_PHOTO_PROVENANCE"
+        );
+      }
+
       candidate =
         await createNeutralImageFallback(
-          "ATTRIBUTION_ANSWER_PROTECTION"
+          "INVALID_TRIVIA_PHOTO_PROVENANCE"
         );
     }
   }
@@ -211,12 +243,81 @@ export async function generateVerifiedTriviaImage(
     );
   }
 
+  await input.assertOwnership();
+
+  // Retrieval or publication may have been
+  // disabled during visual verification.
+  // Never upload a real photograph in that case.
+  if (
+    candidate.sourceType === "REAL_IMAGE" &&
+    !realImageStorageAllowed()
+  ) {
+    if (!getHybridImageConfig().internalImagesEnabled) {
+      throw new Error(
+        "REAL_IMAGE_STORAGE_DISABLED"
+      );
+    }
+
+    candidate =
+      await createNeutralImageFallback(
+        "REAL_IMAGE_STORAGE_DISABLED"
+      );
+
+    inspected = await inspectCandidate(
+      candidate,
+      input
+    );
+
+    if (
+      !inspected.verification.verified ||
+      candidate.sourceType !== "INTERNAL_GRAPHIC" ||
+      candidate.provenance !== null
+    ) {
+      throw new Error(
+        "INVALID_NEUTRAL_IMAGE_FALLBACK"
+      );
+    }
+
+    await input.assertOwnership();
+  }
+
+  if (
+    candidate.sourceType === "REAL_IMAGE" &&
+    (
+      input.verification.kind !== "QUESTION" ||
+      !isValidTriviaPhotoProvenance(
+        candidate.provenance,
+        input.verification.question
+      )
+    )
+  ) {
+    throw new Error(
+      "INVALID_TRIVIA_PHOTO_PROVENANCE_BEFORE_UPLOAD"
+    );
+  }
+
   const {
     processed,
     verification,
   } = inspected;
 
-  await input.assertOwnership();
+  if (
+    !Buffer.isBuffer(processed.bytes) ||
+    processed.bytes.length < 1 ||
+    processed.bytes.length > 1048576 ||
+    processed.sizeBytes !== processed.bytes.length ||
+    processed.mimeType !== "image/webp" ||
+    !Number.isSafeInteger(processed.width) ||
+    !Number.isSafeInteger(processed.height) ||
+    processed.width < 320 ||
+    processed.width > 1200 ||
+    processed.height < 180 ||
+    processed.height > 675
+  ) {
+    throw new Error(
+      "INVALID_PROCESSED_TRIVIA_IMAGE"
+    );
+  }
 
   const fingerprint = createHash("sha256")
     .update(processed.bytes)
@@ -230,10 +331,20 @@ export async function generateVerifiedTriviaImage(
     }
   );
 
+  // Last synchronous policy check before
+  // initiating the external storage operation.
+  if (
+    candidate.sourceType === "REAL_IMAGE" &&
+    !realImageStorageAllowed()
+  ) {
+    throw new Error(
+      "REAL_IMAGE_STORAGE_DISABLED"
+    );
+  }
+
   const imageUrl =
-    await uploadImageToQServers(
-      file,
-      "trivia"
+    await uploadVerifiedTriviaImageToQServers(
+      file
     );
 
   await input.assertOwnership();
@@ -245,6 +356,18 @@ export async function generateVerifiedTriviaImage(
   ) {
     throw new Error(
       "INVALID_VERIFIED_IMAGE_URL"
+    );
+  }
+
+  // An upload already in progress cannot be
+  // recalled here. Prevent its publication
+  // if the policy changed during storage.
+  if (
+    candidate.sourceType === "REAL_IMAGE" &&
+    !realImageStorageAllowed()
+  ) {
+    throw new Error(
+      "REAL_IMAGE_PUBLICATION_DISABLED_AFTER_UPLOAD"
     );
   }
 
@@ -263,6 +386,27 @@ export async function generateVerifiedTriviaImage(
     fallbackReason: candidate.fallbackReason,
 
     verified: true as const,
+
+    previewSafe:
+      input.verification.kind === "QUESTION" &&
+      verification.previewSafe === true,
+
+    previewQuestionFingerprint:
+      input.verification.kind === "QUESTION" &&
+      verification.previewSafe === true
+        ? createTriviaPreviewFingerprint(
+            input.verification.question
+          )
+        : null,
+
+    previewImageSelection:
+      input.verification.kind === "QUESTION" &&
+      verification.previewSafe === true &&
+      candidate.sourceType === "REAL_IMAGE" &&
+      Array.isArray(candidate.provenance)
+        ? input.verification.question.imageSelection ?? null
+        : null,
+
     verifiedAt: verification.checkedAt,
   };
 }

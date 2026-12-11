@@ -157,6 +157,9 @@ export async function GET(
           ])
         );
 
+        const suppressedQuestionIds = new Set<number>();
+        const suppressedCoverIds = new Set<number>();
+
         const [imageCredits, coverCredits] =
           await Promise.all([
             getTriviaImageAttributions(
@@ -173,14 +176,18 @@ export async function GET(
                     }]
                   : [];
               }),
-              "QUESTION"
+              "QUESTION",
+              undefined,
+              suppressedQuestionIds
             ),
             getTriviaImageAttributions(
               [{
                 id: quiz.id,
                 imageUrl: quiz.coverImageUrl,
               }],
-              "QUIZ_COVER"
+              "QUIZ_COVER",
+              undefined,
+              suppressedCoverIds
             ),
           ]);
 
@@ -235,7 +242,9 @@ export async function GET(
               id: quiz.id,
               title: quiz.title,
               description: quiz.description,
-              coverImageUrl: quiz.coverImageUrl,
+              coverImageUrl: suppressedCoverIds.has(quiz.id)
+                ? null
+                : quiz.coverImageUrl,
               coverImageAttribution:
                 coverCredits.get(quiz.id) ?? null,
 
@@ -330,9 +339,12 @@ export async function GET(
                   ? item.question ?? ""
                   : "",
 
-                imageUrl: contentRevealed
-                  ? item.imageUrl
-                  : null,
+                imageUrl:
+                  contentRevealed &&
+                  sourceId !== undefined &&
+                  !suppressedQuestionIds.has(sourceId)
+                    ? item.imageUrl
+                    : null,
 
                 imageAttribution:
                   contentRevealed &&
@@ -473,18 +485,25 @@ export async function GET(
       );
     }
 
+    const suppressedQuestionIds = new Set<number>();
+    const suppressedCoverIds = new Set<number>();
+
     const [imageCredits, coverCredits] =
       await Promise.all([
         getTriviaImageAttributions(
           availableQuestions,
-          "QUESTION"
+          "QUESTION",
+          undefined,
+          suppressedQuestionIds
         ),
         getTriviaImageAttributions(
           [{
             id: quiz.id,
             imageUrl: quiz.coverImageUrl,
           }],
-          "QUIZ_COVER"
+          "QUIZ_COVER",
+          undefined,
+          suppressedCoverIds
         ),
       ]);
 
@@ -577,7 +596,9 @@ export async function GET(
         id: quiz.id,
         title: quiz.title,
         description: quiz.description,
-        coverImageUrl: quiz.coverImageUrl,
+        coverImageUrl: suppressedCoverIds.has(quiz.id)
+                ? null
+                : quiz.coverImageUrl,
         coverImageAttribution:
           coverCredits.get(quiz.id) ?? null,
         startsAt: quiz.startsAt,
@@ -680,9 +701,11 @@ export async function GET(
           question: contentRevealed
             ? question.question
             : "",
-          imageUrl: contentRevealed
-            ? question.imageUrl
-            : null,
+          imageUrl:
+            contentRevealed &&
+            !suppressedQuestionIds.has(question.id)
+              ? question.imageUrl
+              : null,
           imageAttribution: contentRevealed
             ? imageCredits.get(question.id) ?? null
             : null,

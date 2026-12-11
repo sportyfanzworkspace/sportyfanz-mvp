@@ -102,6 +102,111 @@ export async function uploadImageToQServers(
     );
   }
 
+  return uploadValidatedImage(
+    output,
+    category,
+    imageType.extension
+  );
+}
+
+/**
+ * Store an already processed and visually verified
+ * automated Trivia image without recompression.
+ *
+ * The caller remains responsible for visual approval,
+ * provenance, worker ownership and publication policy.
+ */
+export async function uploadVerifiedTriviaImageToQServers(
+  file: File
+): Promise<string> {
+  const maximumBytes = 1024 * 1024;
+
+  if (
+    file.type !== "image/webp" ||
+    !Number.isSafeInteger(file.size) ||
+    file.size < 1 ||
+    file.size > maximumBytes
+  ) {
+    throw new Error(
+      "INVALID_VERIFIED_TRIVIA_IMAGE_FILE"
+    );
+  }
+
+  const input = Buffer.from(
+    await file.arrayBuffer()
+  );
+
+  if (
+    input.length !== file.size ||
+    input.length < 1 ||
+    input.length > maximumBytes
+  ) {
+    throw new Error(
+      "INVALID_VERIFIED_TRIVIA_IMAGE_SIZE"
+    );
+  }
+
+  const processor = sharp(input, {
+    failOn: "warning",
+    limitInputPixels: 1200 * 675,
+    animated: false,
+  });
+
+  const metadata = await processor.metadata();
+
+  if (
+    metadata.format !== "webp" ||
+    !metadata.width ||
+    !metadata.height ||
+    metadata.width < 320 ||
+    metadata.width > 1200 ||
+    metadata.height < 180 ||
+    metadata.height > 675 ||
+    (metadata.pages ?? 1) !== 1 ||
+    metadata.hasAlpha ||
+    metadata.exif ||
+    metadata.icc ||
+    metadata.iptc ||
+    metadata.xmp
+  ) {
+    throw new Error(
+      "INVALID_VERIFIED_TRIVIA_IMAGE_METADATA"
+    );
+  }
+
+  // Decode the complete image to detect corrupt data.
+  // Do not use the decoded bytes for storage.
+  const decoded = await processor
+    .raw()
+    .toBuffer({
+      resolveWithObject: true,
+    });
+
+  if (
+    decoded.info.width !== metadata.width ||
+    decoded.info.height !== metadata.height ||
+    decoded.info.channels !== 3 ||
+    decoded.data.length !==
+      metadata.width * metadata.height * 3
+  ) {
+    throw new Error(
+      "INVALID_VERIFIED_TRIVIA_IMAGE_DECODE"
+    );
+  }
+
+  // Upload exactly the original verified WebP bytes.
+  return uploadValidatedImage(
+    input,
+    "trivia",
+    "webp"
+  );
+}
+
+async function uploadValidatedImage(
+  output: Buffer,
+  category: ImageCategory,
+  extension: "jpg" | "png" | "webp"
+): Promise<string> {
   const host = process.env.QSERVERS_FTPS_HOST;
   const username = process.env.QSERVERS_FTPS_USERNAME;
   const password = process.env.QSERVERS_FTPS_PASSWORD;
@@ -113,7 +218,7 @@ export async function uploadImageToQServers(
   }
 
   const filename =
-    `${randomUUID()}.${imageType.extension}`;
+    `${randomUUID()}.${extension}`;
 
   const temporaryFilename =
     `.${filename}.uploading`;

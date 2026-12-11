@@ -9,6 +9,8 @@ export type TriviaImageSourceType =
 
 export const TRIVIA_IMAGE_SUBJECT_TYPES = [
   "PLAYER",
+  "COACH",
+  "MANAGER",
   "TEAM",
   "STADIUM",
   "COMPETITION",

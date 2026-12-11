@@ -118,10 +118,29 @@ export async function GET() {
         new Date(a.createdAt).getTime()
       );
 
+    const imagePreviews = new Map<
+      number,
+      import("@/lib/trivia/ai/image-preview-policy")
+        .TriviaImagePreview
+    >();
+
+    const suppressedImageIds =
+      new Set<number>();
+
     const imageCredits =
       await getTriviaImageAttributions(
         unansweredQuestions,
-        "QUESTION"
+        "QUESTION",
+        {
+          questions: new Map(
+            unansweredQuestions.map(question => [
+              question.id,
+              question,
+            ])
+          ),
+          previews: imagePreviews,
+          suppressedImageIds,
+        }
       );
 
     return NextResponse.json({
@@ -152,6 +171,15 @@ export async function GET() {
         activityType: "SINGLE",
         questionCount: 1,
         previewTitle: "Quick Sports Trivia",
+
+        previewImageUrl:
+          imagePreviews.get(question.id)
+            ?.previewImageUrl ?? null,
+
+        previewImageAttribution:
+          imagePreviews.get(question.id)
+            ?.previewImageAttribution ?? null,
+
         contentRevealed,
         question: contentRevealed
           ? question.question
@@ -169,12 +197,16 @@ export async function GET() {
           : null,
         quizId: question.quizId,
         questionOrder: question.questionOrder,
-        imageUrl: contentRevealed
-          ? question.imageUrl
-          : null,
-        imageAttribution: contentRevealed
-          ? imageCredits.get(question.id) ?? null
-          : null,
+        imageUrl:
+          contentRevealed &&
+          !suppressedImageIds.has(question.id)
+            ? question.imageUrl
+            : null,
+        imageAttribution:
+          contentRevealed &&
+          !suppressedImageIds.has(question.id)
+            ? imageCredits.get(question.id) ?? null
+            : null,
         attempted: false,
         ...timing,
         };

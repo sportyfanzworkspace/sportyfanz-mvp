@@ -10,6 +10,8 @@ import {
 
 const REAL_SUBJECT_TYPES = [
   "PLAYER",
+  "COACH",
+  "MANAGER",
   "TEAM",
   "STADIUM",
   "COMPETITION",

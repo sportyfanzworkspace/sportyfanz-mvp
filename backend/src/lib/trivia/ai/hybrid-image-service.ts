@@ -12,6 +12,14 @@ import {
 } from "./hybrid-subject-service";
 
 import {
+  selectRealTriviaPhotographs,
+} from "./real-image-selection-service";
+
+import type {
+  ProcessedTriviaImage,
+} from "./image-processor";
+
+import {
   searchLicensedSportsImages,
   downloadLicensedSportsImage,
   type LicensedSportsImage,
@@ -34,7 +42,12 @@ import type {
 export type HybridImageCandidate = {
   sourceType: TriviaImageSourceType;
   image: GeneratedTriviaImage;
-  provenance: LicensedSportsImage | null;
+  provenance:
+    | LicensedSportsImage
+    | LicensedSportsImage[]
+    | null;
+
+  processedComposition?: ProcessedTriviaImage;
   fallbackReason: string | null;
 };
 
@@ -245,6 +258,76 @@ export async function createHybridImageCandidate(
       === "true" &&
     input.verification.kind === "QUESTION"
   ) {
+    const question =
+      input.verification.question;
+
+    // Modern selections use the independent
+    // Trivia photograph composition service.
+    if (question.imageSelection !== undefined) {
+      let composition:
+        Awaited<
+          ReturnType<typeof selectRealTriviaPhotographs>
+        > = null;
+
+      let ownershipFailed = false;
+
+      const assertRetrievalOwnership = async () => {
+        try {
+          await input.assertOwnership();
+        } catch (error) {
+          ownershipFailed = true;
+          throw error;
+        }
+      };
+
+      try {
+        composition =
+          await selectRealTriviaPhotographs(
+            question,
+            assertRetrievalOwnership
+          );
+      } catch (error) {
+        if (ownershipFailed) {
+          throw error;
+        }
+
+        // A failed retrieval or composition
+        // may fall back only after checking
+        // that the worker still owns the job.
+        console.warn(
+          "[AI Trivia] Photograph composition unavailable"
+        );
+      }
+
+      await input.assertOwnership();
+
+      if (composition) {
+        return {
+          sourceType: "REAL_IMAGE",
+
+          image: {
+            bytes: composition.processed.bytes,
+            mimeType: composition.processed.mimeType,
+            model: composition.model,
+            totalTokens: null,
+          },
+
+          processedComposition:
+            composition.processed,
+
+          provenance: composition.provenance,
+          fallbackReason: null,
+        };
+      }
+
+      return createInternalImageCandidate(
+        input,
+        "SAFE_PHOTO_COMPOSITION_UNAVAILABLE"
+      );
+    }
+
+    // Retain the legacy single-subject path
+    // for existing generation checkpoints.
     const subject =
       await resolveHybridImageSubject(
         input.verification.question

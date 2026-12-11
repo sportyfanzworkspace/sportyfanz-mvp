@@ -206,13 +206,17 @@ export async function GET() {
       attempts.map((attempt) => attempt.questionId)
     );
 
+    const suppressedCoverIds = new Set<number>();
+
     const coverCredits =
       await getTriviaImageAttributions(
         availableQuizzes.map(quiz => ({
           id: quiz.id,
           imageUrl: quiz.coverImageUrl,
         })),
-        "QUIZ_COVER"
+        "QUIZ_COVER",
+        undefined,
+        suppressedCoverIds
       );
 
     const assignedProgress = userId
@@ -250,7 +254,9 @@ export async function GET() {
             id: quiz.id,
             title: quiz.title,
             description: quiz.description,
-            coverImageUrl: quiz.coverImageUrl,
+            coverImageUrl: suppressedCoverIds.has(quiz.id)
+              ? null
+              : quiz.coverImageUrl,
             coverImageAttribution:
               coverCredits.get(quiz.id) ?? null,
 
@@ -387,7 +393,9 @@ export async function GET() {
           id: quiz.id,
           title: quiz.title,
           description: quiz.description,
-          coverImageUrl: quiz.coverImageUrl,
+          coverImageUrl: suppressedCoverIds.has(quiz.id)
+              ? null
+              : quiz.coverImageUrl,
           coverImageAttribution:
             coverCredits.get(quiz.id) ?? null,
           startsAt: quiz.startsAt,
