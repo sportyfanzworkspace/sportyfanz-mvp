@@ -1,0 +1,41 @@
+[
+  {
+    "id": "table.prediction_automation_leases",
+    "label": "Create table \"prediction_automation_leases\"",
+    "summary": "Creates table \"prediction_automation_leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "prediction_automation_leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"prediction_automation_leases\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"prediction_automation_leases\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"prediction_automation_leases\"",
+        "sql": "CREATE TABLE \"public\".\"prediction_automation_leases\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"heartbeatAt\" timestamptz,\n  \"leaseKey\" text NOT NULL,\n  \"lockExpiresAt\" timestamptz,\n  \"lockToken\" text,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"leaseKey\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"prediction_automation_leases\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"prediction_automation_leases\""
+        ]
+      }
+    ]
+  }
+]

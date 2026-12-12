@@ -1,0 +1,170 @@
+[
+  {
+    "id": "checkConstraint.trivia_quiz_assignment_questions.trivia_assigned_answer_state_check_e4c60a21",
+    "label": "Add check constraint \"trivia_assigned_answer_state_check_e4c60a21\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "trivia_assigned_answer_state_check_e4c60a21",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_assigned_answer_state_check_e4c60a21\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_answer_state_check_e4c60a21",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"trivia_assigned_answer_state_check_e4c60a21\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD CONSTRAINT \"trivia_assigned_answer_state_check_e4c60a21\" CHECK (( \"answeredAt\" IS NULL AND \"selectedOption\" IS NULL AND \"isCorrect\" IS NULL AND \"pointsAwarded\" = 0 ) OR ( \"answeredAt\" IS NOT NULL AND \"startedAt\" IS NOT NULL AND \"expiresAt\" IS NOT NULL AND \"selectedOption\" IS NOT NULL AND \"selectedOption\" IN ('A', 'B', 'C', 'D') AND \"isCorrect\" IS NOT NULL AND \"answeredAt\" >= \"startedAt\" AND \"answeredAt\" < \"expiresAt\" ))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_assigned_answer_state_check_e4c60a21\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_answer_state_check_e4c60a21",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.trivia_quiz_assignment_questions.trivia_assigned_correctness_check_b38cd2dd",
+    "label": "Add check constraint \"trivia_assigned_correctness_check_b38cd2dd\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "trivia_assigned_correctness_check_b38cd2dd",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_assigned_correctness_check_b38cd2dd\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_correctness_check_b38cd2dd",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"trivia_assigned_correctness_check_b38cd2dd\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD CONSTRAINT \"trivia_assigned_correctness_check_b38cd2dd\" CHECK (\"answeredAt\" IS NULL OR \"isCorrect\" = (\"selectedOption\" = \"correctOption\"))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_assigned_correctness_check_b38cd2dd\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_correctness_check_b38cd2dd",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.trivia_quiz_assignment_questions.trivia_assigned_countdown_check_c0c756d5",
+    "label": "Add check constraint \"trivia_assigned_countdown_check_c0c756d5\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "trivia_assigned_countdown_check_c0c756d5",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_assigned_countdown_check_c0c756d5\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_countdown_check_c0c756d5",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"trivia_assigned_countdown_check_c0c756d5\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD CONSTRAINT \"trivia_assigned_countdown_check_c0c756d5\" CHECK (( \"startedAt\" IS NULL AND \"expiresAt\" IS NULL ) OR ( \"startedAt\" IS NOT NULL AND \"expiresAt\" IS NOT NULL AND \"expiresAt\" > \"startedAt\" AND \"expiresAt\" <= \"startedAt\" + INTERVAL '30 seconds' ))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_assigned_countdown_check_c0c756d5\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_countdown_check_c0c756d5",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.trivia_quiz_assignment_questions.trivia_assigned_reward_check_16cde4da",
+    "label": "Add check constraint \"trivia_assigned_reward_check_16cde4da\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "trivia_assigned_reward_check_16cde4da",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_assigned_reward_check_16cde4da\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_reward_check_16cde4da",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"trivia_assigned_reward_check_16cde4da\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD CONSTRAINT \"trivia_assigned_reward_check_16cde4da\" CHECK (\"pointsAwarded\" BETWEEN 0 AND 100 AND ( \"pointsAwarded\" = 0 OR \"isCorrect\" IS TRUE ))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_assigned_reward_check_16cde4da\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_assigned_reward_check_16cde4da",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  }
+]

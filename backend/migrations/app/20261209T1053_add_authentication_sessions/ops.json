@@ -1,0 +1,281 @@
+[
+  {
+    "id": "table.authentication_sessions",
+    "label": "Create table \"authentication_sessions\"",
+    "summary": "Creates table \"authentication_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "authentication_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"authentication_sessions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"authentication_sessions\"",
+        "sql": "CREATE TABLE \"public\".\"authentication_sessions\" (\n  \"adminUserId\" int4,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamptz NOT NULL,\n  \"id\" text NOT NULL,\n  \"idleExpiresAt\" timestamptz NOT NULL,\n  \"lastActivityAt\" timestamptz NOT NULL,\n  \"revokedAt\" timestamptz,\n  \"userId\" int4,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"auth_session_activity_check_aec2e696\" CHECK (\"lastActivityAt\" >= \"createdAt\"),\n  CONSTRAINT \"auth_session_expiry_check_176d427b\" CHECK (\"expiresAt\" > \"createdAt\" AND \"idleExpiresAt\" > \"lastActivityAt\" AND \"idleExpiresAt\" <= \"expiresAt\" AND \"idleExpiresAt\" <= \"lastActivityAt\" + INTERVAL '10 minutes' AND \"expiresAt\" <= \"createdAt\" + INTERVAL '168 hours'),\n  CONSTRAINT \"auth_session_owner_check_affd42be\" CHECK ((\"userId\" IS NOT NULL AND \"adminUserId\" IS NULL) OR (\"userId\" IS NULL AND \"adminUserId\" IS NOT NULL)),\n  CONSTRAINT \"auth_session_revocation_check_2a5746b4\" CHECK (\"revokedAt\" IS NULL OR \"revokedAt\" >= \"createdAt\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"authentication_sessions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.authentication_sessions.authentication_sessions_adminUserId_idx_0ce093a3",
+    "label": "Create index \"authentication_sessions_adminUserId_idx_0ce093a3\" on \"authentication_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "authentication_sessions_adminUserId_idx_0ce093a3",
+        "table": "authentication_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"authentication_sessions_adminUserId_idx_0ce093a3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_adminUserId_idx_0ce093a3\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"authentication_sessions_adminUserId_idx_0ce093a3\"",
+        "sql": "CREATE INDEX \"authentication_sessions_adminUserId_idx_0ce093a3\" ON \"public\".\"authentication_sessions\" (\"adminUserId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"authentication_sessions_adminUserId_idx_0ce093a3\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_adminUserId_idx_0ce093a3\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.authentication_sessions.authentication_sessions_expiresAt_idx_6b6b8c10",
+    "label": "Create index \"authentication_sessions_expiresAt_idx_6b6b8c10\" on \"authentication_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "authentication_sessions_expiresAt_idx_6b6b8c10",
+        "table": "authentication_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"authentication_sessions_expiresAt_idx_6b6b8c10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_expiresAt_idx_6b6b8c10\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"authentication_sessions_expiresAt_idx_6b6b8c10\"",
+        "sql": "CREATE INDEX \"authentication_sessions_expiresAt_idx_6b6b8c10\" ON \"public\".\"authentication_sessions\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"authentication_sessions_expiresAt_idx_6b6b8c10\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_expiresAt_idx_6b6b8c10\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.authentication_sessions.authentication_sessions_idleExpiresAt_idx_b6e96886",
+    "label": "Create index \"authentication_sessions_idleExpiresAt_idx_b6e96886\" on \"authentication_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "authentication_sessions_idleExpiresAt_idx_b6e96886",
+        "table": "authentication_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"authentication_sessions_idleExpiresAt_idx_b6e96886\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_idleExpiresAt_idx_b6e96886\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"authentication_sessions_idleExpiresAt_idx_b6e96886\"",
+        "sql": "CREATE INDEX \"authentication_sessions_idleExpiresAt_idx_b6e96886\" ON \"public\".\"authentication_sessions\" (\"idleExpiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"authentication_sessions_idleExpiresAt_idx_b6e96886\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_idleExpiresAt_idx_b6e96886\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.authentication_sessions.authentication_sessions_userId_idx_a489d58a",
+    "label": "Create index \"authentication_sessions_userId_idx_a489d58a\" on \"authentication_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "authentication_sessions_userId_idx_a489d58a",
+        "table": "authentication_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"authentication_sessions_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"authentication_sessions_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"authentication_sessions_userId_idx_a489d58a\" ON \"public\".\"authentication_sessions\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"authentication_sessions_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"authentication_sessions_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.authentication_sessions.authentication_sessions_userId_fkey",
+    "label": "Add foreign key \"authentication_sessions_userId_fkey\" on \"authentication_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "authentication_sessions_userId_fkey",
+        "table": "authentication_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"authentication_sessions_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "authentication_sessions_userId_fkey",
+          "public",
+          "\"public\".\"authentication_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"authentication_sessions_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"authentication_sessions\"\nADD CONSTRAINT \"authentication_sessions_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"authentication_sessions_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "authentication_sessions_userId_fkey",
+          "public",
+          "\"public\".\"authentication_sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.authentication_sessions.authentication_sessions_adminUserId_fkey",
+    "label": "Add foreign key \"authentication_sessions_adminUserId_fkey\" on \"authentication_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "authentication_sessions_adminUserId_fkey",
+        "table": "authentication_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"authentication_sessions_adminUserId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "authentication_sessions_adminUserId_fkey",
+          "public",
+          "\"public\".\"authentication_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"authentication_sessions_adminUserId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"authentication_sessions\"\nADD CONSTRAINT \"authentication_sessions_adminUserId_fkey\"\nFOREIGN KEY (\"adminUserId\")\nREFERENCES \"public\".\"admin_users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"authentication_sessions_adminUserId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "authentication_sessions_adminUserId_fkey",
+          "public",
+          "\"public\".\"authentication_sessions\""
+        ]
+      }
+    ]
+  }
+]

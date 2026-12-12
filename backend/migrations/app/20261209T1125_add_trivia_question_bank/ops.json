@@ -1,0 +1,896 @@
+[
+  {
+    "id": "table.trivia_question_bank",
+    "label": "Create table \"trivia_question_bank\"",
+    "summary": "Creates table \"trivia_question_bank\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_question_bank"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_question_bank\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_question_bank\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_question_bank\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"difficulty\" text NOT NULL,\n  \"fingerprint\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"questionId\" int4 NOT NULL,\n  \"reusableUntil\" timestamptz NOT NULL,\n  \"sport\" text NOT NULL,\n  \"topic\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"verifiedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"trivia_bank_freshness_check_3c1d76c7\" CHECK (\"reusableUntil\" > \"verifiedAt\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_question_bank\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.trivia_quiz_assignment_questions",
+    "label": "Create table \"trivia_quiz_assignment_questions\"",
+    "summary": "Creates table \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_quiz_assignment_questions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_quiz_assignment_questions\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_quiz_assignment_questions\" (\n  \"assignmentId\" int4 NOT NULL,\n  \"bankQuestionId\" int4 NOT NULL,\n  \"correctOption\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"explanation\" text,\n  \"id\" SERIAL NOT NULL,\n  \"imageUrl\" text,\n  \"optionA\" text NOT NULL,\n  \"optionB\" text NOT NULL,\n  \"optionC\" text NOT NULL,\n  \"optionD\" text NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"questionId\" int4 NOT NULL,\n  \"questionText\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"trivia_assigned_option_check_932075d4\" CHECK (\"correctOption\" IN ('A', 'B', 'C', 'D')),\n  CONSTRAINT \"trivia_assigned_position_check_f0158beb\" CHECK (\"position\" BETWEEN 1 AND 20)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_quiz_assignment_questions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.trivia_quiz_assignments",
+    "label": "Create table \"trivia_quiz_assignments\"",
+    "summary": "Creates table \"trivia_quiz_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_quiz_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_quiz_assignments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_quiz_assignments\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_quiz_assignments\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"maximumReward\" int4 NOT NULL,\n  \"questionCount\" int4 NOT NULL,\n  \"questionDurationSeconds\" int4 DEFAULT 30 NOT NULL,\n  \"quizId\" int4 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"trivia_assignment_count_check_6d1bf392\" CHECK (\"questionCount\" BETWEEN 2 AND 20),\n  CONSTRAINT \"trivia_assignment_reward_check_88dd108d\" CHECK (\"maximumReward\" BETWEEN 0 AND 100),\n  CONSTRAINT \"trivia_assignment_timer_check_02c30c21\" CHECK (\"questionDurationSeconds\" = 30)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_quiz_assignments\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_question_bank.trivia_question_bank_questionId_key",
+    "label": "Add unique constraint on \"trivia_question_bank\" (questionId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_question_bank_questionId_key",
+        "table": "trivia_question_bank"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_question_bank_questionId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_bank_questionId_key",
+          "public",
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_question_bank_questionId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_question_bank\" ADD CONSTRAINT \"trivia_question_bank_questionId_key\" UNIQUE (\"questionId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_question_bank_questionId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_bank_questionId_key",
+          "public",
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_question_bank.trivia_question_bank_fingerprint_key",
+    "label": "Add unique constraint on \"trivia_question_bank\" (fingerprint)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_question_bank_fingerprint_key",
+        "table": "trivia_question_bank"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_question_bank_fingerprint_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_bank_fingerprint_key",
+          "public",
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_question_bank_fingerprint_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_question_bank\" ADD CONSTRAINT \"trivia_question_bank_fingerprint_key\" UNIQUE (\"fingerprint\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_question_bank_fingerprint_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_bank_fingerprint_key",
+          "public",
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_assignmentId_position_key",
+    "label": "Add unique constraint on \"trivia_quiz_assignment_questions\" (assignmentId, position)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_quiz_assignment_questions_assignmentId_position_key",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_quiz_assignment_questions_assignmentId_position_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_position_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_quiz_assignment_questions_assignmentId_position_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD CONSTRAINT \"trivia_quiz_assignment_questions_assignmentId_position_key\" UNIQUE (\"assignmentId\", \"position\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_quiz_assignment_questions_assignmentId_position_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_position_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key",
+    "label": "Add unique constraint on \"trivia_quiz_assignment_questions\" (assignmentId, bankQuestionId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD CONSTRAINT \"trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key\" UNIQUE (\"assignmentId\", \"bankQuestionId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_bankQuestionId_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_assignmentId_questionId_key",
+    "label": "Add unique constraint on \"trivia_quiz_assignment_questions\" (assignmentId, questionId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_quiz_assignment_questions_assignmentId_questionId_key",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_quiz_assignment_questions_assignmentId_questionId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_questionId_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_quiz_assignment_questions_assignmentId_questionId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\" ADD CONSTRAINT \"trivia_quiz_assignment_questions_assignmentId_questionId_key\" UNIQUE (\"assignmentId\", \"questionId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_quiz_assignment_questions_assignmentId_questionId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_questionId_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_quiz_assignments.trivia_quiz_assignments_userId_quizId_key",
+    "label": "Add unique constraint on \"trivia_quiz_assignments\" (userId, quizId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_quiz_assignments_userId_quizId_key",
+        "table": "trivia_quiz_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_quiz_assignments_userId_quizId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignments_userId_quizId_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_quiz_assignments_userId_quizId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignments\" ADD CONSTRAINT \"trivia_quiz_assignments_userId_quizId_key\" UNIQUE (\"userId\", \"quizId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_quiz_assignments_userId_quizId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignments_userId_quizId_key",
+          "public",
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_question_bank.trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd",
+    "label": "Create index \"trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd\" on \"trivia_question_bank\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd",
+        "table": "trivia_question_bank"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd\"",
+        "sql": "CREATE INDEX \"trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd\" ON \"public\".\"trivia_question_bank\" (\"isActive\", \"reusableUntil\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_bank_isActive_reusableUntil_idx_3e17f7bd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_question_bank.trivia_question_bank_sport_difficulty_idx_ea349a8b",
+    "label": "Create index \"trivia_question_bank_sport_difficulty_idx_ea349a8b\" on \"trivia_question_bank\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_question_bank_sport_difficulty_idx_ea349a8b",
+        "table": "trivia_question_bank"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_question_bank_sport_difficulty_idx_ea349a8b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_bank_sport_difficulty_idx_ea349a8b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_question_bank_sport_difficulty_idx_ea349a8b\"",
+        "sql": "CREATE INDEX \"trivia_question_bank_sport_difficulty_idx_ea349a8b\" ON \"public\".\"trivia_question_bank\" (\"sport\", \"difficulty\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_question_bank_sport_difficulty_idx_ea349a8b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_bank_sport_difficulty_idx_ea349a8b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4",
+    "label": "Create index \"trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4\"",
+        "sql": "CREATE INDEX \"trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4\" ON \"public\".\"trivia_quiz_assignment_questions\" (\"assignmentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions_assignmentId_idx_8cfb4ac4\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741",
+    "label": "Create index \"trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741\"",
+        "sql": "CREATE INDEX \"trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741\" ON \"public\".\"trivia_quiz_assignment_questions\" (\"bankQuestionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions_bankQuestionId_idx_ce590741\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_questionId_idx_fdb42076",
+    "label": "Create index \"trivia_quiz_assignment_questions_questionId_idx_fdb42076\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_quiz_assignment_questions_questionId_idx_fdb42076",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_quiz_assignment_questions_questionId_idx_fdb42076\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions_questionId_idx_fdb42076\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_quiz_assignment_questions_questionId_idx_fdb42076\"",
+        "sql": "CREATE INDEX \"trivia_quiz_assignment_questions_questionId_idx_fdb42076\" ON \"public\".\"trivia_quiz_assignment_questions\" (\"questionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_quiz_assignment_questions_questionId_idx_fdb42076\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignment_questions_questionId_idx_fdb42076\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_quiz_assignments.trivia_quiz_assignments_quizId_idx_c721979c",
+    "label": "Create index \"trivia_quiz_assignments_quizId_idx_c721979c\" on \"trivia_quiz_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_quiz_assignments_quizId_idx_c721979c",
+        "table": "trivia_quiz_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_quiz_assignments_quizId_idx_c721979c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignments_quizId_idx_c721979c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_quiz_assignments_quizId_idx_c721979c\"",
+        "sql": "CREATE INDEX \"trivia_quiz_assignments_quizId_idx_c721979c\" ON \"public\".\"trivia_quiz_assignments\" (\"quizId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_quiz_assignments_quizId_idx_c721979c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignments_quizId_idx_c721979c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_quiz_assignments.trivia_quiz_assignments_userId_idx_a489d58a",
+    "label": "Create index \"trivia_quiz_assignments_userId_idx_a489d58a\" on \"trivia_quiz_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_quiz_assignments_userId_idx_a489d58a",
+        "table": "trivia_quiz_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_quiz_assignments_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignments_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_quiz_assignments_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"trivia_quiz_assignments_userId_idx_a489d58a\" ON \"public\".\"trivia_quiz_assignments\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_quiz_assignments_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_quiz_assignments_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_question_bank.trivia_question_bank_questionId_fkey",
+    "label": "Add foreign key \"trivia_question_bank_questionId_fkey\" on \"trivia_question_bank\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_question_bank_questionId_fkey",
+        "table": "trivia_question_bank"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_question_bank_questionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_bank_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_question_bank_questionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_question_bank\"\nADD CONSTRAINT \"trivia_question_bank_questionId_fkey\"\nFOREIGN KEY (\"questionId\")\nREFERENCES \"public\".\"trivia_questions\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_question_bank_questionId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_bank_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_question_bank\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_assignmentId_fkey",
+    "label": "Add foreign key \"trivia_quiz_assignment_questions_assignmentId_fkey\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_quiz_assignment_questions_assignmentId_fkey",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_quiz_assignment_questions_assignmentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_quiz_assignment_questions_assignmentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\"\nADD CONSTRAINT \"trivia_quiz_assignment_questions_assignmentId_fkey\"\nFOREIGN KEY (\"assignmentId\")\nREFERENCES \"public\".\"trivia_quiz_assignments\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_quiz_assignment_questions_assignmentId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_assignmentId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_bankQuestionId_fkey",
+    "label": "Add foreign key \"trivia_quiz_assignment_questions_bankQuestionId_fkey\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_quiz_assignment_questions_bankQuestionId_fkey",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_quiz_assignment_questions_bankQuestionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_bankQuestionId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_quiz_assignment_questions_bankQuestionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\"\nADD CONSTRAINT \"trivia_quiz_assignment_questions_bankQuestionId_fkey\"\nFOREIGN KEY (\"bankQuestionId\")\nREFERENCES \"public\".\"trivia_question_bank\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_quiz_assignment_questions_bankQuestionId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_bankQuestionId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_quiz_assignment_questions.trivia_quiz_assignment_questions_questionId_fkey",
+    "label": "Add foreign key \"trivia_quiz_assignment_questions_questionId_fkey\" on \"trivia_quiz_assignment_questions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_quiz_assignment_questions_questionId_fkey",
+        "table": "trivia_quiz_assignment_questions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_quiz_assignment_questions_questionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_quiz_assignment_questions_questionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignment_questions\"\nADD CONSTRAINT \"trivia_quiz_assignment_questions_questionId_fkey\"\nFOREIGN KEY (\"questionId\")\nREFERENCES \"public\".\"trivia_questions\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_quiz_assignment_questions_questionId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignment_questions_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignment_questions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_quiz_assignments.trivia_quiz_assignments_userId_fkey",
+    "label": "Add foreign key \"trivia_quiz_assignments_userId_fkey\" on \"trivia_quiz_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_quiz_assignments_userId_fkey",
+        "table": "trivia_quiz_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_quiz_assignments_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignments_userId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_quiz_assignments_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignments\"\nADD CONSTRAINT \"trivia_quiz_assignments_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_quiz_assignments_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignments_userId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_quiz_assignments.trivia_quiz_assignments_quizId_fkey",
+    "label": "Add foreign key \"trivia_quiz_assignments_quizId_fkey\" on \"trivia_quiz_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_quiz_assignments_quizId_fkey",
+        "table": "trivia_quiz_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_quiz_assignments_quizId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignments_quizId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_quiz_assignments_quizId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_quiz_assignments\"\nADD CONSTRAINT \"trivia_quiz_assignments_quizId_fkey\"\nFOREIGN KEY (\"quizId\")\nREFERENCES \"public\".\"trivia_quizzes\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_quiz_assignments_quizId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_quiz_assignments_quizId_fkey",
+          "public",
+          "\"public\".\"trivia_quiz_assignments\""
+        ]
+      }
+    ]
+  }
+]
