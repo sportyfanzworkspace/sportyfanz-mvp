@@ -4585,7 +4585,8 @@ async function handleTriviaAnswer(
         <Loader2 size={24} className="animate-spin" />
       </div>
     ) : triviaData?.questions.length ? (
-      triviaData.questions.map((question) => (
+      <div className="sf-trivia-single-grid">
+      {triviaData.questions.map((question) => (
         <div
           className={`question-block sf-trivia-compact-card${
             (
@@ -4968,7 +4969,8 @@ async function handleTriviaAnswer(
           </>
           )}
         </div>
-      ))
+      ))}
+      </div>
     ) : (
       !triviaQuizzesLoading &&
       triviaQuizzes.length === 0 &&

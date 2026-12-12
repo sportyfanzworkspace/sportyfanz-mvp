@@ -16146,3 +16146,44 @@ grid-template-columns: repeat(2, minmax(0, 1fr));
     transition: none;
   }
 }
+
+
+/* SPORTYFANZ SINGLE QUESTION TRIVIA GRID */
+
+.sf-trivia-single-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 20px;
+}
+
+.sf-trivia-single-grid > .sf-trivia-compact-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 !important;
+  overflow-wrap: anywhere;
+}
+
+.sf-trivia-single-grid .sf-trivia-reveal-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+  .sf-trivia-single-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .sf-trivia-single-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
