@@ -14,6 +14,22 @@ import {
 } from "./duplicate-checker";
 
 import {
+  getPollEditorialRejections,
+} from "./editorial-policy";
+
+import {
+  getScheduledPollEditorialAssignment,
+} from "./scheduled-editorial-policy";
+
+import {
+  getUsedNewsUrls,
+} from "./scheduled-news-service";
+
+import {
+  canonicalNewsUrl,
+} from "./event-candidate-service";
+
+import {
   assertPollVerificationEvidence,
   assertStoredPollEventEvidence,
 } from "./verification-persistence";
@@ -266,6 +282,14 @@ export async function publishGeneratedPoll(
       };
     }
 
+    // Apply current editorial requirements only
+    // to new publications.
+    if (
+      getPollEditorialRejections(content).length > 0
+    ) {
+      reject("PUBLICATION_EDITORIAL_POLICY_FAILED");
+    }
+
     // Preserve idempotent publication recovery.
     // New publications must pass the current
     // match eligibility check at this boundary.
@@ -447,6 +471,8 @@ export async function publishGeneratedPoll(
 
       verifiedRequest = {
         category: evidence.category,
+        scheduledEditorial:
+          evidence.scheduledEditorial ?? undefined,
         sports: evidence.sports,
         matchEvidence: evidence.match ?? undefined,
         sources: evidence.sources,
@@ -472,10 +498,32 @@ export async function publishGeneratedPoll(
     }
 
     if (content.category === "SCHEDULED") {
+      const slotCheck = await client.query(`
+        SELECT "id"
+        FROM public.poll_generation_jobs
+        WHERE "id" = $1
+          AND "scheduleSlot" = $2
+          AND "lockToken" = $3
+      `, [
+        job.id,
+        job.scheduleSlot,
+        job.lockToken,
+      ]);
+
+      if (slotCheck.rowCount !== 1) {
+        reject("PUBLICATION_SCHEDULE_SLOT_MISMATCH");
+      }
+
       if (
         current.eventCandidateId !== null ||
         verifiedRequest.matchEvidence ||
-        verifiedRequest.sources.length !== 0
+        JSON.stringify(
+          verifiedRequest.scheduledEditorial
+        ) !== JSON.stringify(
+          getScheduledPollEditorialAssignment(
+            job.scheduleSlot
+          )
+        )
       ) {
         reject("UNEXPECTED_EVENT_CANDIDATE");
       }
@@ -552,6 +600,29 @@ export async function publishGeneratedPoll(
 
     if (verified.rowCount !== 1) {
       reject("PERSISTED_VERIFICATION_REQUIRED");
+    }
+
+    // Prevent the same article from being published
+    // by concurrent scheduled and breaking news jobs.
+    if (
+      content.sources.length > 0 &&
+      (
+        content.category === "SCHEDULED" ||
+        content.category === "BREAKING_NEWS"
+      )
+    ) {
+      const usedUrls =
+        await getUsedNewsUrls(client);
+
+      if (
+        content.sources.some(source =>
+          usedUrls.has(
+            canonicalNewsUrl(source.url)
+          )
+        )
+      ) {
+        reject("DUPLICATE_PUBLICATION_NEWS_SOURCE");
+      }
     }
 
     // Recheck recent lexical duplicates while

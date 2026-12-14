@@ -51,6 +51,10 @@ import {
 } from "./poll-validator";
 
 import {
+  getPollEditorialRejections,
+} from "./editorial-policy";
+
+import {
   verifyGeneratedPoll,
 } from "./content-verifier";
 
@@ -145,9 +149,45 @@ async function rejectContent(
   }
 }
 
+async function rejectInvalidEditorialContent(
+  job: PollGenerationJob,
+  content: GeneratedPollContent
+): Promise<boolean> {
+  const reasons =
+    getPollEditorialRejections(content);
+
+  if (reasons.length === 0) {
+    return false;
+  }
+
+  const code =
+    `POLL_VALIDATION_${reasons[0]}`;
+
+  await rejectContent(job, code);
+
+  return true;
+}
+
 function safeErrorCode(
   error: unknown
 ): string {
+  // Preserve safe editorial validation reasons
+  // without exposing raw provider errors.
+  if (
+    error instanceof Error &&
+    error.message.startsWith("POLL_VALIDATION:")
+  ) {
+    const reason = error.message
+      .slice("POLL_VALIDATION:".length)
+      .split(",")[0];
+
+    if (/^[A-Z0-9_]{1,80}$/.test(reason)) {
+      return `POLL_VALIDATION_${reason}`;
+    }
+
+    return "POLL_VALIDATION_FAILED";
+  }
+
   if (
     error &&
     typeof error === "object" &&
@@ -287,6 +327,20 @@ export async function executeNextPollJob() {
 
       validateGeneratedPoll(content, request);
 
+      if (
+        await rejectInvalidEditorialContent(
+          job,
+          content
+        )
+      ) {
+        return {
+          enabled: true,
+          processed: true,
+          jobId: job.id,
+          outcome: "CONTENT_REJECTED",
+        };
+      }
+
       await savePollJobCheckpoint(job, {
         stage: "VERIFYING",
       });
@@ -350,6 +404,20 @@ export async function executeNextPollJob() {
         };
       }
 
+      if (
+        await rejectInvalidEditorialContent(
+          job,
+          content
+        )
+      ) {
+        return {
+          enabled: true,
+          processed: true,
+          jobId: job.id,
+          outcome: "CONTENT_REJECTED",
+        };
+      }
+
       const verification =
         await verifyGeneratedPoll(
           content,
@@ -404,6 +472,20 @@ export async function executeNextPollJob() {
         throw new PollJobError(
           "UNEXPECTED_IMAGE_CHECKPOINT"
         );
+      }
+
+      if (
+        await rejectInvalidEditorialContent(
+          job,
+          content
+        )
+      ) {
+        return {
+          enabled: true,
+          processed: true,
+          jobId: job.id,
+          outcome: "CONTENT_REJECTED",
+        };
       }
 
       await assertFreshPollMatch(
@@ -524,6 +606,12 @@ export async function executeNextPollJob() {
       "PRE_MATCH_WINDOW_CLOSED",
       "LIVE_MATCH_WINDOW_CLOSED",
       "POST_MATCH_STATUS_INVALID",
+      "PUBLICATION_EDITORIAL_POLICY_FAILED",
+      "PUBLICATION_SCHEDULE_SLOT_MISMATCH",
+      "VERIFICATION_SCHEDULE_SLOT_MISMATCH",
+      "DUPLICATE_PUBLICATION_NEWS_SOURCE",
+      "POLL_VALIDATION_SCHEDULED_NEWS_EVIDENCE_EXPIRED",
+      "SCHEDULED_NEWS_EVIDENCE_REQUIRED",
       "DUPLICATE_PUBLICATION_CONTENT",
       "DUPLICATE_PUBLICATION_FINGERPRINT",
       "DUPLICATE_POLL_QUESTION",

@@ -5,8 +5,16 @@ import {
 } from "./poll-validator";
 
 import {
+  getPollEditorialRejections,
+} from "./editorial-policy";
+
+import {
   normalizePollText,
 } from "./content-fingerprint";
+
+import type {
+  PollScheduledTopic,
+} from "./scheduled-editorial-policy";
 
 import type {
   GeneratedPollContent,
@@ -20,60 +28,88 @@ type Template = {
 };
 
 function scheduledTemplates(
-  sport: PollAutomationSport
+  sport: PollAutomationSport,
+  topic: PollScheduledTopic
 ): Template[] {
-  return [
-    {
-      question:
-        `What makes ${sport} most exciting for you?`,
-      options: [
-        "Individual brilliance",
-        "Team or tactical performance",
-        "Unexpected results",
-        "The atmosphere",
-      ],
-    },
-    {
-      question:
-        `What matters most when choosing a ${sport} event to follow?`,
-      options: [
-        "Favourite athletes or teams",
-        "Importance of the event",
-        "Competitive quality",
-        "Entertainment value",
-      ],
-    },
-    {
-      question:
-        `Which type of ${sport} content do you enjoy most?`,
-      options: [
-        "Live event coverage",
-        "Expert analysis",
-        "Athlete interviews",
-        "Highlights",
-      ],
-    },
-    {
-      question:
-        `What quality do you admire most in ${sport} athletes?`,
-      options: [
-        "Technical skill",
-        "Consistency",
-        "Mental strength",
-        "Sportsmanship",
-      ],
-    },
-    {
-      question:
-        `What would improve your experience as a ${sport} fan?`,
-      options: [
-        "Better event coverage",
-        "More fan discussions",
-        "More athlete insights",
-        "More interactive challenges",
-      ],
-    },
-  ];
+  switch (topic) {
+    case "PLAYERS_CLUBS_RIVALRIES":
+      return [
+        {
+          question:
+            `What makes a ${sport} rivalry unforgettable?`,
+          options: [
+            "Passionate fans",
+            "Legendary athletes",
+            "Historic encounters",
+            "Dramatic finishes",
+          ],
+        },
+        {
+          question:
+            `What makes a ${sport} athlete a true legend?`,
+          options: [
+            "Consistency",
+            "Major achievements",
+            "Leadership",
+            "Influence on fans",
+          ],
+        },
+      ];
+
+    case "FAN_EXPERIENCE":
+      return [
+        {
+          question:
+            `How do you prefer watching ${sport}?`,
+          options: [
+            "At the venue",
+            "At home",
+            "With friends",
+            "At a fan viewing centre",
+          ],
+        },
+        {
+          question:
+            `What hurts most when watching ${sport}?`,
+          options: [
+            "Losing to a rival",
+            "Losing a final",
+            "A controversial defeat",
+            "Missing a great comeback",
+          ],
+        },
+      ];
+
+    case "FUN_DEBATE":
+      return [
+        {
+          question:
+            `What matters more in ${sport}: talent or hard work?`,
+          options: [
+            "Natural talent",
+            "Hard work",
+            "Both equally",
+          ],
+        },
+        {
+          question:
+            `Which ${sport} moment gives you the biggest thrill?`,
+          options: [
+            "A dramatic comeback",
+            "An underdog victory",
+            "A brilliant individual performance",
+            "A record-breaking moment",
+          ],
+        },
+      ];
+
+    case "TRENDING_NEWS":
+      // Never fabricate a generic news fallback.
+      return [];
+
+    default:
+      return [];
+  }
 }
 
 export function generateTemplatePoll(
@@ -117,15 +153,32 @@ export function generateTemplatePoll(
       sources: request.sources,
     };
 
+    // Skip unsuitable fallback candidates rather
+    // than publishing non-compliant content.
+    if (
+      getPollEditorialRejections(content).length > 0
+    ) {
+      return null;
+    }
+
     return validateGeneratedPoll(content, request);
   };
 
   if (request.category === "SCHEDULED") {
-    if (match) return null;
+    if (match || !request.scheduledEditorial) {
+      return null;
+    }
+
+    if (request.scheduledEditorial.requiresNewsEvidence) {
+      return null;
+    }
 
     for (const sport of request.sports) {
       for (
-        const template of scheduledTemplates(sport)
+        const template of scheduledTemplates(
+          sport,
+          request.scheduledEditorial.topic
+        )
       ) {
         const content = build(sport, template);
 
@@ -152,12 +205,11 @@ export function generateTemplatePoll(
   if (request.category === "PRE_MATCH") {
     templates.push({
       question:
-        `What is your main expectation for ${fixture}?`,
+        `Which team has the stronger squad in ${fixture}?`,
       options: [
-        "A closely contested match",
-        `${match.homeTeam} dominance`,
-        `${match.awayTeam} dominance`,
-        "An unexpected outcome",
+        match.homeTeam,
+        match.awayTeam,
+        "Both teams equally",
       ],
     });
   }
@@ -178,10 +230,10 @@ export function generateTemplatePoll(
   if (request.category === "POST_MATCH") {
     templates.push({
       question:
-        `How would you rate the entertainment value of ${fixture}?`,
+        `How entertaining was ${fixture}?`,
       options: [
-        "Excellent",
-        "Good",
+        "Absolutely thrilling",
+        "Enjoyable",
         "Average",
         "Disappointing",
       ],

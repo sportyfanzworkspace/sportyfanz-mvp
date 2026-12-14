@@ -29,6 +29,10 @@ import {
   validateGeneratedPoll,
 } from "./poll-validator";
 
+import {
+  getScheduledPollEditorialAssignment,
+} from "./scheduled-editorial-policy";
+
 import type {
   GeneratedPollContent,
   PollGenerationRequest,
@@ -36,7 +40,7 @@ import type {
 } from "./types";
 
 const METHOD =
-  "POLL_AI_EDITORIAL_VERIFICATION_V1";
+  "POLL_AI_EDITORIAL_VERIFICATION_V2";
 
 const REQUIRED_CHECKS = [
   "factualPremisesSupported",
@@ -46,6 +50,7 @@ const REQUIRED_CHECKS = [
   "appropriateContent",
   "relevantToSport",
   "eventContextSupported",
+  "editorialTopicSupported",
   "suitableFor24Hours",
   "substantiallyUnique",
   "imagePromptAppropriate",
@@ -102,8 +107,10 @@ export function assertPollVerificationEvidence(
   }
 
   const expectedEvidence = JSON.stringify({
-    version: 1,
+    version: 2,
     category: request.category,
+    scheduledEditorial:
+      request.scheduledEditorial ?? null,
     sports: request.sports,
     match: request.matchEvidence ?? null,
     sources: request.sources,
@@ -331,10 +338,31 @@ export async function persistPollVerification(
     }
 
     if (content.category === "SCHEDULED") {
+      const slotCheck = await client.query(`
+        SELECT "id"
+        FROM public.poll_generation_jobs
+        WHERE "id" = $1
+          AND "scheduleSlot" = $2
+          AND "lockToken" = $3
+      `, [
+        job.id,
+        job.scheduleSlot,
+        job.lockToken,
+      ]);
+
+      if (slotCheck.rowCount !== 1) {
+        reject("VERIFICATION_SCHEDULE_SLOT_MISMATCH");
+      }
+
       if (
         current.eventCandidateId !== null ||
         request.matchEvidence ||
-        request.sources.length !== 0
+        JSON.stringify(request.scheduledEditorial) !==
+          JSON.stringify(
+            getScheduledPollEditorialAssignment(
+              job.scheduleSlot
+            )
+          )
       ) {
         reject("UNEXPECTED_SCHEDULED_EVIDENCE");
       }

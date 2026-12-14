@@ -178,10 +178,9 @@
   font-size: 12px;
 }
 
-.deadline {
-  color: #f5b82e;
+.closedStatus {
+  color: #a5acc1;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .submit {

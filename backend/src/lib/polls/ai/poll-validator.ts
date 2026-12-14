@@ -11,6 +11,15 @@ import {
 } from "./content-fingerprint";
 
 import {
+  canonicalNewsUrl,
+  POLL_EVENT_WINDOWS,
+} from "./event-candidate-service";
+
+import {
+  getScheduledPollEditorialAssignment,
+} from "./scheduled-editorial-policy";
+
+import {
   validatePollImageSelection,
 } from "./image-subject-service";
 
@@ -135,6 +144,88 @@ export function validateGeneratedPoll(
     JSON.stringify(request.sources)
   ) {
     reject("SOURCE_EVIDENCE_CHANGED");
+  }
+
+  if (content.category === "SCHEDULED") {
+    const assignment =
+      request.scheduledEditorial;
+
+    if (!assignment) {
+      reject("SCHEDULED_EDITORIAL_ASSIGNMENT_REQUIRED");
+    }
+
+    const expected =
+      getScheduledPollEditorialAssignment(
+        assignment.slot
+      );
+
+    if (
+      JSON.stringify(assignment) !==
+        JSON.stringify(expected) ||
+      request.matchEvidence
+    ) {
+      reject("INVALID_SCHEDULED_EDITORIAL_ASSIGNMENT");
+    }
+
+    if (assignment.requiresNewsEvidence) {
+      if (
+        content.sources.length !== 1 ||
+        request.sports.length !== 1
+      ) {
+        reject("INVALID_SCHEDULED_NEWS_EVIDENCE");
+      }
+
+      const source = content.sources[0];
+
+      if (
+        !source ||
+        typeof source.url !== "string" ||
+        typeof source.title !== "string" ||
+        !source.title.trim() ||
+        source.title.length > 1000 ||
+        typeof source.excerpt !== "string" ||
+        source.excerpt.trim().length < 40 ||
+        source.excerpt.length > 5000 ||
+        typeof source.publishedAt !== "string" ||
+        typeof source.retrievedAt !== "string"
+      ) {
+        reject("INVALID_SCHEDULED_NEWS_SOURCE");
+      }
+
+      try {
+        if (
+          canonicalNewsUrl(source.url) !== source.url
+        ) {
+          reject("INVALID_SCHEDULED_NEWS_URL");
+        }
+      } catch {
+        reject("INVALID_SCHEDULED_NEWS_URL");
+      }
+
+      const publishedAt =
+        Date.parse(source.publishedAt);
+
+      const retrievedAt =
+        Date.parse(source.retrievedAt);
+
+      const now = Date.now();
+
+      if (
+        !Number.isFinite(publishedAt) ||
+        !Number.isFinite(retrievedAt) ||
+        publishedAt > retrievedAt ||
+        retrievedAt > now ||
+        now - publishedAt >
+          POLL_EVENT_WINDOWS.newsAgeMinutes * 60000
+      ) {
+        reject("SCHEDULED_NEWS_EVIDENCE_EXPIRED");
+      }
+
+    } else if (content.sources.length !== 0) {
+      reject("UNEXPECTED_SCHEDULED_EVIDENCE");
+    }
+  } else if (request.scheduledEditorial) {
+    reject("UNEXPECTED_EDITORIAL_ASSIGNMENT");
   }
 
   const matchCategory = [

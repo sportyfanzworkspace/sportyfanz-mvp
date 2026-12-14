@@ -72,6 +72,11 @@ export function createPollVerificationFingerprint(
             }
           : null,
         sources: content.sources.map(source => ({
+          ...(source.publishedAt === undefined
+            ? {}
+            : {
+                publishedAt: source.publishedAt,
+              }),
           url: source.url,
           title: source.title,
           retrievedAt: source.retrievedAt,

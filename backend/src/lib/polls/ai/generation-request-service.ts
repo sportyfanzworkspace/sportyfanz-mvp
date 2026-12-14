@@ -23,6 +23,14 @@ import {
 } from "./duplicate-checker";
 
 import {
+  getScheduledPollEditorialAssignment,
+} from "./scheduled-editorial-policy";
+
+import {
+  selectScheduledPollNews,
+} from "./scheduled-news-service";
+
+import {
   assertStoredPollEventEvidence,
 } from "./verification-persistence";
 
@@ -97,6 +105,80 @@ export async function buildPollGenerationRequest(
       throw new PollJobError(
         "UNEXPECTED_SCHEDULED_EVENT"
       );
+    }
+
+    request.scheduledEditorial =
+      getScheduledPollEditorialAssignment(
+        job.scheduleSlot
+      );
+
+    // Recover the original evidence after generation.
+    // Do not select a different article during verification.
+    if (
+      job.stage === "VALIDATING" ||
+      job.stage === "VERIFYING"
+    ) {
+      if (!job.generatedContent) {
+        throw new PollJobError(
+          "GENERATED_CONTENT_REQUIRED"
+        );
+      }
+
+      const saved =
+        JSON.parse(job.generatedContent);
+
+      if (
+        saved.category !== "SCHEDULED" ||
+        !sports.includes(saved.sport) ||
+        !Array.isArray(saved.sources)
+      ) {
+        throw new PollJobError(
+          "INVALID_SCHEDULED_CHECKPOINT"
+        );
+      }
+
+      if (
+        request.scheduledEditorial.requiresNewsEvidence
+      ) {
+        if (saved.sources.length !== 1) {
+          throw new PollJobError(
+            "SCHEDULED_NEWS_EVIDENCE_REQUIRED"
+          );
+        }
+
+        request.sports = [saved.sport];
+        request.sources = saved.sources;
+
+        return request;
+      }
+
+      if (saved.sources.length !== 0) {
+        throw new PollJobError(
+          "UNEXPECTED_SCHEDULED_EVIDENCE"
+        );
+      }
+    }
+
+    if (
+      request.scheduledEditorial.requiresNewsEvidence
+    ) {
+      const selected =
+        await selectScheduledPollNews(
+          sports,
+          snapshot.footballPriority &&
+            settings.footballPriority
+        );
+
+      if (!selected) {
+        throw new PollJobError(
+          "SCHEDULED_NEWS_UNAVAILABLE"
+        );
+      }
+
+      request.sports = [selected.sport];
+      request.sources = [selected.source];
+
+      return request;
     }
 
     // Rotate sport order for scheduled polls.

@@ -82,7 +82,7 @@ function timestamp(value: string): number {
   return time;
 }
 
-function canonicalNewsUrl(value: string): string {
+export function canonicalNewsUrl(value: string): string {
   const url = new URL(value);
 
   const trustedDomains = [

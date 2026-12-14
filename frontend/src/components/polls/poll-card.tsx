@@ -58,40 +58,6 @@ const categoryLabels: Record<string, string> = {
   POST_MATCH: "Post-match",
 };
 
-function countdown(
-  endsAt: string | null,
-  now: number | null
-): string {
-  if (!endsAt) return "Open for voting";
-  if (now === null) return "Checking deadline";
-
-  const remaining = Date.parse(endsAt) - now;
-
-  if (!Number.isFinite(remaining)) {
-    return "Deadline unavailable";
-  }
-
-  if (remaining <= 0) {
-    return "Voting closed";
-  }
-
-  const seconds = Math.ceil(remaining / 1000);
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(
-    seconds % 3600 / 60
-  );
-
-  if (hours > 0) {
-    return `${hours}h ${minutes}m left`;
-  }
-
-  if (minutes > 0) {
-    return `${minutes}m ${seconds % 60}s left`;
-  }
-
-  return `${seconds}s left`;
-}
-
 export default function PollCard({
   poll,
   selectedOptionId = null,
@@ -302,11 +268,11 @@ export default function PollCard({
           {poll.totalVotes === 1 ? "vote" : "votes"}
         </span>
 
-        <span className={styles.deadline}>
-          {open
-            ? countdown(poll.endsAt, now)
-            : "Voting closed"}
-        </span>
+        {!open && (
+          <span className={styles.closedStatus}>
+            Voting closed
+          </span>
+        )}
       </div>
 
       {hasVoted ? (

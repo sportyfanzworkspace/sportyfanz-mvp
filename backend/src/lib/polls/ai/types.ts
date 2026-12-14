@@ -88,6 +88,7 @@ export interface PollMatchEvidence
 }
 
 export interface PollEvidenceSource {
+  publishedAt?: string;
   url: string;
   title: string;
   retrievedAt: string;
@@ -143,6 +144,10 @@ export interface PollImageManifest {
 }
 
 export interface PollGenerationRequest {
+  scheduledEditorial?: import(
+    "./scheduled-editorial-policy"
+  ).PollScheduledEditorialAssignment;
+
   category: PollAutomationCategory;
   sports: PollAutomationSport[];
   excludedQuestions: string[];

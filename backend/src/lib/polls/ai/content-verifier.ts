@@ -25,7 +25,7 @@ import type {
 } from "./types";
 
 const VERIFICATION_METHOD =
-  "POLL_AI_EDITORIAL_VERIFICATION_V1";
+  "POLL_AI_EDITORIAL_VERIFICATION_V2";
 
 const RESPONSE_SCHEMA = {
   type: "OBJECT",
@@ -49,6 +49,9 @@ const RESPONSE_SCHEMA = {
       type: "BOOLEAN",
     },
     eventContextSupported: {
+      type: "BOOLEAN",
+    },
+    editorialTopicSupported: {
       type: "BOOLEAN",
     },
     suitableFor24Hours: {
@@ -75,6 +78,7 @@ const RESPONSE_SCHEMA = {
     "appropriateContent",
     "relevantToSport",
     "eventContextSupported",
+    "editorialTopicSupported",
     "suitableFor24Hours",
     "substantiallyUnique",
     "imagePromptAppropriate",
@@ -91,6 +95,7 @@ const REQUIRED_CHECKS = [
   "appropriateContent",
   "relevantToSport",
   "eventContextSupported",
+  "editorialTopicSupported",
   "suitableFor24Hours",
   "substantiallyUnique",
   "imagePromptAppropriate",
@@ -123,8 +128,20 @@ export function buildPollVerificationPrompt(
     "EDITORIAL QUALITY:",
     "The question must request a genuine fan opinion.",
     "There must be no objectively correct answer.",
+    "The question must contain no more than 20 words.",
+    "The optional description must contain no more than 25 words.",
+    "There must be between 2 and 4 voting options.",
+    "Each voting option must contain no more than 8 words.",
     "Options must be distinct, neutral and relevant.",
     "Reject misleading or overlapping options.",
+    "Reject academic, overly technical or unnecessarily complex questions.",
+    "Reject generic filler and low-value repetitive questions.",
+    "Reject factual quizzes and trivia-style questions.",
+    "Reject match winner, draw, score and first-scorer predictions.",
+    "Reject forecasts of future sporting outcomes.",
+    "Reject disguised prediction questions.",
+    "Accept opinions about team strengths, tactics and performances.",
+    "The poll must encourage genuine fan engagement.",
     "Reject abusive, discriminatory or harmful content.",
     "Reject gambling promotion and financial speculation.",
     "",
@@ -134,6 +151,16 @@ export function buildPollVerificationPrompt(
     "News questions must match the supplied news evidence.",
     "General questions must match the selected sport.",
     "",
+    "SCHEDULED EDITORIAL TOPIC:",
+    "For scheduled polls, verify the assigned editorial topic.",
+    "Return editorialTopicSupported as false for a mismatched topic.",
+    "TRENDING_NEWS must discuss the actual supplied news story.",
+    "Reject trending news questions without supporting evidence.",
+    "PLAYERS_CLUBS_RIVALRIES must concern athletes, teams or rivalries.",
+    "FAN_EXPERIENCE must concern supporter experiences or preferences.",
+    "FUN_DEBATE must be an entertaining sports opinion debate.",
+    "For non-scheduled polls, return editorialTopicSupported as true only when the poll matches its category.",
+    "",
     "PUBLICATION WINDOW:",
     "The question must remain meaningful for 24 hours.",
     "Reject time-sensitive wording that becomes false",
@@ -142,6 +169,10 @@ export function buildPollVerificationPrompt(
     "DUPLICATE CHECK:",
     "Compare the poll with the supplied recent questions.",
     "Reject paraphrased or substantially repeated polls.",
+    "Compare the underlying topic and voting intent, not just wording.",
+    "Reject questions that ask essentially the same thing.",
+    "Reject generic questions repeated across different sports.",
+    "Do not reject genuinely different debates merely because they share a team or athlete.",
     "",
     "IMAGE PROMPT:",
     "Reject misleading documentary representations,",
@@ -173,6 +204,8 @@ export function buildPollVerificationPrompt(
       poll: content,
       evidence: {
         category: request.category,
+        scheduledEditorial:
+          request.scheduledEditorial ?? null,
         allowedSports: request.sports,
         match: request.matchEvidence ?? null,
         sources: request.sources,
@@ -202,8 +235,10 @@ export async function verifyGeneratedPoll(
   }
 
   const evidenceData = JSON.stringify({
-    version: 1,
+    version: 2,
     category: request.category,
+    scheduledEditorial:
+      request.scheduledEditorial ?? null,
     sports: request.sports,
     match: request.matchEvidence ?? null,
     sources: request.sources,

@@ -25,7 +25,7 @@ export function getVerifiedPollImageSelection(
     verification.verified !== true ||
     verification.rejectionCode ||
     verification.verificationMethod !==
-      "POLL_AI_EDITORIAL_VERIFICATION_V1" ||
+      "POLL_AI_EDITORIAL_VERIFICATION_V2" ||
     content.imageSelection === undefined ||
     verification.contentFingerprint !==
       createPollVerificationFingerprint(content)
