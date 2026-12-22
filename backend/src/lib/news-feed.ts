@@ -1,5 +1,10 @@
 import Parser from "rss-parser";
 import { unstable_cache } from "next/cache";
+import { classifyNews } from "./news/news-classifier";
+import { rankNews } from "./news/news-ranking";
+import { deduplicateNews } from "./news/news-deduplication";
+import { distributeNews } from "./news/news-distribution";
+import { summarizeSportsStory } from "./news-summarizer";
 
 
 const parser = new Parser({
@@ -17,7 +22,11 @@ const parser = new Parser({
   },
 });
 
-const FEEDS = [
+const FEEDS: {
+  name: string;
+  url: string;
+  sportsOnly?: boolean;
+}[] = [
   {
     name: "BBC Sport",
     url: "https://feeds.bbci.co.uk/sport/rss.xml",
@@ -26,7 +35,31 @@ const FEEDS = [
     name: "Sky Sports",
     url: "https://www.skysports.com/rss/12040",
   },
+  {
+    name: "BBC Africa",
+    url: "https://feeds.bbci.co.uk/news/world/africa/rss.xml",
+    sportsOnly: true,
+  },
 ];
+
+const getCachedStorySummary = unstable_cache(
+  async (
+    title: string,
+    sourceText: string,
+    source: string,
+    articleUrl: string
+  ) => summarizeSportsStory(
+    title,
+    sourceText,
+    source,
+    articleUrl
+  ),
+  ["sportyfanz-news-summary-v1"],
+  {
+    revalidate: 86400,
+    tags: ["sportyfanz-news-summaries"],
+  }
+);
 
 export type HomeNewsStory = {
   id: string;
@@ -36,6 +69,10 @@ export type HomeNewsStory = {
   feedSummary: string;
   articleSummary: string;
   category: string;
+  sport?: string;
+  topic?: string;
+  geography?: string;
+  regions?: string[];
   source: string;
   publishedAt: string | null;
   link: string;
@@ -176,6 +213,13 @@ function getCategory(title: string, categories?: string[]): string {
   return "Sports";
 }
 
+function isSportsRelevant(title: string, summary: string): boolean {
+  const text = `${title} ${summary}`.toLowerCase();
+  const sportsPattern = /\b(?:sport|sports|football|soccer|rugby|cricket|basketball|tennis|athletics|athlete|marathon|boxing|mma|wrestling|motorsport|formula.?1|grand prix|golf|swimming|hockey|volleyball|badminton|baseball|cycling|gymnastics|olympic|paralympic|afcon|wafcon|caf champions league|caf confederation cup|fifa|uefa|world cup|premier league|champions league|league title|cup final|semi-final|quarter-final|match report|matchday|kick-off|kickoff|goalkeeper|striker|midfielder|defender|transfer|signed|signing|coach|manager|suspension|sent off|red card|penalty shootout|springboks|bafana bafana|banyana banyana|super eagles|super falcons|black stars|atlas lions|teranga lions|ivory coast national team|basketball africa league)\b/i;
+
+  return sportsPattern.test(text);
+}
+
 function canonicalUrl(value: string): string {
   try {
     const url = new URL(value);
@@ -238,6 +282,11 @@ async function fetchFeed(
 
       const summary = extractSummary(item);
 
+      // BBC Africa is a general-news feed, so retain sports stories only.
+      if (feed.sportsOnly && !isSportsRelevant(title, summary)) {
+        return [];
+      }
+
       const feedSummary = summary
         .split(/\s+/)
         .slice(0, 45)
@@ -267,6 +316,7 @@ async function fetchFeed(
 
 export type CachedNewsResult = {
   stories: HomeNewsStory[];
+  priorityStories: HomeNewsStory[];
   updatedAt: string;
 };
 
@@ -274,38 +324,85 @@ export const getCachedNews = unstable_cache(
   async (): Promise<CachedNewsResult> => {
     const results = await Promise.all(FEEDS.map(fetchFeed));
 
-    const seen = new Set<string>();
-
-    const stories = results
+    // Classify all collected RSS stories.
+    const classifiedStories = results
       .flat()
-      .filter((story) => {
-        const key = canonicalUrl(story.link);
+      .map((story) => ({
+        ...story,
+        ...classifyNews({
+          title: story.title,
+          description: story.summary || story.feedSummary,
+          category: story.category,
+          articleUrl: story.link,
+        }),
+      }));
 
-        if (!key || seen.has(key)) {
-          return false;
+    // Rank first so deduplication retains the preferred version.
+    const rankedStories = rankNews(classifiedStories);
+
+    // Remove duplicate articles and distribute editorial coverage.
+    const uniqueStories = deduplicateNews(rankedStories);
+
+   // Homepage selection: highest editorial priority, without
+   // the coverage-balancing adjustments used by the main News feed.
+   const priorityStories = uniqueStories
+    .filter((story) => story.image && story.link && story.title)
+    .slice(0, 4);
+
+   const selectedStories = distributeNews(uniqueStories, 60);
+
+    // Enrich only the six highest-priority selected stories.
+    // Each article summary is independently cached for 24 hours.
+    const enrichedStories = await Promise.all(
+      selectedStories.map(async (story, index) => {
+        if (index >= 6) {
+          return story;
         }
 
-        seen.add(key);
-        return true;
+        try {
+          const summary = await getCachedStorySummary(
+            story.title,
+            story.summary,
+            story.source,
+            story.link
+          );
+
+          return {
+            ...story,
+            seoHeadline:
+              summary.seoHeadline || story.seoHeadline,
+            feedSummary:
+              summary.feedSummary || story.feedSummary,
+            articleSummary:
+              summary.articleSummary || story.articleSummary,
+          };
+        } catch (error) {
+          console.error(
+            "SportyFanz news enrichment error:",
+            story.link,
+            error
+          );
+
+          // Preserve the original RSS story if enrichment fails.
+          return story;
+        }
       })
-      .sort((a, b) => {
-        const dateA = a.publishedAt
-          ? Date.parse(a.publishedAt)
-          : 0;
+    );
 
-        const dateB = b.publishedAt
-          ? Date.parse(b.publishedAt)
-          : 0;
-
-        return dateB - dateA;
-      });
+    // Preserve the existing category while exposing editorial classifications.
+    const stories: HomeNewsStory[] = enrichedStories.map(
+      ({ editorialScore, ...story }) => story
+    );
 
     return {
       stories,
+       priorityStories: priorityStories.map(
+      ({ editorialScore, ...story }) => story
+     ),
       updatedAt: new Date().toISOString(),
     };
   },
-  ["sportyfanz-cached-news-feed-v4-rss-listing"],
+  ["sportyfanz-cached-news-feed-v5-rss-listing"],
   {
     revalidate: 600,
     tags: ["sportyfanz-news"],

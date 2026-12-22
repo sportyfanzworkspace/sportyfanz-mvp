@@ -119,11 +119,6 @@
   cursor: default;
 }
 
-.selected {
-  border-color: #64dba0;
-  background: #1b302a;
-}
-
 .optionContent {
   display: flex;
   align-items: center;
@@ -159,18 +154,16 @@
 
 .progress {
   height: 4px;
+  width: 100%;
+  overflow: hidden;
   background: #303949;
 }
 
 .progress span {
   display: block;
   height: 100%;
-  background: #7187a5;
+  background: #7ccf72;
   transition: width 180ms ease;
-}
-
-.selected .progress span {
-  background: #64dba0;
 }
 
 .footer {

@@ -21,9 +21,9 @@ export default async function Page({
   try {
     const data = await getCachedNews();
 
-    initialNews = (data.stories ?? [])
-      .filter((story) => story.image && story.link && story.title)
-      .slice(0, 2);
+    initialNews = (data.priorityStories ?? data.stories ?? [])
+    .filter((story) => story.image && story.link && story.title)
+    .slice(0, 4);
   } catch (error) {
     console.error("Unable to load initial homepage news:", error);
   }

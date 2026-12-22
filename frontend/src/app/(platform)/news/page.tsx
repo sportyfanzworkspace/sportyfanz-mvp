@@ -28,6 +28,10 @@ type NewsStory = {
   views?: number;
   feedSummary: string;
   articleSummary: string;
+  sport?: string;
+  topic?: string;
+  geography?: string;
+  regions?: string[];
 };
 
 type NewsResponse = {
@@ -50,6 +54,34 @@ type Engagement = {
   commentsCount: number;
   comments: NewsComment[];
 };
+
+function editorialSportGroup(story: NewsStory) {
+  const detectedCategory = categoryFor(story);
+
+  const sport = [
+    "Football",
+    "Basketball",
+    "Tennis",
+    "Formula 1",
+    "Cricket",
+  ].includes(detectedCategory)
+    ? detectedCategory
+    : story.sport || "Other";
+
+  if (sport === "Formula 1") return "Formula 1";
+
+  if (["Boxing", "MMA", "Wrestling", "Combat Sports"].includes(sport)) {
+    return "Combat Sports";
+  }
+
+  if (
+    ["Football", "Basketball", "Tennis", "Cricket"].includes(sport)
+  ) {
+    return sport;
+  }
+
+  return "Other";
+}
 
 function categoryFor(story: NewsStory) {
   const text = `${story.title} ${story.link}`.toLowerCase();
@@ -134,6 +166,12 @@ export default function NewsPage() {
   const [commentLoading, setCommentLoading] = useState(false);
   const [engagementError, setEngagementError] = useState("");
   const [likeLoading, setLikeLoading] = useState<string | null>(null);
+  const [geographyFilter, setGeographyFilter] = useState("All");
+  const [sportFilter, setSportFilter] = useState("All");
+
+  useEffect(() => {
+    setActiveSlide(0);
+  }, [geographyFilter, sportFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -205,15 +243,31 @@ export default function NewsPage() {
   });
 }, [stories]);
 
-  const featuredStories = stories
-  .filter((story) => story.image)
-  .slice(0, 7);
+  const filteredStories = stories.filter((story) => {
+    const matchesGeography =
+      geographyFilter === "All" ||
+      story.geography === geographyFilter ||
+      story.regions?.includes(geographyFilter);
+
+    const matchesSport =
+      sportFilter === "All" ||
+      editorialSportGroup(story) === sportFilter;
+
+    return matchesGeography && matchesSport;
+  });
+
+  const hasFilterMatches = filteredStories.length > 0;
+  const displayedStories = filteredStories;
+
+  const featuredStories = displayedStories
+    .filter((story) => story.image)
+    .slice(0, 7);
 
   const featured = featuredStories.length
     ? featuredStories[activeSlide % featuredStories.length]
-    : stories[activeSlide % Math.max(stories.length, 1)];
+    : displayedStories[activeSlide % Math.max(displayedStories.length, 1)];
 
-  const trendingStories = stories.filter(
+  const trendingStories = displayedStories.filter(
     (story) => story.id !== featured?.id
   );
 
@@ -352,13 +406,9 @@ async function postComment() {
     return (
       <main className="news-page">
         <div className="news-heading">
-          <span className="news-eyebrow">
-            THE LATEST FROM THE WORLD OF SPORT
-          </span>
+
           <h1>Sports News</h1>
-          <p>
-            Breaking stories, match updates and conversations fans care about.
-          </p>
+
         </div>
 
         <p role="status">Loading the latest sports news…</p>
@@ -395,15 +445,6 @@ async function postComment() {
 
   return (
     <main className="news-page">
-      <div className="news-heading">
-        <span className="news-eyebrow">
-          THE LATEST FROM THE WORLD OF SPORT
-        </span>
-        <h1>Sports News</h1>
-        <p>
-          Breaking stories, match updates and conversations fans care about.
-        </p>
-      </div>
 
       {featured && (
         <section
@@ -477,10 +518,59 @@ async function postComment() {
             <span className="trending-icon">◈</span>
             Latest Stories
           </h2>
-          <span>{stories.length} stories</span>
         </div>
 
+      <section className="news-filters" aria-label="Filter sports news">
+        <div className="news-filter-row news-filter-tabs" aria-label="Filter by geography">
+          {[
+            ["All", "All News"],
+            ["Nigeria", "Nigeria"],
+            ["Africa", "Africa"],
+            ["International", "International"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`news-filter-tab${geographyFilter === value ? " is-active" : ""}`}
+              aria-pressed={geographyFilter === value}
+              onClick={() => setGeographyFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="news-filter-row news-filter-pills" aria-label="Filter by sport">
+          {[
+            ["All", "All Sports"],
+            ["Football", "Football"],
+            ["Basketball", "Basketball"],
+            ["Tennis", "Tennis"],
+            ["Formula 1", "Formula 1"],
+            ["Combat Sports", "Combat Sports"],
+            ["Cricket", "Cricket"],
+            ["Other", "Other"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`news-filter-pill${sportFilter === value ? " is-active" : ""}`}
+              aria-pressed={sportFilter === value}
+              onClick={() => setSportFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
         {error && <p role="status">{error}</p>}
+
+        {!hasFilterMatches && (
+          <p className="news-filter-notice" role="status">
+           No stories available for this sport yet.
+          </p>
+        )}
 
         <div className="trending-list">
           {trendingStories.map((story) => (
@@ -636,21 +726,6 @@ async function postComment() {
            </form>
           </section>
         </div>
-      )}
-
-      {validUpdatedAt && (
-        <p
-          className="news-updated-at"
-          style={{
-            color: "#666666",
-            fontSize: 12,
-            marginTop: 20,
-            textAlign: "right",
-          }}
-        >
-          News feed last refreshed{" "}
-          {new Date(validUpdatedAt).toLocaleString()}
-        </p>
       )}
     </main>
   );

@@ -19,6 +19,10 @@ type NewsStory = {
   seoHeadline?: string;
   summary: string;
   category: string;
+  sport?: string;
+  topic?: string;
+  geography?: string;
+  regions?: string[];
   source: string;
   publishedAt: string | null;
   link: string;
@@ -50,6 +54,10 @@ type Engagement = {
 };
 
 function categoryFor(story: NewsStory) {
+  if (story.sport && story.sport !== "Other") {
+    return story.sport;
+  }
+
   const text = `${story.title} ${story.link}`.toLowerCase();
 
   if (/rugby/.test(text)) return "Rugby";
@@ -69,6 +77,28 @@ function categoryFor(story: NewsStory) {
     story.category === "Article/Blog"
     ? "Sports"
     : story.category;
+}
+
+function editorialTopicFor(story: NewsStory) {
+  return story.topic && story.topic !== "General News"
+    ? story.topic
+    : "";
+}
+
+function editorialSportGroup(story: NewsStory) {
+  const sport = story.sport || "Other";
+
+  if (["Boxing", "MMA", "Wrestling", "Combat Sports"].includes(sport)) {
+    return "Combat Sports";
+  }
+
+  if (
+    ["Football", "Basketball", "Tennis", "Athletics", "Cricket"].includes(sport)
+  ) {
+    return sport;
+  }
+
+  return "Other";
 }
 
 function displayHeadline(story: NewsStory) {
@@ -120,6 +150,9 @@ function articleHref(story: NewsStory) {
 export default function NewsPage() {
   const [stories, setStories] = useState<NewsStory[]>([]);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [geographyFilter, setGeographyFilter] = useState("All");
+  const [sportFilter, setSportFilter] = useState("All");
+  const [topicFilter, setTopicFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [commentStory, setCommentStory] = useState<NewsStory | null>(null);
@@ -203,17 +236,43 @@ export default function NewsPage() {
   });
 }, [stories]);
 
-  const featuredStories = stories
-  .filter((story) => story.image)
-  .slice(0, 7);
+  const availableTopics = Array.from(
+    new Set(
+      stories
+        .map((story) => story.topic)
+        .filter((topic): topic is string => Boolean(topic))
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  const filteredStories = stories.filter((story) => {
+    const matchesGeography =
+      geographyFilter === "All" || story.geography === geographyFilter;
+    const matchesSport =
+      sportFilter === "All" || editorialSportGroup(story) === sportFilter;
+    const matchesTopic =
+      topicFilter === "All" || story.topic === topicFilter;
+
+    return matchesGeography && matchesSport && matchesTopic;
+  });
+
+  const featuredStories = filteredStories
+    .filter((story) => story.image)
+    .slice(0, 7);
 
   const featured = featuredStories.length
     ? featuredStories[activeSlide % featuredStories.length]
-    : stories[activeSlide % Math.max(stories.length, 1)];
+    : filteredStories[activeSlide % Math.max(filteredStories.length, 1)];
 
-  const trendingStories = stories.filter(
+  const trendingStories = filteredStories.filter(
     (story) => story.id !== featured?.id
   );
+
+  function resetNewsFilters() {
+    setGeographyFilter("All");
+    setSportFilter("All");
+    setTopicFilter("All");
+    setActiveSlide(0);
+  }
 
   function moveSlide(direction: number) {
     if (!featuredStories.length) return;
@@ -426,6 +485,8 @@ async function postComment() {
             <span className="news-hero-brand">
               <span className="news-brand-mark">S</span>
               {categoryFor(featured).toUpperCase()}
+              {editorialTopicFor(featured) &&
+                ` · ${editorialTopicFor(featured)}` }
             </span>
 
             <h2>{displayHeadline(featured)}</h2>
@@ -484,13 +545,96 @@ async function postComment() {
         </section>
       )}
 
+      <section className="news-filters" aria-label="Filter sports news">
+        <label className="news-filter-control">
+          <span>Geography</span>
+          <select
+            value={geographyFilter}
+            onChange={(event) => {
+              setGeographyFilter(event.target.value);
+              setActiveSlide(0);
+            }}
+          >
+            <option value="All">All regions</option>
+            <option value="Nigeria">Nigeria</option>
+            <option value="Africa">Africa</option>
+            <option value="International">International</option>
+          </select>
+        </label>
+
+        <label className="news-filter-control">
+          <span>Sport</span>
+          <select
+            value={sportFilter}
+            onChange={(event) => {
+              setSportFilter(event.target.value);
+              setActiveSlide(0);
+            }}
+          >
+            <option value="All">All sports</option>
+            <option value="Football">Football</option>
+            <option value="Basketball">Basketball</option>
+            <option value="Tennis">Tennis</option>
+            <option value="Athletics">Athletics</option>
+            <option value="Combat Sports">Combat Sports</option>
+            <option value="Cricket">Cricket</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+
+        <label className="news-filter-control">
+          <span>Topic</span>
+          <select
+            value={topicFilter}
+            onChange={(event) => {
+              setTopicFilter(event.target.value);
+              setActiveSlide(0);
+            }}
+          >
+            <option value="All">All topics</option>
+            {availableTopics.map((topic) => (
+              <option key={topic} value={topic}>
+                {topic}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button
+          type="button"
+          className="news-filter-reset"
+          onClick={resetNewsFilters}
+          disabled={
+            geographyFilter === "All" &&
+            sportFilter === "All" &&
+            topicFilter === "All"
+          }
+        >
+          Clear filters
+        </button>
+      </section>
+
+      {filteredStories.length === 0 ? (
+        <section className="news-filter-empty" role="status">
+          <h2>No stories match these filters</h2>
+          <p>Try another region, sport or topic.</p>
+          <button
+            type="button"
+            className="news-read-button"
+            onClick={resetNewsFilters}
+          >
+            Clear filters
+          </button>
+        </section>
+      ) : null}
+
       <section className="trending-stories">
         <div className="trending-heading">
           <h2>
             <span className="trending-icon">◈</span>
             Latest Stories
           </h2>
-          <span>{stories.length} stories</span>
+          <span>{filteredStories.length} of {stories.length} stories</span>
         </div>
 
         {error && <p role="status">{error}</p>}
@@ -521,6 +665,8 @@ async function postComment() {
                 <div className="trending-story-content">
                   <span className="trending-category">
                     {categoryFor(story)}
+                    {editorialTopicFor(story) &&
+                      ` · ${editorialTopicFor(story)}` }
                   </span>
 
                   <h3>{displayHeadline(story)}</h3>

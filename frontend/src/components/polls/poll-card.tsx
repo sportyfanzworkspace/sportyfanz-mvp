@@ -41,12 +41,10 @@ export type PublicPoll = {
 
 type PollCardProps = {
   poll: PublicPoll;
-  selectedOptionId?: number | null;
   submitting?: boolean;
   isGuest?: boolean;
   disabled?: boolean;
-  onSelect: (optionId: number) => void;
-  onSubmit: () => void | Promise<void>;
+  onSelect: (optionId: number) => void | Promise<void>;
 };
 
 const categoryLabels: Record<string, string> = {
@@ -60,12 +58,10 @@ const categoryLabels: Record<string, string> = {
 
 export default function PollCard({
   poll,
-  selectedOptionId = null,
   submitting = false,
   isGuest,
   disabled = false,
   onSelect,
-  onSubmit,
 }: PollCardProps) {
   const groupId = useId();
 
@@ -109,11 +105,6 @@ export default function PollCard({
     submitting ||
     hasVoted ||
     !open;
-
-  const validSelection =
-    poll.options.some(
-      option => option.id === selectedOptionId
-    );
 
   const showImage =
     Boolean(poll.imageUrl) &&
@@ -203,10 +194,6 @@ export default function PollCard({
         aria-labelledby={`${groupId}-question`}
       >
         {poll.options.map(option => {
-          const selected =
-            hasVoted
-              ? poll.myVote?.optionId === option.id
-              : selectedOptionId === option.id;
 
           const percentage =
             Number.isFinite(option.percentage)
@@ -217,46 +204,41 @@ export default function PollCard({
               : 0;
 
           return (
-            <label
-              key={option.id}
-              className={[
-                styles.option,
-                selected ? styles.selected : "",
-              ].join(" ")}
-            >
-              <div className={styles.optionContent}>
-                <input
-                  type="radio"
-                  name={`${groupId}-option`}
-                  checked={selected}
-                  value={option.id}
-                  onChange={() =>
-                    onSelect(option.id)
-                  }
-                />
+           <label
+            key={option.id}
+            className={styles.option}
+          >
+         <div className={styles.optionContent}>
+          <input
+            type="radio"
+            name={`${groupId}-option`}
+            checked={
+             hasVoted &&
+             poll.myVote?.optionId === option.id
+          }
+          value={option.id}
+         onChange={() => void onSelect(option.id)}
+        />
 
-                <span className={styles.optionLabel}>
-                  {option.label}
-                </span>
+         <span className={styles.optionLabel}>
+          {option.label}
+         </span>
 
-                <strong>
-                  {option.votes.toLocaleString()}
-                  {" "}
-                  {option.votes === 1 ? "vote" : "votes"}
-                </strong>
-              </div>
+          <strong>
+           {option.votes.toLocaleString()}
+           {" "}
+           {option.votes === 1 ? "vote" : "votes"}
+         </strong>
+       </div>
 
-              <div
-                className={styles.progress}
-                aria-hidden="true"
-              >
-                <span
-                  style={{
-                    width: `${percentage}%`,
-                  }}
-                />
-              </div>
-            </label>
+        <div className={styles.progress} aria-hidden="true">
+          <span
+           style={{
+           width: `${percentage}%`,
+          }}
+          />
+         </div>
+        </label>
           );
         })}
       </fieldset>
@@ -274,29 +256,6 @@ export default function PollCard({
           </span>
         )}
       </div>
-
-      {hasVoted ? (
-        <div
-          className={styles.confirmation}
-          role="status"
-        >
-          ✓ Your vote has been recorded
-        </div>
-      ) : (
-        <button
-          type="button"
-          className={styles.submit}
-          disabled={locked || !validSelection}
-          onClick={() => void onSubmit()}
-        >
-          {submitting
-            ? "Submitting..."
-            : open
-              ? "Submit Vote"
-              : "Voting Closed"}
-        </button>
-      )}
-
     </article>
   );
 }

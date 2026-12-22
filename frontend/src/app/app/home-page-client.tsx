@@ -369,20 +369,25 @@ useEffect(() => {
         throw new Error("Unable to load sports news.");
       }
 
-      const data: { stories: HomeNewsStory[] } = await response.json();
+       const data: {
+         stories: HomeNewsStory[];
+         priorityStories?: HomeNewsStory[];
+       } = await response.json();
 
-      const availableStories = (data.stories ?? []).filter(
-        (story) => story.image && story.link && story.title
+       const availableStories = (
+         data.priorityStories ?? data.stories ?? []
+       ).filter(
+       (story) => story.image && story.link && story.title
       );
 
       if (active) {
         setFeaturedNews(availableStories[0] ?? null);
         setLiveNews(availableStories.slice(0, 4));
-      }
-    } catch (error) {
-      console.error("Unable to load home news:", error);
-    }
-  }
+       }
+      } catch (error) {
+        console.error("Unable to load home news:", error);
+     }
+   }
 
   void loadFeaturedNews();
 
@@ -544,19 +549,7 @@ useEffect(() => {
                     </section>
                  </div>
                 )}
-                {/* PAGE HEADER */}
-              <div className="page-header">
-                <div>
-                 <span>WELCOME BACK, {fanName.toUpperCase()}</span>
 
-                   <h1>Your Fan Kingdom</h1>
-
-                  <p>
-                    Everything happening in your sports world,
-                    all in one place.
-                  </p>
-                </div>
-               </div>
 
                {/* HOME GRID */}
                 <section className="home-grid">

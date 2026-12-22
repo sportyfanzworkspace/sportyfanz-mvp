@@ -73,8 +73,6 @@ export default function FanHubPage() {
   const [pollsData, setPollsData] = useState<PollsResponse | null>(null);
   const [pollsLoading, setPollsLoading] = useState(false);
   const [votingPollId, setVotingPollId] = useState<number | null>(null);
-  const [selectedPollOptions, setSelectedPollOptions] =
-    useState<Record<number, number>>({});
 
   const pollVoteLock = useRef(false);
   const pollLoadLock = useRef(false);
@@ -246,7 +244,6 @@ useEffect(() => {
       pollRefreshPending.current = true;
 
       setPollsData(null);
-      setSelectedPollOptions({});
       setPollMessage("");
       setPollError("");
       setPollsLoading(true);
@@ -262,7 +259,6 @@ useEffect(() => {
 
     setPollsData(null);
     setPollMessage("");
-    setSelectedPollOptions({});
 
     unsubscribe();
   };
@@ -353,19 +349,7 @@ const handlePollVote = async (
       typeof result.balance === "number" &&
       Number.isFinite(result.balance);
 
-    if (confirmedRegisteredFan) {
-      setPollMessage(
-        `Your vote has been recorded successfully! You earned ${formatPoints(
-          result.pointsEarned ?? 0
-        )} Fan Points.`
-      );
-    } else {
-      setPollMessage(
-        "Your vote has been recorded successfully!"
-      );
-    }
-
-    setPollsData(previous => {
+     setPollsData(previous => {
       if (!previous) return previous;
 
       return {
@@ -376,22 +360,34 @@ const handlePollVote = async (
         totalPoints: confirmedRegisteredFan
           ? result.totalPoints ?? previous.totalPoints
           : null,
-        polls: previous.polls.map(item =>
-          item.id === pollId
-            ? {
-                ...item,
-                myVote: { optionId },
-              }
-            : item
-        ),
+          polls: previous.polls.map(item => {
+           if (item.id !== pollId) return item;
+
+           const totalVotes = item.totalVotes + 1;
+
+           const options = item.options.map(option => {
+           const votes =
+           option.votes + (option.id === optionId ? 1 : 0);
+
+            return {
+            ...option,
+            votes,
+            percentage: totalVotes > 0
+            ? (votes / totalVotes) * 100
+            : 0,
+           };
+          });
+
+          return {
+          ...item,
+          totalVotes,
+          options,
+          myVote: { optionId },
+        };
+       }),
       };
     });
 
-    setSelectedPollOptions(previous => {
-      const next = { ...previous };
-      delete next[pollId];
-      return next;
-    });
 
     await loadPolls(true, true);
   } catch (err) {
@@ -674,44 +670,25 @@ const handlePollVote = async (
              ) : (
               <>
               {pollsData.polls.map((poll) => (
-                <PollCard
-                  key={poll.id}
-                  poll={poll}
-                  selectedOptionId={
-                    selectedPollOptions[poll.id] ?? null
-                  }
-                  submitting={votingPollId === poll.id}
-                  isGuest={
-                    pollsLoading ||
-                    Boolean(pollError) ||
-                    typeof pollsData.balance !== "number" ||
-                    !Number.isFinite(pollsData.balance)
-                  }
-                  disabled={
-                    votingPollId !== null ||
-                    pollsLoading ||
-                    Boolean(pollError)
-                  }
-                  onSelect={(optionId) => {
-                    setSelectedPollOptions(previous => ({
-                      ...previous,
-                      [poll.id]: optionId,
-                    }));
-                  }}
-                  onSubmit={async () => {
-                    const optionId =
-                      selectedPollOptions[poll.id];
-
-                    if (optionId === undefined) {
-                      return;
-                    }
-
-                    await handlePollVote(
-                      poll.id,
-                      optionId
-                    );
-                  }}
-                />
+               <PollCard
+                 key={poll.id}
+                 poll={poll}
+                 submitting={votingPollId === poll.id}
+                 isGuest={
+                 pollsLoading ||
+                 Boolean(pollError) ||
+                 typeof pollsData.balance !== "number" ||
+                 !Number.isFinite(pollsData.balance)
+                }
+                 disabled={
+                 votingPollId !== null ||
+                 pollsLoading ||
+                 Boolean(pollError)
+                 }
+                 onSelect={optionId =>
+                 handlePollVote(poll.id, optionId)
+                 }
+               />
               ))}
 
            <button

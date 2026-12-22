@@ -52,7 +52,7 @@ const getCachedArticleSummary = unstable_cache(
       source,
       articleUrl
     ),
-  ["sportyfanz-article-summary-v4-full-content"],
+  ["sportyfanz-article-summary-v6-local-nlp"],
   {
     revalidate: 86400,
   }

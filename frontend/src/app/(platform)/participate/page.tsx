@@ -368,7 +368,6 @@ export default function ParticipatePage() {
     pollRefreshPending.current = true;
 
     setPollsData(null);
-    setSelectedPollOptions({});
     setPollsLoading(false);
 
     triviaStartLock.current = false;
@@ -539,20 +538,12 @@ export default function ParticipatePage() {
     const [votingPollId, setVotingPollId] =
       useState<number | null>(null);
 
-    const [selectedPollOptions, setSelectedPollOptions] =
-      useState<Record<number, number>>({});
-
     const pollVoteLock = useRef(false);
     const pollLoadLock = useRef(false);
     const pollRequestVersion = useRef(0);
     const pollRefreshPending = useRef(false);
     const pollTabActive = useRef(false);
     const pollIdentityVersion = useRef(0);
-
-    useEffect(() => {
-      setSelectedPollOptions({});
-    }, [participationAuth]);
-
 
       /*
  * ============================================================
@@ -2195,7 +2186,6 @@ useEffect(() => {
       pollRefreshPending.current = true;
 
       setPollsData(null);
-      setSelectedPollOptions({});
       setMessage("");
       setError("");
       setPollsLoading(false);
@@ -2572,14 +2562,6 @@ async function submitExistingPollVote(
       typeof result.balance === "number" &&
       Number.isFinite(result.balance);
 
-    setMessage(
-      registered
-        ? `Your vote has been recorded successfully! You earned ${formatPoints(
-            result.pointsEarned ?? 0
-          )} Fan Points.`
-        : "Your vote has been recorded successfully!"
-    );
-
     setPollsData(previous => {
       if (!previous) return previous;
 
@@ -2589,19 +2571,34 @@ async function submitExistingPollVote(
         totalPoints: registered
           ? result.totalPoints ?? previous.totalPoints
           : null,
-        polls: previous.polls.map(item =>
-          item.id === pollId
-            ? { ...item, myVote: { optionId } }
-            : item
-        ),
+        polls: previous.polls.map(item => {
+        if (item.id !== pollId) return item;
+
+        const totalVotes = item.totalVotes + 1;
+
+         const options = item.options.map(option => {
+         const votes =
+         option.votes + (option.id === optionId ? 1 : 0);
+
+          return {
+          ...option,
+          votes,
+          percentage: totalVotes > 0
+          ? (votes / totalVotes) * 100
+          : 0,
+         };
+        });
+
+         return {
+          ...item,
+          totalVotes,
+          options,
+          myVote: { optionId },
+        };
+       }),
       };
     });
 
-    setSelectedPollOptions(previous => {
-      const next = { ...previous };
-      delete next[pollId];
-      return next;
-    });
 
     await loadPolls(true, true);
   } catch (err) {
@@ -3858,36 +3855,20 @@ async function handleTriviaAnswer(
              <PollCard
                key={poll.id}
                poll={poll}
-               selectedOptionId={
-                 selectedPollOptions[poll.id] ?? null
-               }
                submitting={votingPollId === poll.id}
                isGuest={participationAuth !== "authenticated"}
                disabled={
-                 votingPollId !== null ||
-                 pollsLoading ||
-                 (
-                   participationAuth !== "authenticated" &&
-                   participationAuth !== "guest"
-                 )
-               }
-               onSelect={(optionId) => {
-                 setSelectedPollOptions(previous => ({
-                   ...previous,
-                   [poll.id]: optionId,
-                 }));
-               }}
-               onSubmit={async () => {
-                 const optionId =
-                   selectedPollOptions[poll.id];
-
-                 if (optionId === undefined) {
-                   return;
-                 }
-
-                 await handleVote(poll.id, optionId);
-               }}
-             />
+                votingPollId !== null ||
+                pollsLoading ||
+              (
+               participationAuth !== "authenticated" &&
+               participationAuth !== "guest"
+             )
+             }
+              onSelect={optionId =>
+              handleVote(poll.id, optionId)
+             }
+            />
            ))
          )}
         </>

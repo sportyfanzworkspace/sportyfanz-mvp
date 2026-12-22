@@ -133,9 +133,12 @@ function ArticleContent() {
           }
         });
 
-        if (!cancelled) {
-          setStory(found ?? null);
-        }
+       if (!cancelled) {
+         setSummaryLoading(
+          Boolean(found && !found.articleSummary?.trim())
+        );
+         setStory(found ?? null);
+       }
       } catch (error) {
         console.error("Unable to load news article:", error);
 
@@ -158,7 +161,7 @@ function ArticleContent() {
 
   // Request a longer summary only after the story has loaded.
   useEffect(() => {
-    if (!story || !isAllowedArticleUrl(story.link)) {
+    if (!story || story.articleSummary?.trim() || !isAllowedArticleUrl(story.link)) {
       return;
     }
 
@@ -215,7 +218,7 @@ function ArticleContent() {
           });
         }
       } catch (error) {
-        // Keep the RSS summary visible if Gemini is unavailable.
+        // Leave the detailed summary empty; the summary section remains hidden.
         console.error("Article summary unavailable:", error);
       } finally {
         if (!cancelled) {
@@ -233,7 +236,7 @@ function ArticleContent() {
 
   // Record a view and load the current engagement for this article.
 useEffect(() => {
-  if (!story?.link) return;
+ if (!story?.link || !story.articleSummary?.trim()) return;
 
   let cancelled = false;
 
@@ -397,11 +400,35 @@ async function submitComment(event: React.FormEvent<HTMLFormElement>) {
     );
   }
 
-  const articleText =
-    story.articleSummary?.trim() ||
-    story.feedSummary?.trim() ||
-    story.summary?.trim() ||
-    "A detailed summary is not available for this story yet.";
+  const articleText = story.articleSummary?.trim() || "";
+
+  if (!articleText && summaryLoading) {
+    return (
+      <main className="news-page">
+        <Link href="/app/news" className="news-read-button">
+        <ArrowLeft size={16} />
+        Back to Sports News
+       </Link>
+       <p>Preparing article…</p>
+      </main>
+    );
+  }
+
+  if (!articleText) {
+  return (
+    <main className="news-page">
+      <Link href="/app/news" className="news-read-button">
+        <ArrowLeft size={16} />
+        Back to Sports News
+      </Link>
+      <h1>Article unavailable</h1>
+      <p>
+        We could not retrieve enough information to prepare this article.
+        Please return to the latest sports news.
+      </p>
+    </main>
+  );
+}
 
   return (
     <main className="news-page">
@@ -481,35 +508,25 @@ async function submitComment(event: React.FormEvent<HTMLFormElement>) {
          }}
         >
 
-          <div 
-          className="news-article-summary" 
-          style={{
-              width: "100%",
-              textAlign: "left",
-              }}>
-            {articleText
-              .split(/\n\s*\n/)
-              .map((paragraph) => paragraph.trim())
-              .filter(Boolean)
-              .map((paragraph, index) => (
-             <p
-              key={index}
-              className="mb-4 leading-7"
-             >
-               {paragraph}
-             </p>
-             ))}
-            {summaryLoading && (
-              <p
-                style={{
-                  color: "#666666",
-                  fontSize: 14,
-                }}
-              >
-                Preparing a more detailed story summary…
-              </p>
-            )}
-          </div>
+          {articleText && !summaryLoading ? (
+            <div
+              className="news-article-summary"
+              style={{
+                width: "100%",
+                textAlign: "left",
+              }}
+            >
+              {articleText
+                .split(/\n\s*\n/)
+                .map((paragraph) => paragraph.trim())
+                .filter(Boolean)
+                .map((paragraph, index) => (
+                  <p key={index} className="mb-4 leading-7">
+                    {paragraph}
+                  </p>
+                ))}
+            </div>
+          ) : null}
 
            <div
   className="news-article-engagement"

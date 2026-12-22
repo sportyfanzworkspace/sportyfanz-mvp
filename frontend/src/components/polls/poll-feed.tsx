@@ -65,8 +65,6 @@ function PollFeedContent({
   const [votingPollId, setVotingPollId] =
     useState<number | null>(null);
 
-  const [selected, setSelected] =
-    useState<Record<number, number>>({});
 
   const mounted = useRef(false);
   const loadLock = useRef(false);
@@ -183,7 +181,6 @@ function PollFeedContent({
         refreshPending.current = true;
 
         setData(null);
-        setSelected({});
         setNotice("");
         setError("");
         setLoading(true);
@@ -237,7 +234,6 @@ function PollFeedContent({
 
     setVotingPollId(poll.id);
     setError("");
-    setNotice("");
 
     try {
       const response = await apiFetch(
@@ -282,12 +278,6 @@ function PollFeedContent({
         typeof result.balance === "number" &&
         Number.isFinite(result.balance);
 
-      setNotice(
-        registeredFan
-          ? `Your vote has been recorded successfully! You earned ${result.pointsEarned ?? 0} Fan Points.`
-          : "Your vote has been recorded successfully!"
-      );
-
       setData(previous => {
         if (!previous) return previous;
 
@@ -300,22 +290,35 @@ function PollFeedContent({
             ? result.totalPoints ??
               previous.totalPoints
             : null,
-          polls: previous.polls.map(item =>
-            item.id === poll.id
-              ? {
-                  ...item,
-                  myVote: { optionId },
-                }
-              : item
-          ),
+         polls: previous.polls.map(item => {
+         if (item.id !== poll.id) return item;
+
+          const totalVotes = item.totalVotes + 1;
+
+          const options = item.options.map(option => {
+          const votes =
+          option.votes + (option.id === optionId ? 1 : 0);
+
+           return {
+            ...option,
+            votes,
+            percentage:
+            totalVotes > 0
+            ? (votes / totalVotes) * 100
+            : 0,
+           };
+          });
+
+          return {
+           ...item,
+           totalVotes,
+           options,
+           myVote: { optionId },
+          };
+         }),
         };
       });
 
-      setSelected(previous => {
-        const next = { ...previous };
-        delete next[poll.id];
-        return next;
-      });
 
       notifyPollVoteChanged();
 
@@ -415,14 +418,6 @@ function PollFeedContent({
         <p role="alert">{error}</p>
       )}
 
-      {notice && (
-        <p role="status">
-          {registeredFan
-            ? notice
-            : "Your vote has been recorded successfully!"}
-        </p>
-      )}
-
       {loading && !data ? (
         <p role="status">
           Loading polls...
@@ -434,36 +429,17 @@ function PollFeedContent({
           <PollCard
             key={poll.id}
             poll={poll}
-            selectedOptionId={
-              selected[poll.id] ?? null
-            }
-            submitting={
-              votingPollId === poll.id
-            }
+            submitting={votingPollId === poll.id}
             isGuest={!registeredFan}
             disabled={
-              loading ||
-              Boolean(error) ||
-              votingPollId !== null
+            loading ||
+            Boolean(error) ||
+            votingPollId !== null
             }
-            onSelect={optionId => {
-              setSelected(previous => ({
-                ...previous,
-                [poll.id]: optionId,
-              }));
-            }}
-            onSubmit={async () => {
-              const optionId =
-                selected[poll.id];
-
-              if (optionId !== undefined) {
-                await submitVote(
-                  poll,
-                  optionId
-                );
-              }
-            }}
-          />
+            onSelect={optionId =>
+            submitVote(poll, optionId)
+           }
+         />
         ))
       )}
     </section>

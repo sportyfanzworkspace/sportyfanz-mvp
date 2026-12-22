@@ -2223,10 +2223,9 @@ button {
 
 .poll-progress span {
   display: block;
-
   height: 100%;
-
-  background: var(--sf-green);
+  background: #7ccf72;
+  transition: width 180ms ease;
 }
 
 .chat-poll button {
@@ -4770,6 +4769,21 @@ button {
   flex: 1;
   align-items: center;
   gap: 8px;
+}
+
+.news-filter-notice {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid #7ccf72;
+  border-radius: 5px;
+  background: #f1f6f3;
+  color: #344b5a;
+  font-size: 12px;
+}
+
+:root[data-theme="dark"] .news-filter-notice {
+  background: #0b2639;
+  color: #c4d5df;
 }
 
 .news-dots button {
@@ -16185,5 +16199,94 @@ grid-template-columns: repeat(2, minmax(0, 1fr));
   .sf-trivia-single-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+}
+
+
+/* News geography tabs and sport pills */
+.news-filters {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #dce5eb;
+  background: transparent;
+}
+
+.news-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.news-filter-tabs {
+  flex-wrap: wrap;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #dce5eb;
+}
+
+.news-filter-tab,
+.news-filter-pill {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: transparent;
+  color: #344b5a;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.news-filter-tab.is-active,
+.news-filter-pill.is-active {
+  border-color: #147d5a;
+  background: #147d5a;
+  color: #ffffff;
+}
+
+.news-filter-pill {
+  border-color: #dce5eb;
+  background: #ffffff;
+}
+
+.news-filter-tab:focus-visible,
+.news-filter-pill:focus-visible {
+  outline: 2px solid #7ccf72;
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .news-filters {
+  border-color: rgba(120, 159, 184, 0.3);
+}
+
+:root[data-theme="dark"] .news-filter-tabs {
+  border-bottom-color: rgba(120, 159, 184, 0.3);
+}
+
+:root[data-theme="dark"] .news-filter-tab,
+:root[data-theme="dark"] .news-filter-pill {
+  color: #d8e4ec;
+}
+
+:root[data-theme="dark"] .news-filter-pill {
+  border-color: rgba(120, 159, 184, 0.35);
+  background: #0b2639;
+}
+
+:root[data-theme="dark"] .news-filter-tab.is-active,
+:root[data-theme="dark"] .news-filter-pill.is-active {
+  border-color: #147d5a;
+  background: #147d5a;
+  color: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .news-filter-row {
+    flex-wrap: wrap;
   }
 }
