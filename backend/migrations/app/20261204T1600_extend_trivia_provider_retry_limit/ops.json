@@ -1,0 +1,86 @@
+[
+  {
+    "id": "dropCheckConstraint.trivia_generation_jobs.trivia_job_attempts_check_82fd4534",
+    "label": "Drop check constraint \"trivia_job_attempts_check_82fd4534\" on \"trivia_generation_jobs\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "trivia_job_attempts_check_82fd4534",
+        "table": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_job_attempts_check_82fd4534\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_job_attempts_check_82fd4534",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"trivia_job_attempts_check_82fd4534\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_generation_jobs\" DROP CONSTRAINT \"trivia_job_attempts_check_82fd4534\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_job_attempts_check_82fd4534\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_job_attempts_check_82fd4534",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.trivia_generation_jobs.trivia_job_attempts_check_dee23fe1",
+    "label": "Add check constraint \"trivia_job_attempts_check_dee23fe1\" on \"trivia_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "trivia_job_attempts_check_dee23fe1",
+        "table": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_job_attempts_check_dee23fe1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_job_attempts_check_dee23fe1",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"trivia_job_attempts_check_dee23fe1\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_generation_jobs\" ADD CONSTRAINT \"trivia_job_attempts_check_dee23fe1\" CHECK (\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 6 AND \"attempts\" <= \"maxAttempts\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_job_attempts_check_dee23fe1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_job_attempts_check_dee23fe1",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ]
+  }
+]

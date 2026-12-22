@@ -1,0 +1,1016 @@
+[
+  {
+    "id": "table.trivia_automation_publications",
+    "label": "Create table \"trivia_automation_publications\"",
+    "summary": "Creates table \"trivia_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_automation_publications\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_automation_publications\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_automation_publications\" (\n  \"format\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"jobId\" int4 NOT NULL,\n  \"publicationKey\" text NOT NULL,\n  \"publishedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"questionCount\" int4 NOT NULL,\n  \"questionId\" int4,\n  \"quizId\" int4,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"trivia_publication_target_check_f3c67781\" CHECK ((\"format\" = 'SINGLE' AND \"questionId\" IS NOT NULL AND \"quizId\" IS NULL AND \"questionCount\" = 1) OR (\"format\" = 'MULTIPLE' AND \"quizId\" IS NOT NULL AND \"questionId\" IS NULL AND \"questionCount\" BETWEEN 2 AND 20))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_automation_publications\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.trivia_automation_settings",
+    "label": "Create table \"trivia_automation_settings\"",
+    "summary": "Creates table \"trivia_automation_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_automation_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_automation_settings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_automation_settings\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_automation_settings\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"difficulties\" text NOT NULL,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"generateImages\" bool DEFAULT true NOT NULL,\n  \"maxImageRequestsPerDay\" int4 DEFAULT 20 NOT NULL,\n  \"maxTextRequestsPerDay\" int4 DEFAULT 50 NOT NULL,\n  \"multipleQuizTotalReward\" int4 DEFAULT 5 NOT NULL,\n  \"multipleQuizzesPerDay\" int4 DEFAULT 2 NOT NULL,\n  \"publicationHours\" int4 DEFAULT 24 NOT NULL,\n  \"questionsPerQuiz\" int4 DEFAULT 5 NOT NULL,\n  \"quizDurationSeconds\" int4 DEFAULT 120 NOT NULL,\n  \"revision\" int4 DEFAULT 1 NOT NULL,\n  \"settingsKey\" text NOT NULL,\n  \"singleDurationSeconds\" int4 DEFAULT 30 NOT NULL,\n  \"singleQuestionReward\" int4 DEFAULT 3 NOT NULL,\n  \"singleQuestionsPerDay\" int4 DEFAULT 5 NOT NULL,\n  \"sports\" text NOT NULL,\n  \"timezone\" text DEFAULT 'Africa/Lagos' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"updatedByAdminId\" int4,\n  PRIMARY KEY (\"settingsKey\"),\n  CONSTRAINT \"trivia_auto_image_limit_check_02051e2e\" CHECK (\"maxImageRequestsPerDay\" BETWEEN 0 AND 20),\n  CONSTRAINT \"trivia_auto_publication_hours_check_66113ee4\" CHECK (\"publicationHours\" BETWEEN 1 AND 168),\n  CONSTRAINT \"trivia_auto_quiz_count_check_dfe2bb08\" CHECK (\"multipleQuizzesPerDay\" BETWEEN 0 AND 5),\n  CONSTRAINT \"trivia_auto_quiz_reward_check_d92ee14d\" CHECK (\"multipleQuizTotalReward\" BETWEEN 0 AND 100),\n  CONSTRAINT \"trivia_auto_quiz_size_check_b8ace610\" CHECK (\"questionsPerQuiz\" BETWEEN 2 AND 20),\n  CONSTRAINT \"trivia_auto_quiz_timer_check_8f63daef\" CHECK (\"quizDurationSeconds\" BETWEEN 30 AND 3600),\n  CONSTRAINT \"trivia_auto_revision_check_6165c89f\" CHECK (\"revision\" >= 1),\n  CONSTRAINT \"trivia_auto_single_count_check_99ef035c\" CHECK (\"singleQuestionsPerDay\" BETWEEN 0 AND 20),\n  CONSTRAINT \"trivia_auto_single_reward_check_68dba1eb\" CHECK (\"singleQuestionReward\" BETWEEN 0 AND 100),\n  CONSTRAINT \"trivia_auto_single_timer_check_67f87cde\" CHECK (\"singleDurationSeconds\" BETWEEN 10 AND 600),\n  CONSTRAINT \"trivia_auto_text_limit_check_c236b396\" CHECK (\"maxTextRequestsPerDay\" BETWEEN 0 AND 50)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_automation_settings\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_settings\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.trivia_automation_usage",
+    "label": "Create table \"trivia_automation_usage\"",
+    "summary": "Creates table \"trivia_automation_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_automation_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_automation_usage\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_usage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_automation_usage\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_automation_usage\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"imageRequests\" int4 DEFAULT 0 NOT NULL,\n  \"imageTokens\" int4 DEFAULT 0 NOT NULL,\n  \"successfulImageRequests\" int4 DEFAULT 0 NOT NULL,\n  \"successfulTextRequests\" int4 DEFAULT 0 NOT NULL,\n  \"textRequests\" int4 DEFAULT 0 NOT NULL,\n  \"textTokens\" int4 DEFAULT 0 NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"usageDate\" text NOT NULL,\n  PRIMARY KEY (\"usageDate\"),\n  CONSTRAINT \"trivia_usage_requests_check_f0887892\" CHECK (\"textRequests\" >= 0 AND \"imageRequests\" >= 0),\n  CONSTRAINT \"trivia_usage_success_check_e3dc7859\" CHECK (\"successfulTextRequests\" BETWEEN 0 AND \"textRequests\" AND \"successfulImageRequests\" BETWEEN 0 AND \"imageRequests\"),\n  CONSTRAINT \"trivia_usage_tokens_check_6822cc35\" CHECK (\"textTokens\" >= 0 AND \"imageTokens\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_automation_usage\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_usage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.trivia_generation_jobs",
+    "label": "Create table \"trivia_generation_jobs\"",
+    "summary": "Creates table \"trivia_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_generation_jobs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_generation_jobs\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_generation_jobs\" (\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"completedAt\" timestamptz,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"endsAt\" timestamptz NOT NULL,\n  \"format\" text NOT NULL,\n  \"generatedContent\" text,\n  \"heartbeatAt\" timestamptz,\n  \"id\" SERIAL NOT NULL,\n  \"imageManifest\" text,\n  \"imageModel\" text,\n  \"jobKey\" text NOT NULL,\n  \"lastErrorCode\" text,\n  \"lockExpiresAt\" timestamptz,\n  \"lockToken\" text,\n  \"maxAttempts\" int4 DEFAULT 3 NOT NULL,\n  \"nextRetryAt\" timestamptz,\n  \"questionCount\" int4 NOT NULL,\n  \"scheduleDate\" text NOT NULL,\n  \"scheduleSlot\" int4 NOT NULL,\n  \"scheduledAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"settingsRevision\" int4 NOT NULL,\n  \"settingsSnapshot\" text NOT NULL,\n  \"stage\" text DEFAULT 'PENDING' NOT NULL,\n  \"startedAt\" timestamptz,\n  \"startsAt\" timestamptz NOT NULL,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"textModel\" text,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"verificationData\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"trivia_generation_jobs_status_check_5efaf795\" CHECK (\"status\" IN ('PENDING', 'RUNNING', 'RETRY', 'COMPLETED', 'FAILED', 'CANCELLED')),\n  CONSTRAINT \"trivia_job_attempts_check_82fd4534\" CHECK (\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"),\n  CONSTRAINT \"trivia_job_format_count_check_edfa5ccc\" CHECK ((\"format\" = 'SINGLE' AND \"questionCount\" = 1) OR (\"format\" = 'MULTIPLE' AND \"questionCount\" BETWEEN 2 AND 20)),\n  CONSTRAINT \"trivia_job_revision_check_ecd459f3\" CHECK (\"settingsRevision\" >= 1),\n  CONSTRAINT \"trivia_job_schedule_check_20c1ac54\" CHECK (\"endsAt\" > \"startsAt\"),\n  CONSTRAINT \"trivia_job_slot_check_52820e21\" CHECK (\"scheduleSlot\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_generation_jobs\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.trivia_question_verifications",
+    "label": "Create table \"trivia_question_verifications\"",
+    "summary": "Creates table \"trivia_question_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trivia_question_verifications\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trivia_question_verifications\"",
+        "sql": "CREATE TABLE \"public\".\"trivia_question_verifications\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"difficulty\" text NOT NULL,\n  \"evidenceData\" text,\n  \"fingerprint\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"jobId\" int4 NOT NULL,\n  \"questionId\" int4,\n  \"questionOrder\" int4 NOT NULL,\n  \"reason\" text NOT NULL,\n  \"sourceUrls\" text NOT NULL,\n  \"sport\" text NOT NULL,\n  \"topic\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"verified\" bool DEFAULT false NOT NULL,\n  \"verifiedAt\" timestamptz,\n  \"verifierModel\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"trivia_verification_order_check_8125c63f\" CHECK (\"questionOrder\" BETWEEN 1 AND 20),\n  CONSTRAINT \"trivia_verification_published_check_57a9c581\" CHECK (\"questionId\" IS NULL OR \"verified\" = true),\n  CONSTRAINT \"trivia_verification_timestamp_check_f8bbbddd\" CHECK (NOT \"verified\" OR \"verifiedAt\" IS NOT NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trivia_question_verifications\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_automation_publications.trivia_automation_publications_jobId_key",
+    "label": "Add unique constraint on \"trivia_automation_publications\" (jobId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_automation_publications_jobId_key",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_automation_publications_jobId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_jobId_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_automation_publications_jobId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_automation_publications\" ADD CONSTRAINT \"trivia_automation_publications_jobId_key\" UNIQUE (\"jobId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_automation_publications_jobId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_jobId_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_automation_publications.trivia_automation_publications_publicationKey_key",
+    "label": "Add unique constraint on \"trivia_automation_publications\" (publicationKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_automation_publications_publicationKey_key",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_automation_publications_publicationKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_publicationKey_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_automation_publications_publicationKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_automation_publications\" ADD CONSTRAINT \"trivia_automation_publications_publicationKey_key\" UNIQUE (\"publicationKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_automation_publications_publicationKey_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_publicationKey_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_automation_publications.trivia_automation_publications_questionId_key",
+    "label": "Add unique constraint on \"trivia_automation_publications\" (questionId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_automation_publications_questionId_key",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_automation_publications_questionId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_questionId_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_automation_publications_questionId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_automation_publications\" ADD CONSTRAINT \"trivia_automation_publications_questionId_key\" UNIQUE (\"questionId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_automation_publications_questionId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_questionId_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_automation_publications.trivia_automation_publications_quizId_key",
+    "label": "Add unique constraint on \"trivia_automation_publications\" (quizId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_automation_publications_quizId_key",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_automation_publications_quizId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_quizId_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_automation_publications_quizId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_automation_publications\" ADD CONSTRAINT \"trivia_automation_publications_quizId_key\" UNIQUE (\"quizId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_automation_publications_quizId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_quizId_key",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_generation_jobs.trivia_generation_jobs_jobKey_key",
+    "label": "Add unique constraint on \"trivia_generation_jobs\" (jobKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_generation_jobs_jobKey_key",
+        "table": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_generation_jobs_jobKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_generation_jobs_jobKey_key",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_generation_jobs_jobKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_generation_jobs\" ADD CONSTRAINT \"trivia_generation_jobs_jobKey_key\" UNIQUE (\"jobKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_generation_jobs_jobKey_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_generation_jobs_jobKey_key",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_generation_jobs.trivia_generation_jobs_scheduleDate_format_scheduleSlot_key",
+    "label": "Add unique constraint on \"trivia_generation_jobs\" (scheduleDate, format, scheduleSlot)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_generation_jobs_scheduleDate_format_scheduleSlot_key",
+        "table": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_generation_jobs_scheduleDate_format_scheduleSlot_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_generation_jobs_scheduleDate_format_scheduleSlot_key",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_generation_jobs_scheduleDate_format_scheduleSlot_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_generation_jobs\" ADD CONSTRAINT \"trivia_generation_jobs_scheduleDate_format_scheduleSlot_key\" UNIQUE (\"scheduleDate\", \"format\", \"scheduleSlot\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_generation_jobs_scheduleDate_format_scheduleSlot_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_generation_jobs_scheduleDate_format_scheduleSlot_key",
+          "public",
+          "\"public\".\"trivia_generation_jobs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_question_verifications.trivia_question_verifications_questionId_key",
+    "label": "Add unique constraint on \"trivia_question_verifications\" (questionId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_question_verifications_questionId_key",
+        "table": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_question_verifications_questionId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_questionId_key",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_question_verifications_questionId_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_question_verifications\" ADD CONSTRAINT \"trivia_question_verifications_questionId_key\" UNIQUE (\"questionId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_question_verifications_questionId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_questionId_key",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trivia_question_verifications.trivia_question_verifications_jobId_questionOrder_key",
+    "label": "Add unique constraint on \"trivia_question_verifications\" (jobId, questionOrder)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trivia_question_verifications_jobId_questionOrder_key",
+        "table": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trivia_question_verifications_jobId_questionOrder_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_jobId_questionOrder_key",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trivia_question_verifications_jobId_questionOrder_key\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_question_verifications\" ADD CONSTRAINT \"trivia_question_verifications_jobId_questionOrder_key\" UNIQUE (\"jobId\", \"questionOrder\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"trivia_question_verifications_jobId_questionOrder_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_jobId_questionOrder_key",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_automation_publications.trivia_automation_publications_publishedAt_idx_36121b91",
+    "label": "Create index \"trivia_automation_publications_publishedAt_idx_36121b91\" on \"trivia_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_automation_publications_publishedAt_idx_36121b91",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_automation_publications_publishedAt_idx_36121b91\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_publications_publishedAt_idx_36121b91\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_automation_publications_publishedAt_idx_36121b91\"",
+        "sql": "CREATE INDEX \"trivia_automation_publications_publishedAt_idx_36121b91\" ON \"public\".\"trivia_automation_publications\" (\"publishedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_automation_publications_publishedAt_idx_36121b91\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_automation_publications_publishedAt_idx_36121b91\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_generation_jobs.trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482",
+    "label": "Create index \"trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" on \"trivia_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482",
+        "table": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482\"",
+        "sql": "CREATE INDEX \"trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" ON \"public\".\"trivia_generation_jobs\" (\"status\", \"lockExpiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs_status_lockExpiresAt_idx_fbaeb482\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_generation_jobs.trivia_generation_jobs_status_nextRetryAt_idx_58d36316",
+    "label": "Create index \"trivia_generation_jobs_status_nextRetryAt_idx_58d36316\" on \"trivia_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_generation_jobs_status_nextRetryAt_idx_58d36316",
+        "table": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_generation_jobs_status_nextRetryAt_idx_58d36316\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs_status_nextRetryAt_idx_58d36316\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_generation_jobs_status_nextRetryAt_idx_58d36316\"",
+        "sql": "CREATE INDEX \"trivia_generation_jobs_status_nextRetryAt_idx_58d36316\" ON \"public\".\"trivia_generation_jobs\" (\"status\", \"nextRetryAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_generation_jobs_status_nextRetryAt_idx_58d36316\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs_status_nextRetryAt_idx_58d36316\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_generation_jobs.trivia_generation_jobs_status_scheduledAt_idx_62252894",
+    "label": "Create index \"trivia_generation_jobs_status_scheduledAt_idx_62252894\" on \"trivia_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_generation_jobs_status_scheduledAt_idx_62252894",
+        "table": "trivia_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_generation_jobs_status_scheduledAt_idx_62252894\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs_status_scheduledAt_idx_62252894\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_generation_jobs_status_scheduledAt_idx_62252894\"",
+        "sql": "CREATE INDEX \"trivia_generation_jobs_status_scheduledAt_idx_62252894\" ON \"public\".\"trivia_generation_jobs\" (\"status\", \"scheduledAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_generation_jobs_status_scheduledAt_idx_62252894\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_generation_jobs_status_scheduledAt_idx_62252894\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_question_verifications.trivia_question_verifications_fingerprint_idx_4346f1a6",
+    "label": "Create index \"trivia_question_verifications_fingerprint_idx_4346f1a6\" on \"trivia_question_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_question_verifications_fingerprint_idx_4346f1a6",
+        "table": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_question_verifications_fingerprint_idx_4346f1a6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications_fingerprint_idx_4346f1a6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_question_verifications_fingerprint_idx_4346f1a6\"",
+        "sql": "CREATE INDEX \"trivia_question_verifications_fingerprint_idx_4346f1a6\" ON \"public\".\"trivia_question_verifications\" (\"fingerprint\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_question_verifications_fingerprint_idx_4346f1a6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications_fingerprint_idx_4346f1a6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_question_verifications.trivia_question_verifications_jobId_idx_623c8f77",
+    "label": "Create index \"trivia_question_verifications_jobId_idx_623c8f77\" on \"trivia_question_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_question_verifications_jobId_idx_623c8f77",
+        "table": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_question_verifications_jobId_idx_623c8f77\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications_jobId_idx_623c8f77\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_question_verifications_jobId_idx_623c8f77\"",
+        "sql": "CREATE INDEX \"trivia_question_verifications_jobId_idx_623c8f77\" ON \"public\".\"trivia_question_verifications\" (\"jobId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_question_verifications_jobId_idx_623c8f77\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications_jobId_idx_623c8f77\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trivia_question_verifications.trivia_question_verifications_verified_idx_1612bd14",
+    "label": "Create index \"trivia_question_verifications_verified_idx_1612bd14\" on \"trivia_question_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trivia_question_verifications_verified_idx_1612bd14",
+        "table": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trivia_question_verifications_verified_idx_1612bd14\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications_verified_idx_1612bd14\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trivia_question_verifications_verified_idx_1612bd14\"",
+        "sql": "CREATE INDEX \"trivia_question_verifications_verified_idx_1612bd14\" ON \"public\".\"trivia_question_verifications\" (\"verified\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trivia_question_verifications_verified_idx_1612bd14\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trivia_question_verifications_verified_idx_1612bd14\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_automation_publications.trivia_automation_publications_jobId_fkey",
+    "label": "Add foreign key \"trivia_automation_publications_jobId_fkey\" on \"trivia_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_automation_publications_jobId_fkey",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_automation_publications_jobId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_jobId_fkey",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_automation_publications_jobId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_automation_publications\"\nADD CONSTRAINT \"trivia_automation_publications_jobId_fkey\"\nFOREIGN KEY (\"jobId\")\nREFERENCES \"public\".\"trivia_generation_jobs\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_automation_publications_jobId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_jobId_fkey",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_automation_publications.trivia_automation_publications_questionId_fkey",
+    "label": "Add foreign key \"trivia_automation_publications_questionId_fkey\" on \"trivia_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_automation_publications_questionId_fkey",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_automation_publications_questionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_automation_publications_questionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_automation_publications\"\nADD CONSTRAINT \"trivia_automation_publications_questionId_fkey\"\nFOREIGN KEY (\"questionId\")\nREFERENCES \"public\".\"trivia_questions\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_automation_publications_questionId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_automation_publications.trivia_automation_publications_quizId_fkey",
+    "label": "Add foreign key \"trivia_automation_publications_quizId_fkey\" on \"trivia_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_automation_publications_quizId_fkey",
+        "table": "trivia_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_automation_publications_quizId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_quizId_fkey",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_automation_publications_quizId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_automation_publications\"\nADD CONSTRAINT \"trivia_automation_publications_quizId_fkey\"\nFOREIGN KEY (\"quizId\")\nREFERENCES \"public\".\"trivia_quizzes\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_automation_publications_quizId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_automation_publications_quizId_fkey",
+          "public",
+          "\"public\".\"trivia_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_question_verifications.trivia_question_verifications_jobId_fkey",
+    "label": "Add foreign key \"trivia_question_verifications_jobId_fkey\" on \"trivia_question_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_question_verifications_jobId_fkey",
+        "table": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_question_verifications_jobId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_jobId_fkey",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_question_verifications_jobId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_question_verifications\"\nADD CONSTRAINT \"trivia_question_verifications_jobId_fkey\"\nFOREIGN KEY (\"jobId\")\nREFERENCES \"public\".\"trivia_generation_jobs\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_question_verifications_jobId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_jobId_fkey",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trivia_question_verifications.trivia_question_verifications_questionId_fkey",
+    "label": "Add foreign key \"trivia_question_verifications_questionId_fkey\" on \"trivia_question_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trivia_question_verifications_questionId_fkey",
+        "table": "trivia_question_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trivia_question_verifications_questionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trivia_question_verifications_questionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trivia_question_verifications\"\nADD CONSTRAINT \"trivia_question_verifications_questionId_fkey\"\nFOREIGN KEY (\"questionId\")\nREFERENCES \"public\".\"trivia_questions\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trivia_question_verifications_questionId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trivia_question_verifications_questionId_fkey",
+          "public",
+          "\"public\".\"trivia_question_verifications\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,1898 @@
+[
+  {
+    "id": "table.poll_automation_publications",
+    "label": "Create table \"poll_automation_publications\"",
+    "summary": "Creates table \"poll_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_automation_publications\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_automation_publications\"",
+        "sql": "CREATE TABLE \"public\".\"poll_automation_publications\" (\n  \"category\" text NOT NULL,\n  \"contentFingerprint\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"jobId\" int4 NOT NULL,\n  \"pollId\" int4 NOT NULL,\n  \"publicationDate\" text NOT NULL,\n  \"publicationKey\" text NOT NULL,\n  \"publishedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"poll_automation_publications_category_check_35266e26\" CHECK (\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')),\n  CONSTRAINT \"poll_publication_category_check_6c625e20\" CHECK (\"category\" IN ('SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_automation_publications\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.poll_automation_request_successes",
+    "label": "Create table \"poll_automation_request_successes\"",
+    "summary": "Creates table \"poll_automation_request_successes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_automation_request_successes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_automation_request_successes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_request_successes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_automation_request_successes\"",
+        "sql": "CREATE TABLE \"public\".\"poll_automation_request_successes\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"kind\" text NOT NULL,\n  \"requestNumber\" int4 NOT NULL,\n  \"totalTokens\" int4 DEFAULT 0 NOT NULL,\n  \"usageDate\" text NOT NULL,\n  PRIMARY KEY (\"usageDate\", \"kind\", \"requestNumber\"),\n  CONSTRAINT \"poll_request_success_kind_check_406eb68e\" CHECK (\"kind\" IN ('TEXT', 'IMAGE')),\n  CONSTRAINT \"poll_request_success_number_check_23bdddb4\" CHECK (\"requestNumber\" >= 1),\n  CONSTRAINT \"poll_request_success_tokens_check_f07f2a4b\" CHECK (\"totalTokens\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_automation_request_successes\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_request_successes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.poll_automation_settings",
+    "label": "Create table \"poll_automation_settings\"",
+    "summary": "Creates table \"poll_automation_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_automation_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_automation_settings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_automation_settings\"",
+        "sql": "CREATE TABLE \"public\".\"poll_automation_settings\" (\n  \"breakingPollsPerDay\" int4 DEFAULT 2 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"footballPriority\" bool DEFAULT true NOT NULL,\n  \"generateImages\" bool DEFAULT true NOT NULL,\n  \"liveMatchPollsPerDay\" int4 DEFAULT 3 NOT NULL,\n  \"liveMatchPriority\" bool DEFAULT true NOT NULL,\n  \"maxImageRequestsPerDay\" int4 DEFAULT 16 NOT NULL,\n  \"maxTextRequestsPerDay\" int4 DEFAULT 40 NOT NULL,\n  \"pointsReward\" int4 DEFAULT 2 NOT NULL,\n  \"postMatchPollsPerDay\" int4 DEFAULT 3 NOT NULL,\n  \"preMatchPollsPerDay\" int4 DEFAULT 3 NOT NULL,\n  \"publicationHours\" int4 DEFAULT 24 NOT NULL,\n  \"revision\" int4 DEFAULT 1 NOT NULL,\n  \"scheduledPollsPerDay\" int4 DEFAULT 5 NOT NULL,\n  \"settingsKey\" text NOT NULL,\n  \"sports\" text NOT NULL,\n  \"timezone\" text DEFAULT 'Africa/Lagos' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"updatedByAdminId\" int4,\n  PRIMARY KEY (\"settingsKey\"),\n  CONSTRAINT \"poll_auto_breaking_check_bdc2ce9d\" CHECK (\"breakingPollsPerDay\" BETWEEN 0 AND 2),\n  CONSTRAINT \"poll_auto_duration_check_024ee3df\" CHECK (\"publicationHours\" = 24),\n  CONSTRAINT \"poll_auto_image_limit_check_7976f472\" CHECK (\"maxImageRequestsPerDay\" BETWEEN 0 AND 16),\n  CONSTRAINT \"poll_auto_live_match_check_00b7464d\" CHECK (\"liveMatchPollsPerDay\" BETWEEN 0 AND 3),\n  CONSTRAINT \"poll_auto_post_match_check_c8051df5\" CHECK (\"postMatchPollsPerDay\" BETWEEN 0 AND 3),\n  CONSTRAINT \"poll_auto_pre_match_check_737d9ef3\" CHECK (\"preMatchPollsPerDay\" BETWEEN 0 AND 3),\n  CONSTRAINT \"poll_auto_revision_check_6165c89f\" CHECK (\"revision\" >= 1),\n  CONSTRAINT \"poll_auto_reward_check_87640de7\" CHECK (\"pointsReward\" = 2),\n  CONSTRAINT \"poll_auto_scheduled_check_de7ebc75\" CHECK (\"scheduledPollsPerDay\" BETWEEN 0 AND 5),\n  CONSTRAINT \"poll_auto_text_limit_check_9d5ba72c\" CHECK (\"maxTextRequestsPerDay\" BETWEEN 0 AND 40)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_automation_settings\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_settings\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.poll_automation_usage",
+    "label": "Create table \"poll_automation_usage\"",
+    "summary": "Creates table \"poll_automation_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_automation_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_automation_usage\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_usage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_automation_usage\"",
+        "sql": "CREATE TABLE \"public\".\"poll_automation_usage\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"imageRequests\" int4 DEFAULT 0 NOT NULL,\n  \"imageTokens\" int4 DEFAULT 0 NOT NULL,\n  \"successfulImageRequests\" int4 DEFAULT 0 NOT NULL,\n  \"successfulTextRequests\" int4 DEFAULT 0 NOT NULL,\n  \"textRequests\" int4 DEFAULT 0 NOT NULL,\n  \"textTokens\" int4 DEFAULT 0 NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"usageDate\" text NOT NULL,\n  PRIMARY KEY (\"usageDate\"),\n  CONSTRAINT \"poll_usage_requests_check_f0887892\" CHECK (\"textRequests\" >= 0 AND \"imageRequests\" >= 0),\n  CONSTRAINT \"poll_usage_success_check_e3dc7859\" CHECK (\"successfulTextRequests\" BETWEEN 0 AND \"textRequests\" AND \"successfulImageRequests\" BETWEEN 0 AND \"imageRequests\"),\n  CONSTRAINT \"poll_usage_tokens_check_6822cc35\" CHECK (\"textTokens\" >= 0 AND \"imageTokens\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_automation_usage\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_usage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.poll_automation_worker_leases",
+    "label": "Create table \"poll_automation_worker_leases\"",
+    "summary": "Creates table \"poll_automation_worker_leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_automation_worker_leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_automation_worker_leases\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_worker_leases\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_automation_worker_leases\"",
+        "sql": "CREATE TABLE \"public\".\"poll_automation_worker_leases\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"lockExpiresAt\" timestamptz NOT NULL,\n  \"lockToken\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"workerKey\" text NOT NULL,\n  PRIMARY KEY (\"workerKey\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_automation_worker_leases\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_worker_leases\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.poll_content_verifications",
+    "label": "Create table \"poll_content_verifications\"",
+    "summary": "Creates table \"poll_content_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_content_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_content_verifications\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_content_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_content_verifications\"",
+        "sql": "CREATE TABLE \"public\".\"poll_content_verifications\" (\n  \"contentFingerprint\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"evidenceData\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"jobId\" int4 NOT NULL,\n  \"rejectionCode\" text,\n  \"verificationData\" text NOT NULL,\n  \"verificationMethod\" text NOT NULL,\n  \"verified\" bool DEFAULT false NOT NULL,\n  \"verifierModel\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_content_verifications\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_content_verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.poll_event_candidates",
+    "label": "Create table \"poll_event_candidates\"",
+    "summary": "Creates table \"poll_event_candidates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_event_candidates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_event_candidates\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_candidates\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_event_candidates\"",
+        "sql": "CREATE TABLE \"public\".\"poll_event_candidates\" (\n  \"category\" text NOT NULL,\n  \"competitionId\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"detectedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"eventAt\" timestamptz,\n  \"eventKey\" text NOT NULL,\n  \"eventType\" text NOT NULL,\n  \"evidenceData\" text NOT NULL,\n  \"evidenceFingerprint\" text NOT NULL,\n  \"expiresAt\" timestamptz NOT NULL,\n  \"fixtureId\" text,\n  \"fixtureProvider\" text,\n  \"id\" SERIAL NOT NULL,\n  \"priority\" int4 DEFAULT 0 NOT NULL,\n  \"providerStatus\" text,\n  \"sport\" text,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"poll_event_candidates_category_check_35266e26\" CHECK (\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')),\n  CONSTRAINT \"poll_event_candidates_status_check_3e069c82\" CHECK (\"status\" IN ('PENDING', 'QUEUED', 'PUBLISHED', 'REJECTED', 'EXPIRED')),\n  CONSTRAINT \"poll_event_category_check_39fa7ffc\" CHECK (\"category\" IN ('BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')),\n  CONSTRAINT \"poll_event_expiry_check_83607546\" CHECK (\"expiresAt\" > \"detectedAt\"),\n  CONSTRAINT \"poll_event_priority_check_4cba7590\" CHECK (\"priority\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_event_candidates\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_candidates\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.poll_generation_jobs",
+    "label": "Create table \"poll_generation_jobs\"",
+    "summary": "Creates table \"poll_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"poll_generation_jobs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"poll_generation_jobs\"",
+        "sql": "CREATE TABLE \"public\".\"poll_generation_jobs\" (\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"category\" text NOT NULL,\n  \"competitionId\" text,\n  \"completedAt\" timestamptz,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"eventCandidateId\" int4,\n  \"expiresAt\" timestamptz NOT NULL,\n  \"fixtureId\" text,\n  \"fixtureProvider\" text,\n  \"generatedContent\" text,\n  \"heartbeatAt\" timestamptz,\n  \"id\" SERIAL NOT NULL,\n  \"imageManifest\" text,\n  \"imageModel\" text,\n  \"jobKey\" text NOT NULL,\n  \"lastErrorCode\" text,\n  \"lockExpiresAt\" timestamptz,\n  \"lockToken\" text,\n  \"maxAttempts\" int4 DEFAULT 3 NOT NULL,\n  \"nextRetryAt\" timestamptz,\n  \"priority\" int4 DEFAULT 0 NOT NULL,\n  \"scheduleDate\" text NOT NULL,\n  \"scheduleSlot\" int4 NOT NULL,\n  \"scheduledAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"settingsRevision\" int4 NOT NULL,\n  \"settingsSnapshot\" text NOT NULL,\n  \"sport\" text,\n  \"stage\" text DEFAULT 'PENDING' NOT NULL,\n  \"startedAt\" timestamptz,\n  \"startsAt\" timestamptz NOT NULL,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"textModel\" text,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"verificationData\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"poll_generation_jobs_category_check_35266e26\" CHECK (\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')),\n  CONSTRAINT \"poll_generation_jobs_status_check_5efaf795\" CHECK (\"status\" IN ('PENDING', 'RUNNING', 'RETRY', 'COMPLETED', 'FAILED', 'CANCELLED')),\n  CONSTRAINT \"poll_job_attempts_check_82fd4534\" CHECK (\"attempts\" >= 0 AND \"maxAttempts\" BETWEEN 1 AND 3 AND \"attempts\" <= \"maxAttempts\"),\n  CONSTRAINT \"poll_job_category_check_6c625e20\" CHECK (\"category\" IN ('SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH')),\n  CONSTRAINT \"poll_job_expiry_check_484a86c4\" CHECK (\"expiresAt\" > \"startsAt\"),\n  CONSTRAINT \"poll_job_priority_check_4cba7590\" CHECK (\"priority\" >= 0),\n  CONSTRAINT \"poll_job_revision_check_ecd459f3\" CHECK (\"settingsRevision\" >= 1),\n  CONSTRAINT \"poll_job_slot_check_52820e21\" CHECK (\"scheduleSlot\" >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"poll_generation_jobs\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.category",
+    "label": "Add column \"category\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "category"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"category\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"category\" text DEFAULT 'GENERAL' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"category\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "category"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.competitionId",
+    "label": "Add column \"competitionId\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "competitionId",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"competitionId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "competitionId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"competitionId\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"competitionId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"competitionId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "competitionId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.fixtureId",
+    "label": "Add column \"fixtureId\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fixtureId",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fixtureId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "fixtureId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"fixtureId\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"fixtureId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fixtureId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "fixtureId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.fixtureProvider",
+    "label": "Add column \"fixtureProvider\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fixtureProvider",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fixtureProvider\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "fixtureProvider"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"fixtureProvider\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"fixtureProvider\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fixtureProvider\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "fixtureProvider"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.imageAttribution",
+    "label": "Add column \"imageAttribution\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "imageAttribution",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"imageAttribution\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "imageAttribution"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"imageAttribution\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"imageAttribution\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"imageAttribution\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "imageAttribution"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.publishedAt",
+    "label": "Add column \"publishedAt\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "publishedAt",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"publishedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "publishedAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"publishedAt\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"publishedAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"publishedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "publishedAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.source",
+    "label": "Add column \"source\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "source",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"source\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "source"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"source\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"source\" text DEFAULT 'MANUAL' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"source\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "source"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.polls.sport",
+    "label": "Add column \"sport\" to \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sport",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sport\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "sport"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sport\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD COLUMN \"sport\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sport\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "polls",
+          "sport"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.poll_automation_publications.poll_automation_publications_jobId_key",
+    "label": "Add unique constraint on \"poll_automation_publications\" (jobId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "poll_automation_publications_jobId_key",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"poll_automation_publications_jobId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_jobId_key",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"poll_automation_publications_jobId_key\"",
+        "sql": "ALTER TABLE \"public\".\"poll_automation_publications\" ADD CONSTRAINT \"poll_automation_publications_jobId_key\" UNIQUE (\"jobId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"poll_automation_publications_jobId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_jobId_key",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.poll_automation_publications.poll_automation_publications_pollId_key",
+    "label": "Add unique constraint on \"poll_automation_publications\" (pollId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "poll_automation_publications_pollId_key",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"poll_automation_publications_pollId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_pollId_key",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"poll_automation_publications_pollId_key\"",
+        "sql": "ALTER TABLE \"public\".\"poll_automation_publications\" ADD CONSTRAINT \"poll_automation_publications_pollId_key\" UNIQUE (\"pollId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"poll_automation_publications_pollId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_pollId_key",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.poll_automation_publications.poll_automation_publications_publicationKey_key",
+    "label": "Add unique constraint on \"poll_automation_publications\" (publicationKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "poll_automation_publications_publicationKey_key",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"poll_automation_publications_publicationKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_publicationKey_key",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"poll_automation_publications_publicationKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"poll_automation_publications\" ADD CONSTRAINT \"poll_automation_publications_publicationKey_key\" UNIQUE (\"publicationKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"poll_automation_publications_publicationKey_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_publicationKey_key",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.poll_content_verifications.poll_content_verifications_jobId_contentFingerprint_key",
+    "label": "Add unique constraint on \"poll_content_verifications\" (jobId, contentFingerprint)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "poll_content_verifications_jobId_contentFingerprint_key",
+        "table": "poll_content_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"poll_content_verifications_jobId_contentFingerprint_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_content_verifications_jobId_contentFingerprint_key",
+          "public",
+          "\"public\".\"poll_content_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"poll_content_verifications_jobId_contentFingerprint_key\"",
+        "sql": "ALTER TABLE \"public\".\"poll_content_verifications\" ADD CONSTRAINT \"poll_content_verifications_jobId_contentFingerprint_key\" UNIQUE (\"jobId\", \"contentFingerprint\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"poll_content_verifications_jobId_contentFingerprint_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_content_verifications_jobId_contentFingerprint_key",
+          "public",
+          "\"public\".\"poll_content_verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.poll_event_candidates.poll_event_candidates_eventKey_key",
+    "label": "Add unique constraint on \"poll_event_candidates\" (eventKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "poll_event_candidates_eventKey_key",
+        "table": "poll_event_candidates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"poll_event_candidates_eventKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_event_candidates_eventKey_key",
+          "public",
+          "\"public\".\"poll_event_candidates\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"poll_event_candidates_eventKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"poll_event_candidates\" ADD CONSTRAINT \"poll_event_candidates_eventKey_key\" UNIQUE (\"eventKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"poll_event_candidates_eventKey_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_event_candidates_eventKey_key",
+          "public",
+          "\"public\".\"poll_event_candidates\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.poll_generation_jobs.poll_generation_jobs_jobKey_key",
+    "label": "Add unique constraint on \"poll_generation_jobs\" (jobKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "poll_generation_jobs_jobKey_key",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"poll_generation_jobs_jobKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_generation_jobs_jobKey_key",
+          "public",
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"poll_generation_jobs_jobKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"poll_generation_jobs\" ADD CONSTRAINT \"poll_generation_jobs_jobKey_key\" UNIQUE (\"jobKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"poll_generation_jobs_jobKey_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_generation_jobs_jobKey_key",
+          "public",
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.poll_generation_jobs.poll_generation_jobs_scheduleDate_category_scheduleSlot_key",
+    "label": "Add unique constraint on \"poll_generation_jobs\" (scheduleDate, category, scheduleSlot)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "poll_generation_jobs_scheduleDate_category_scheduleSlot_key",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"poll_generation_jobs_scheduleDate_category_scheduleSlot_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_generation_jobs_scheduleDate_category_scheduleSlot_key",
+          "public",
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"poll_generation_jobs_scheduleDate_category_scheduleSlot_key\"",
+        "sql": "ALTER TABLE \"public\".\"poll_generation_jobs\" ADD CONSTRAINT \"poll_generation_jobs_scheduleDate_category_scheduleSlot_key\" UNIQUE (\"scheduleDate\", \"category\", \"scheduleSlot\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"poll_generation_jobs_scheduleDate_category_scheduleSlot_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_generation_jobs_scheduleDate_category_scheduleSlot_key",
+          "public",
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.polls.polls_category_check_35266e26",
+    "label": "Add check constraint \"polls_category_check_35266e26\" on \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "polls_category_check_35266e26",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"polls_category_check_35266e26\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "polls_category_check_35266e26",
+          "public",
+          "\"public\".\"polls\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"polls_category_check_35266e26\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD CONSTRAINT \"polls_category_check_35266e26\" CHECK (\"category\" IN ('GENERAL', 'SCHEDULED', 'BREAKING_NEWS', 'PRE_MATCH', 'LIVE_MATCH', 'POST_MATCH'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"polls_category_check_35266e26\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "polls_category_check_35266e26",
+          "public",
+          "\"public\".\"polls\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.polls.polls_source_check_4dd74e17",
+    "label": "Add check constraint \"polls_source_check_4dd74e17\" on \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "polls_source_check_4dd74e17",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"polls_source_check_4dd74e17\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "polls_source_check_4dd74e17",
+          "public",
+          "\"public\".\"polls\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"polls_source_check_4dd74e17\"",
+        "sql": "ALTER TABLE \"public\".\"polls\" ADD CONSTRAINT \"polls_source_check_4dd74e17\" CHECK (\"source\" IN ('MANUAL', 'AI', 'TEMPLATE'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"polls_source_check_4dd74e17\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "polls_source_check_4dd74e17",
+          "public",
+          "\"public\".\"polls\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_automation_publications.poll_automation_publications_contentFingerprint_idx_2653e33f",
+    "label": "Create index \"poll_automation_publications_contentFingerprint_idx_2653e33f\" on \"poll_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_automation_publications_contentFingerprint_idx_2653e33f",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_automation_publications_contentFingerprint_idx_2653e33f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_publications_contentFingerprint_idx_2653e33f\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_automation_publications_contentFingerprint_idx_2653e33f\"",
+        "sql": "CREATE INDEX \"poll_automation_publications_contentFingerprint_idx_2653e33f\" ON \"public\".\"poll_automation_publications\" (\"contentFingerprint\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_automation_publications_contentFingerprint_idx_2653e33f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_publications_contentFingerprint_idx_2653e33f\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_automation_publications.poll_automation_publications_publishedAt_idx_36121b91",
+    "label": "Create index \"poll_automation_publications_publishedAt_idx_36121b91\" on \"poll_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_automation_publications_publishedAt_idx_36121b91",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_automation_publications_publishedAt_idx_36121b91\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_publications_publishedAt_idx_36121b91\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_automation_publications_publishedAt_idx_36121b91\"",
+        "sql": "CREATE INDEX \"poll_automation_publications_publishedAt_idx_36121b91\" ON \"public\".\"poll_automation_publications\" (\"publishedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_automation_publications_publishedAt_idx_36121b91\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_publications_publishedAt_idx_36121b91\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_automation_publications.poll_pub_pub_date_category_idx",
+    "label": "Create index \"poll_pub_pub_date_category_idx\" on \"poll_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_pub_pub_date_category_idx",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_pub_pub_date_category_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_pub_pub_date_category_idx\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_pub_pub_date_category_idx\"",
+        "sql": "CREATE INDEX \"poll_pub_pub_date_category_idx\" ON \"public\".\"poll_automation_publications\" (\"publicationDate\", \"category\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_pub_pub_date_category_idx\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_pub_pub_date_category_idx\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_automation_worker_leases.poll_automation_worker_leases_lockExpiresAt_idx_146ec41e",
+    "label": "Create index \"poll_automation_worker_leases_lockExpiresAt_idx_146ec41e\" on \"poll_automation_worker_leases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_automation_worker_leases_lockExpiresAt_idx_146ec41e",
+        "table": "poll_automation_worker_leases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_automation_worker_leases_lockExpiresAt_idx_146ec41e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_worker_leases_lockExpiresAt_idx_146ec41e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_automation_worker_leases_lockExpiresAt_idx_146ec41e\"",
+        "sql": "CREATE INDEX \"poll_automation_worker_leases_lockExpiresAt_idx_146ec41e\" ON \"public\".\"poll_automation_worker_leases\" (\"lockExpiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_automation_worker_leases_lockExpiresAt_idx_146ec41e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_automation_worker_leases_lockExpiresAt_idx_146ec41e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_content_verifications.poll_content_verifications_jobId_idx_623c8f77",
+    "label": "Create index \"poll_content_verifications_jobId_idx_623c8f77\" on \"poll_content_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_content_verifications_jobId_idx_623c8f77",
+        "table": "poll_content_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_content_verifications_jobId_idx_623c8f77\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_content_verifications_jobId_idx_623c8f77\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_content_verifications_jobId_idx_623c8f77\"",
+        "sql": "CREATE INDEX \"poll_content_verifications_jobId_idx_623c8f77\" ON \"public\".\"poll_content_verifications\" (\"jobId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_content_verifications_jobId_idx_623c8f77\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_content_verifications_jobId_idx_623c8f77\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_content_verifications.poll_content_verifications_verified_idx_1612bd14",
+    "label": "Create index \"poll_content_verifications_verified_idx_1612bd14\" on \"poll_content_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_content_verifications_verified_idx_1612bd14",
+        "table": "poll_content_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_content_verifications_verified_idx_1612bd14\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_content_verifications_verified_idx_1612bd14\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_content_verifications_verified_idx_1612bd14\"",
+        "sql": "CREATE INDEX \"poll_content_verifications_verified_idx_1612bd14\" ON \"public\".\"poll_content_verifications\" (\"verified\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_content_verifications_verified_idx_1612bd14\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_content_verifications_verified_idx_1612bd14\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_event_candidates.poll_event_candidates_status_expiresAt_idx_c206f415",
+    "label": "Create index \"poll_event_candidates_status_expiresAt_idx_c206f415\" on \"poll_event_candidates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_event_candidates_status_expiresAt_idx_c206f415",
+        "table": "poll_event_candidates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_event_candidates_status_expiresAt_idx_c206f415\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_candidates_status_expiresAt_idx_c206f415\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_event_candidates_status_expiresAt_idx_c206f415\"",
+        "sql": "CREATE INDEX \"poll_event_candidates_status_expiresAt_idx_c206f415\" ON \"public\".\"poll_event_candidates\" (\"status\", \"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_event_candidates_status_expiresAt_idx_c206f415\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_candidates_status_expiresAt_idx_c206f415\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_event_candidates.poll_event_candidates_status_priority_idx_ad7c5cea",
+    "label": "Create index \"poll_event_candidates_status_priority_idx_ad7c5cea\" on \"poll_event_candidates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_event_candidates_status_priority_idx_ad7c5cea",
+        "table": "poll_event_candidates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_event_candidates_status_priority_idx_ad7c5cea\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_candidates_status_priority_idx_ad7c5cea\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_event_candidates_status_priority_idx_ad7c5cea\"",
+        "sql": "CREATE INDEX \"poll_event_candidates_status_priority_idx_ad7c5cea\" ON \"public\".\"poll_event_candidates\" (\"status\", \"priority\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_event_candidates_status_priority_idx_ad7c5cea\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_candidates_status_priority_idx_ad7c5cea\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_event_candidates.poll_event_provider_sport_fixture_idx",
+    "label": "Create index \"poll_event_provider_sport_fixture_idx\" on \"poll_event_candidates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_event_provider_sport_fixture_idx",
+        "table": "poll_event_candidates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_event_provider_sport_fixture_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_provider_sport_fixture_idx\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_event_provider_sport_fixture_idx\"",
+        "sql": "CREATE INDEX \"poll_event_provider_sport_fixture_idx\" ON \"public\".\"poll_event_candidates\" (\"fixtureProvider\", \"sport\", \"fixtureId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_event_provider_sport_fixture_idx\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_event_provider_sport_fixture_idx\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_generation_jobs.poll_generation_jobs_eventCandidateId_idx_3fbada0d",
+    "label": "Create index \"poll_generation_jobs_eventCandidateId_idx_3fbada0d\" on \"poll_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_generation_jobs_eventCandidateId_idx_3fbada0d",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_generation_jobs_eventCandidateId_idx_3fbada0d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_eventCandidateId_idx_3fbada0d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_generation_jobs_eventCandidateId_idx_3fbada0d\"",
+        "sql": "CREATE INDEX \"poll_generation_jobs_eventCandidateId_idx_3fbada0d\" ON \"public\".\"poll_generation_jobs\" (\"eventCandidateId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_generation_jobs_eventCandidateId_idx_3fbada0d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_eventCandidateId_idx_3fbada0d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_generation_jobs.poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482",
+    "label": "Create index \"poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" on \"poll_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482\"",
+        "sql": "CREATE INDEX \"poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" ON \"public\".\"poll_generation_jobs\" (\"status\", \"lockExpiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_lockExpiresAt_idx_fbaeb482\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_generation_jobs.poll_generation_jobs_status_nextRetryAt_idx_58d36316",
+    "label": "Create index \"poll_generation_jobs_status_nextRetryAt_idx_58d36316\" on \"poll_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_generation_jobs_status_nextRetryAt_idx_58d36316",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_generation_jobs_status_nextRetryAt_idx_58d36316\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_nextRetryAt_idx_58d36316\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_generation_jobs_status_nextRetryAt_idx_58d36316\"",
+        "sql": "CREATE INDEX \"poll_generation_jobs_status_nextRetryAt_idx_58d36316\" ON \"public\".\"poll_generation_jobs\" (\"status\", \"nextRetryAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_generation_jobs_status_nextRetryAt_idx_58d36316\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_nextRetryAt_idx_58d36316\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_generation_jobs.poll_generation_jobs_status_priority_idx_ad7c5cea",
+    "label": "Create index \"poll_generation_jobs_status_priority_idx_ad7c5cea\" on \"poll_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_generation_jobs_status_priority_idx_ad7c5cea",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_generation_jobs_status_priority_idx_ad7c5cea\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_priority_idx_ad7c5cea\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_generation_jobs_status_priority_idx_ad7c5cea\"",
+        "sql": "CREATE INDEX \"poll_generation_jobs_status_priority_idx_ad7c5cea\" ON \"public\".\"poll_generation_jobs\" (\"status\", \"priority\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_generation_jobs_status_priority_idx_ad7c5cea\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_priority_idx_ad7c5cea\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.poll_generation_jobs.poll_generation_jobs_status_scheduledAt_idx_62252894",
+    "label": "Create index \"poll_generation_jobs_status_scheduledAt_idx_62252894\" on \"poll_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "poll_generation_jobs_status_scheduledAt_idx_62252894",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"poll_generation_jobs_status_scheduledAt_idx_62252894\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_scheduledAt_idx_62252894\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"poll_generation_jobs_status_scheduledAt_idx_62252894\"",
+        "sql": "CREATE INDEX \"poll_generation_jobs_status_scheduledAt_idx_62252894\" ON \"public\".\"poll_generation_jobs\" (\"status\", \"scheduledAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"poll_generation_jobs_status_scheduledAt_idx_62252894\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"poll_generation_jobs_status_scheduledAt_idx_62252894\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.polls.polls_category_status_idx_31341d58",
+    "label": "Create index \"polls_category_status_idx_31341d58\" on \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "polls_category_status_idx_31341d58",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"polls_category_status_idx_31341d58\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_category_status_idx_31341d58\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"polls_category_status_idx_31341d58\"",
+        "sql": "CREATE INDEX \"polls_category_status_idx_31341d58\" ON \"public\".\"polls\" (\"category\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"polls_category_status_idx_31341d58\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_category_status_idx_31341d58\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.polls.polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6",
+    "label": "Create index \"polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6\" on \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6\"",
+        "sql": "CREATE INDEX \"polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6\" ON \"public\".\"polls\" (\"fixtureProvider\", \"sport\", \"fixtureId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_fixtureProvider_sport_fixtureId_idx_fe90c2a6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.polls.polls_source_idx_c937a07d",
+    "label": "Create index \"polls_source_idx_c937a07d\" on \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "polls_source_idx_c937a07d",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"polls_source_idx_c937a07d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_source_idx_c937a07d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"polls_source_idx_c937a07d\"",
+        "sql": "CREATE INDEX \"polls_source_idx_c937a07d\" ON \"public\".\"polls\" (\"source\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"polls_source_idx_c937a07d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_source_idx_c937a07d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.polls.polls_sport_status_idx_8aeed333",
+    "label": "Create index \"polls_sport_status_idx_8aeed333\" on \"polls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "polls_sport_status_idx_8aeed333",
+        "table": "polls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"polls_sport_status_idx_8aeed333\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_sport_status_idx_8aeed333\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"polls_sport_status_idx_8aeed333\"",
+        "sql": "CREATE INDEX \"polls_sport_status_idx_8aeed333\" ON \"public\".\"polls\" (\"sport\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"polls_sport_status_idx_8aeed333\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"polls_sport_status_idx_8aeed333\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.poll_automation_publications.poll_automation_publications_jobId_fkey",
+    "label": "Add foreign key \"poll_automation_publications_jobId_fkey\" on \"poll_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "poll_automation_publications_jobId_fkey",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"poll_automation_publications_jobId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_jobId_fkey",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"poll_automation_publications_jobId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"poll_automation_publications\"\nADD CONSTRAINT \"poll_automation_publications_jobId_fkey\"\nFOREIGN KEY (\"jobId\")\nREFERENCES \"public\".\"poll_generation_jobs\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"poll_automation_publications_jobId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_jobId_fkey",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.poll_automation_publications.poll_automation_publications_pollId_fkey",
+    "label": "Add foreign key \"poll_automation_publications_pollId_fkey\" on \"poll_automation_publications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "poll_automation_publications_pollId_fkey",
+        "table": "poll_automation_publications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"poll_automation_publications_pollId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_pollId_fkey",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"poll_automation_publications_pollId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"poll_automation_publications\"\nADD CONSTRAINT \"poll_automation_publications_pollId_fkey\"\nFOREIGN KEY (\"pollId\")\nREFERENCES \"public\".\"polls\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"poll_automation_publications_pollId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_automation_publications_pollId_fkey",
+          "public",
+          "\"public\".\"poll_automation_publications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.poll_content_verifications.poll_content_verifications_jobId_fkey",
+    "label": "Add foreign key \"poll_content_verifications_jobId_fkey\" on \"poll_content_verifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "poll_content_verifications_jobId_fkey",
+        "table": "poll_content_verifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"poll_content_verifications_jobId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_content_verifications_jobId_fkey",
+          "public",
+          "\"public\".\"poll_content_verifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"poll_content_verifications_jobId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"poll_content_verifications\"\nADD CONSTRAINT \"poll_content_verifications_jobId_fkey\"\nFOREIGN KEY (\"jobId\")\nREFERENCES \"public\".\"poll_generation_jobs\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"poll_content_verifications_jobId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_content_verifications_jobId_fkey",
+          "public",
+          "\"public\".\"poll_content_verifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.poll_generation_jobs.poll_generation_jobs_eventCandidateId_fkey",
+    "label": "Add foreign key \"poll_generation_jobs_eventCandidateId_fkey\" on \"poll_generation_jobs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "poll_generation_jobs_eventCandidateId_fkey",
+        "table": "poll_generation_jobs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"poll_generation_jobs_eventCandidateId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_generation_jobs_eventCandidateId_fkey",
+          "public",
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"poll_generation_jobs_eventCandidateId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"poll_generation_jobs\"\nADD CONSTRAINT \"poll_generation_jobs_eventCandidateId_fkey\"\nFOREIGN KEY (\"eventCandidateId\")\nREFERENCES \"public\".\"poll_event_candidates\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"poll_generation_jobs_eventCandidateId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "poll_generation_jobs_eventCandidateId_fkey",
+          "public",
+          "\"public\".\"poll_generation_jobs\""
+        ]
+      }
+    ]
+  }
+]
